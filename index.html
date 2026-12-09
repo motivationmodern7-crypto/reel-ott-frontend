@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReelFlix — Personal AI Reels OTT</title>
+  <title>ReelFlix — TeraBox OTT Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -14,7 +14,7 @@
     <div class="w-full max-w-md bg-zinc-900/90 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
       <div class="text-center mb-6">
         <span class="text-3xl font-black tracking-wider text-red-600">REELFLIX</span>
-        <p class="text-zinc-400 text-sm mt-1">Apni saved Instagram Reels ka personal OTT theater</p>
+        <p class="text-zinc-400 text-sm mt-1">Apne TeraBox videos ki personal OTT library</p>
       </div>
 
       <div class="space-y-4">
@@ -54,7 +54,7 @@
       <div class="flex items-center gap-3">
         <button id="btn-open-add" type="button" onclick="openAddModal()"
           class="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
-          + Add Reel
+          + Add TeraBox Link
         </button>
         <button id="btn-logout" type="button" onclick="logoutUser()"
           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm px-3 py-2 rounded-lg transition cursor-pointer">
@@ -64,7 +64,7 @@
     </header>
 
     <!-- Hero Banner -->
-    <section id="hero-banner" class="relative mx-6 mt-2 rounded-2xl overflow-hidden border border-zinc-800/80 bg-zinc-900 min-h-[280px] md:min-h-[360px] flex items-end">
+    <section id="hero-banner" class="relative mx-6 mt-2 rounded-2xl overflow-hidden border border-zinc-800/80 bg-zinc-900 min-h-[260px] md:min-h-[340px] flex items-end">
       <img id="hero-thumb" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35" />
       <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"></div>
       <div class="relative z-10 p-6 md:p-10 max-w-2xl">
@@ -72,14 +72,14 @@
           Featured
         </span>
         <h1 id="hero-title" class="text-2xl md:text-4xl font-bold mb-2">
-          Koi Reel Add Karein
+          Koi TeraBox Link Add Karein
         </h1>
         <p id="hero-sub" class="text-zinc-300 text-sm mb-5">
-          "+ Add Reel" par click karke Instagram Reel ka link paste karein — AI automatically category dega aur streaming shuru ho jayegi.
+          "+ Add TeraBox Link" par click karke link paste karein — details save hongi aur Stream par click karte hi TeraBox open hoga.
         </p>
-        <button id="hero-play-btn" type="button" onclick="playHeroReel()"
+        <button id="hero-play-btn" type="button" onclick="streamHero()"
           class="hidden bg-white text-black hover:bg-zinc-200 font-bold px-6 py-2.5 rounded-lg text-sm transition cursor-pointer">
-          ▶ Watch Now
+          ↗ Stream on TeraBox
         </button>
       </div>
     </section>
@@ -88,54 +88,40 @@
     <main id="categories-container" class="px-6 mt-8 space-y-8"></main>
   </div>
 
-  <!-- ADD REEL MODAL -->
+  <!-- ADD LINK MODAL -->
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">Add Instagram Reel</h2>
+        <h2 class="text-lg font-bold">Add TeraBox Link</h2>
         <button type="button" onclick="closeAddModal()" class="text-zinc-400 hover:text-white text-xl cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-zinc-400 mb-3">
-        Reel link paste karein. Backend video ko permanent storage mein save karega aur Gemini se category assign karega.
+        Apna TeraBox link paste karein. Details aur category save hongi, aur Stream par click karne par seedha TeraBox khulega.
       </p>
-      <input id="reel-url-input" type="url" placeholder="https://www.instagram.com/reel/..."
+      <input id="reel-url-input" type="url" placeholder="https://terabox.com/s/..."
+        class="w-full px-4 py-2.5 rounded-lg bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-red-500 text-sm mb-3" />
+      <input id="custom-title-input" type="text" placeholder="Optional title (khali chhodenge toh AI/link se banega)"
         class="w-full px-4 py-2.5 rounded-lg bg-zinc-800 border border-zinc-700 focus:outline-none focus:border-red-500 text-sm mb-4" />
       <p id="add-status" class="text-xs text-amber-400 mb-4 hidden"></p>
       <div class="flex justify-end gap-3">
         <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm cursor-pointer">Cancel</button>
-        <button id="submit-reel-btn" type="button" onclick="submitReel()"
+        <button id="submit-reel-btn" type="button" onclick="submitLink()"
           class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 font-semibold text-sm cursor-pointer">
-          Process & Save
+          Save Details
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- VIDEO PLAYER MODAL -->
-  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div>
-          <span id="player-category" class="text-[11px] uppercase tracking-wider text-red-400 font-semibold"></span>
-          <h3 id="player-title" class="text-sm font-bold"></h3>
-        </div>
-        <button type="button" onclick="closePlayer()" class="text-zinc-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
-      </div>
-      <div class="bg-black flex items-center justify-center">
-        <video id="reel-video-player" controls autoplay playsinline class="w-full max-h-[75vh] object-contain"></video>
       </div>
     </div>
   </div>
 
   <script>
     const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
+    const SUPABASE_ANON_KEY = "sb_publishable_J_EdhYKfTM3VRtgiiq-NQg_ZZepughG";
     const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
 
     let sbClient = null;
     let currentUser = null;
     let userReels = [];
-    let heroReel = null;
+    let heroItem = null;
 
     function setAuthMsg(msg) {
       const el = document.getElementById("auth-error");
@@ -155,13 +141,8 @@
         setAuthMsg("Supabase SDK load nahi hua. Page refresh karke try karein.");
         return false;
       }
-      try {
-        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        return true;
-      } catch (err) {
-        setAuthMsg("Supabase init error: " + err.message);
-        return false;
-      }
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return true;
     }
 
     function showAuth() {
@@ -179,12 +160,9 @@
     async function loginUser() {
       clearAuthMsg();
       if (!ensureClient()) return;
-
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
-      if (!email || !password) {
-        return setAuthMsg("Please email aur password dono bharein.");
-      }
+      if (!email || !password) return setAuthMsg("Please email aur password dono bharein.");
 
       const btn = document.getElementById("btn-login");
       btn.disabled = true;
@@ -204,14 +182,10 @@
 
     async function signupUser() {
       clearAuthMsg();
-      setAuthMsg("Sign Up click hua, process ho raha hai...");
       if (!ensureClient()) return;
-
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
-      if (!email || !password) {
-        return setAuthMsg("Please email aur password dono bharein.");
-      }
+      if (!email || !password) return setAuthMsg("Please email aur password dono bharein.");
 
       const btn = document.getElementById("btn-signup");
       btn.disabled = true;
@@ -223,7 +197,7 @@
           currentUser = data.user;
           await showHome();
         } else {
-          setAuthMsg("Account create ho gaya! Ab Login button dabayein (ya Supabase mein Confirm email OFF karein).");
+          setAuthMsg("Account ban gaya! Ab Login button dabayein.");
         }
       } catch (err) {
         setAuthMsg("Sign up failed: " + err.message);
@@ -238,6 +212,11 @@
       currentUser = null;
       userReels = [];
       showAuth();
+    }
+
+    function redirectToTeraBox(item) {
+      if (!item || !item.video_url) return;
+      window.open(item.video_url, "_blank", "noopener,noreferrer");
     }
 
     async function loadUserReels() {
@@ -261,27 +240,27 @@
     function renderHero() {
       const playBtn = document.getElementById("hero-play-btn");
       if (!userReels.length) {
-        heroReel = null;
-        document.getElementById("hero-category").textContent = "Welcome";
-        document.getElementById("hero-title").textContent = "Apni Pehli Reel Add Karein";
-        document.getElementById("hero-sub").textContent = "Upar '+ Add Reel' button par click karke Instagram Reel ka link dalein.";
+        heroItem = null;
+        document.getElementById("hero-category").textContent = "Featured";
+        document.getElementById("hero-title").textContent = "Koi TeraBox Link Add Karein";
+        document.getElementById("hero-sub").textContent = "Upar '+ Add TeraBox Link' par click karke link paste karein.";
         document.getElementById("hero-thumb").src = "";
         playBtn.classList.add("hidden");
         return;
       }
 
-      heroReel = userReels[0];
-      document.getElementById("hero-category").textContent = heroReel.category || "Reel";
-      document.getElementById("hero-title").textContent = heroReel.ai_title || "Saved Reel";
-      document.getElementById("hero-sub").textContent = "Latest saved reel in your personal library";
-      if (heroReel.thumbnail_url) {
-        document.getElementById("hero-thumb").src = heroReel.thumbnail_url;
+      heroItem = userReels[0];
+      document.getElementById("hero-category").textContent = heroItem.category || "TeraBox";
+      document.getElementById("hero-title").textContent = heroItem.ai_title || "Saved TeraBox Item";
+      document.getElementById("hero-sub").textContent = heroItem.video_url;
+      if (heroItem.thumbnail_url) {
+        document.getElementById("hero-thumb").src = heroItem.thumbnail_url;
       }
       playBtn.classList.remove("hidden");
     }
 
-    function playHeroReel() {
-      if (heroReel) openPlayer(heroReel);
+    function streamHero() {
+      if (heroItem) redirectToTeraBox(heroItem);
     }
 
     function renderCategories() {
@@ -289,41 +268,40 @@
       container.innerHTML = "";
 
       if (!userReels.length) {
-        container.innerHTML = `<div class="text-center text-zinc-500 py-12 text-sm">Abhi koi reel save nahi hui hai.</div>`;
+        container.innerHTML = `<div class="text-center text-zinc-500 py-12 text-sm">Abhi koi TeraBox link save nahi hua hai.</div>`;
         return;
       }
 
-      const grouped = userReels.reduce((acc, reel) => {
-        const cat = reel.category || "Other";
+      const grouped = userReels.reduce((acc, item) => {
+        const cat = item.category || "Other";
         if (!acc[cat]) acc[cat] = [];
-        acc[cat].push(reel);
+        acc[cat].push(item);
         return acc;
       }, {});
 
-      Object.entries(grouped).forEach(([category, reels]) => {
+      Object.entries(grouped).forEach(([category, items]) => {
         const section = document.createElement("section");
         const heading = document.createElement("h2");
         heading.className = "text-lg md:text-xl font-bold mb-3 flex items-center gap-2";
-        heading.innerHTML = `<span>${escapeHtml(category)}</span><span class="text-xs font-normal text-zinc-500">(${reels.length})</span>`;
+        heading.innerHTML = `<span>${escapeHtml(category)}</span><span class="text-xs font-normal text-zinc-500">(${items.length})</span>`;
 
         const row = document.createElement("div");
         row.className = "flex gap-4 overflow-x-auto pb-3";
 
-        reels.forEach((r) => {
+        items.forEach((item) => {
           const card = document.createElement("div");
-          card.className = "group shrink-0 w-40 sm:w-48 cursor-pointer";
-          card.addEventListener("click", () => openPlayer(r));
+          card.className = "shrink-0 w-56 bg-zinc-900 border border-zinc-800 hover:border-red-500 rounded-xl p-4 flex flex-col justify-between transition";
           card.innerHTML = `
-            <div class="relative aspect-[9/14] rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 group-hover:border-red-500 transition">
-              ${r.thumbnail_url
-                ? `<img src="${escapeAttr(r.thumbnail_url)}" alt="${escapeAttr(r.ai_title || "")}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
-                : `<div class="w-full h-full flex items-center justify-center text-zinc-600 text-xs">No Poster</div>`
-              }
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex items-end p-3">
-                <span class="text-xs font-semibold line-clamp-2">${escapeHtml(r.ai_title || "Saved Reel")}</span>
-              </div>
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-red-400 font-semibold">${escapeHtml(item.category || "TeraBox")}</span>
+              <h3 class="text-sm font-bold mt-1 line-clamp-2">${escapeHtml(item.ai_title || "TeraBox Video")}</h3>
+              <p class="text-[11px] text-zinc-400 mt-2 truncate">${escapeHtml(item.video_url || "")}</p>
             </div>
+            <button type="button" class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-2 rounded-lg transition cursor-pointer">
+              Stream ↗
+            </button>
           `;
+          card.querySelector("button").addEventListener("click", () => redirectToTeraBox(item));
           row.appendChild(card);
         });
 
@@ -333,23 +311,9 @@
       });
     }
 
-    function openPlayer(reel) {
-      document.getElementById("player-category").textContent = reel.category || "Reel";
-      document.getElementById("player-title").textContent = reel.ai_title || "Saved Reel";
-      const videoEl = document.getElementById("reel-video-player");
-      videoEl.src = reel.video_url;
-      document.getElementById("player-modal").classList.remove("hidden");
-    }
-
-    function closePlayer() {
-      const videoEl = document.getElementById("reel-video-player");
-      videoEl.pause();
-      videoEl.src = "";
-      document.getElementById("player-modal").classList.add("hidden");
-    }
-
     function openAddModal() {
       document.getElementById("reel-url-input").value = "";
+      document.getElementById("custom-title-input").value = "";
       document.getElementById("add-status").classList.add("hidden");
       document.getElementById("add-modal").classList.remove("hidden");
     }
@@ -358,31 +322,37 @@
       document.getElementById("add-modal").classList.add("hidden");
     }
 
-    async function submitReel() {
+    async function submitLink() {
       const url = document.getElementById("reel-url-input").value.trim();
+      const customTitle = document.getElementById("custom-title-input").value.trim();
       const statusEl = document.getElementById("add-status");
       const btn = document.getElementById("submit-reel-btn");
 
       if (!url) {
-        statusEl.textContent = "Please Instagram Reel ka URL paste karein.";
+        statusEl.textContent = "Please TeraBox link paste karein.";
         statusEl.classList.remove("hidden");
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "Processing...";
-      statusEl.textContent = "Video download, AI categorization aur storage upload chal raha hai...";
+      btn.textContent = "Saving...";
+      statusEl.textContent = "Details save aur category assign ho rahi hai...";
       statusEl.classList.remove("hidden");
 
       try {
         const res = await fetch(`${BACKEND_URL}/api/reels/process`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, user_id: currentUser.id })
+          body: JSON.stringify({
+            url,
+            user_id: currentUser.id,
+            title: customTitle || null,
+            redirect_only: true
+          })
         });
 
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.detail || "Failed to process reel");
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(result.detail || "Failed to save link");
 
         closeAddModal();
         await loadUserReels();
@@ -391,15 +361,12 @@
         statusEl.classList.remove("hidden");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Process & Save";
+        btn.textContent = "Save Details";
       }
     }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-    function escapeAttr(str) {
-      return escapeHtml(str);
     }
 
     (async function init() {
