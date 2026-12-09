@@ -63,9 +63,11 @@
       </div>
     </header>
 
+    <p id="feed-error" class="mx-6 mt-3 text-xs text-amber-400 bg-amber-950/40 border border-amber-800/60 rounded-lg px-4 py-2.5 hidden"></p>
+
     <!-- Hero Banner -->
     <section id="hero-banner" class="relative mx-6 mt-2 rounded-2xl overflow-hidden border border-zinc-800/80 bg-zinc-900 min-h-[260px] md:min-h-[340px] flex items-end">
-      <img id="hero-thumb" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35" />
+      <img id="hero-thumb" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-35" />
       <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"></div>
       <div class="relative z-10 p-6 md:p-10 max-w-2xl">
         <span id="hero-category" class="inline-block text-xs font-semibold uppercase tracking-wider bg-red-600/90 px-3 py-1 rounded-full mb-3">
@@ -131,6 +133,18 @@
 
     function clearAuthMsg() {
       const el = document.getElementById("auth-error");
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function setFeedError(msg) {
+      const el = document.getElementById("feed-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearFeedError() {
+      const el = document.getElementById("feed-error");
       el.textContent = "";
       el.classList.add("hidden");
     }
@@ -221,31 +235,39 @@
     }
 
     async function loadUserReels() {
+      clearFeedError();
       if (!ensureClient() || !currentUser) return;
-      const { data, error } = await sbClient
-        .from("user_reels")
-        .select("*")
-        .eq("user_id", currentUser.id)
-        .order("created_at", { ascending: false });
+      try {
+        const { data, error } = await sbClient
+          .from("user_reels")
+          .select("*")
+          .eq("user_id", currentUser.id)
+          .order("created_at", { ascending: false });
 
-      if (error) {
-        console.error(error);
-        return;
+        if (error) {
+          setFeedError("Reels load error: " + JSON.stringify(error));
+          return;
+        }
+
+        userReels = data || [];
+        renderHero();
+        renderCategories();
+      } catch (err) {
+        setFeedError("Reels fetch exception: " + err.message);
       }
-
-      userReels = data || [];
-      renderHero();
-      renderCategories();
     }
 
     function renderHero() {
       const playBtn = document.getElementById("hero-play-btn");
+      const thumbEl = document.getElementById("hero-thumb");
+
       if (!userReels.length) {
         heroReel = null;
         document.getElementById("hero-category").textContent = "Featured";
         document.getElementById("hero-title").textContent = "Koi Reel Add Karein";
         document.getElementById("hero-sub").textContent = "Upar '+ Add Reel' par click karke Instagram Reel ka link paste karein.";
-        document.getElementById("hero-thumb").src = "";
+        thumbEl.removeAttribute("src");
+        thumbEl.classList.add("hidden");
         playBtn.classList.add("hidden");
         return;
       }
@@ -254,8 +276,13 @@
       document.getElementById("hero-category").textContent = heroReel.category || "Reel";
       document.getElementById("hero-title").textContent = heroReel.ai_title || "Saved Reel";
       document.getElementById("hero-sub").textContent = heroReel.video_url || heroReel.source_url || "";
+
       if (heroReel.thumbnail_url) {
-        document.getElementById("hero-thumb").src = heroReel.thumbnail_url;
+        thumbEl.src = heroReel.thumbnail_url;
+        thumbEl.classList.remove("hidden");
+      } else {
+        thumbEl.removeAttribute("src");
+        thumbEl.classList.add("hidden");
       }
       playBtn.classList.remove("hidden");
     }
@@ -352,7 +379,7 @@
         });
 
         const result = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(result.detail || "Failed to process reel");
+        if (!res.ok) throw new Error(result.detail || `HTTP ${res.status}`);
 
         closeAddModal();
         await loadUserReels();
