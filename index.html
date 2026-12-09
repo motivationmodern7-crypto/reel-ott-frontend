@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ReelFlix — Personal AI Reels OTT</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-zinc-950 text-white min-h-screen font-sans">
 
@@ -122,10 +123,10 @@
 
   <script>
     const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
-    const SUPABASE_ANON_KEY = "s52IhUMCRmT9eAiCIxkpaYsatLNQY+wQT/Zb9JtSzaqmeHf4E4TK7fGqd9csz9mtMk3FlmgP1ad4JUlvbwABdw==";
+    const SUPABASE_ANON_KEY = "sb_publishable_J_EdhYKfTM3VRtgiiq-NQg_ZZepughG";
     const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
 
-    let sessionData = null;
+    let sbClient = null;
     let currentUser = null;
     let userReels = [];
     let heroReel = null;
@@ -142,28 +143,19 @@
       el.classList.add("hidden");
     }
 
-    function saveSession(data) {
-      sessionData = data;
-      currentUser = data?.user || null;
-      if (data?.access_token) {
-        localStorage.setItem("reelflix_session", JSON.stringify(data));
+    function ensureClient() {
+      if (sbClient) return true;
+      if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        setAuthError("Supabase SDK load nahi hua. Page refresh karke try karein.");
+        return false;
       }
-    }
-
-    function loadSavedSession() {
       try {
-        const raw = localStorage.getItem("reelflix_session");
-        if (!raw) return null;
-        return JSON.parse(raw);
-      } catch {
-        return null;
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        return true;
+      } catch (err) {
+        setAuthError("Supabase init error: " + err.message);
+        return false;
       }
-    }
-
-    function clearSavedSession() {
-      sessionData = null;
-      currentUser = null;
-      localStorage.removeItem("reelflix_session");
     }
 
     function showAuth() {
@@ -178,37 +170,10 @@
       await loadUserReels();
     }
 
-    async function authRequest(path, email, password) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
-          },
-          body: JSON.stringify({ email, password }),
-          signal: controller.signal
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.msg || data.error_description || data.message || `HTTP ${res.status}`);
-        }
-        return data;
-      } catch (err) {
-        if (err.name === "AbortError") {
-          throw new Error("Supabase auth request timeout ho gaya. Network/ad-blocker check karein.");
-        }
-        throw err;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
     async function loginUser() {
       clearAuthError();
+      if (!ensureClient()) return;
+
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
       if (!email || !password) {
@@ -219,14 +184,12 @@
       btn.disabled = true;
       btn.textContent = "Logging in...";
       try {
-        const data = await authRequest("token?grant_type=password", email, password);
-        if (!data.access_token || !data.user) {
-          throw new Error("Login response incomplete mila.");
-        }
-        saveSession(data);
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) return setAuthError(error.message);
+        currentUser = data.user;
         await showHome();
       } catch (err) {
-        setAuthError("Login failed: " + err.message);
+        setAuthError("Login error: " + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = "Login";
@@ -235,223 +198,8 @@
 
     async function signupUser() {
       clearAuthError();
+      if (!ensureClient()) return;
+
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
       if (!email || !password) {
-        return setAuthError("Please email aur password dono bharein.");
-      }
-
-      const btn = document.getElementById("btn-signup");
-      btn.disabled = true;
-      btn.textContent = "Signing up...";
-      try {
-        const data = await authRequest("signup", email, password);
-        if (data.access_token && data.user) {
-          saveSession(data);
-          await showHome();
-        } else {
-          setAuthError("Account ban gaya! Agar login nahi ho raha toh Supabase mein Confirm email OFF karke Login dabayein.");
-        }
-      } catch (err) {
-        setAuthError("Sign up failed: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign Up";
-      }
-    }
-
-    async function logoutUser() {
-      clearSavedSession();
-      showAuth();
-    }
-
-    async function loadUserReels() {
-      if (!currentUser || !sessionData?.access_token) return;
-      try {
-        const url = `${SUPABASE_URL}/rest/v1/user_reels?user_id=eq.${encodeURIComponent(currentUser.id)}&order=created_at.desc`;
-        const res = await fetch(url, {
-          headers: {
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${sessionData.access_token}`
-          }
-        });
-        const data = await res.json().catch(() => []);
-        if (!res.ok) {
-          console.error("Load reels error:", data);
-          return;
-        }
-        userReels = Array.isArray(data) ? data : [];
-        renderHero();
-        renderCategories();
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function renderHero() {
-      const playBtn = document.getElementById("hero-play-btn");
-      if (!userReels.length) {
-        heroReel = null;
-        document.getElementById("hero-category").textContent = "Welcome";
-        document.getElementById("hero-title").textContent = "Apni Pehli Reel Add Karein";
-        document.getElementById("hero-sub").textContent = "Upar '+ Add Reel' button par click karke Instagram Reel ka link dalein.";
-        document.getElementById("hero-thumb").src = "";
-        playBtn.classList.add("hidden");
-        return;
-      }
-
-      heroReel = userReels[0];
-      document.getElementById("hero-category").textContent = heroReel.category || "Reel";
-      document.getElementById("hero-title").textContent = heroReel.ai_title || "Saved Reel";
-      document.getElementById("hero-sub").textContent = "Latest saved reel in your personal library";
-      if (heroReel.thumbnail_url) {
-        document.getElementById("hero-thumb").src = heroReel.thumbnail_url;
-      }
-      playBtn.classList.remove("hidden");
-    }
-
-    function playHeroReel() {
-      if (heroReel) openPlayer(heroReel);
-    }
-
-    function renderCategories() {
-      const container = document.getElementById("categories-container");
-      container.innerHTML = "";
-
-      if (!userReels.length) {
-        container.innerHTML = `<div class="text-center text-zinc-500 py-12 text-sm">Abhi koi reel save nahi hui hai.</div>`;
-        return;
-      }
-
-      const grouped = userReels.reduce((acc, reel) => {
-        const cat = reel.category || "Other";
-        if (!acc[cat]) acc[cat] = [];
-        acc[cat].push(reel);
-        return acc;
-      }, {});
-
-      Object.entries(grouped).forEach(([category, reels]) => {
-        const section = document.createElement("section");
-        const heading = document.createElement("h2");
-        heading.className = "text-lg md:text-xl font-bold mb-3 flex items-center gap-2";
-        heading.innerHTML = `<span>${escapeHtml(category)}</span><span class="text-xs font-normal text-zinc-500">(${reels.length})</span>`;
-
-        const row = document.createElement("div");
-        row.className = "flex gap-4 overflow-x-auto pb-3";
-
-        reels.forEach((r) => {
-          const card = document.createElement("div");
-          card.className = "group shrink-0 w-40 sm:w-48 cursor-pointer";
-          card.addEventListener("click", () => openPlayer(r));
-          card.innerHTML = `
-            <div class="relative aspect-[9/14] rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 group-hover:border-red-500 transition">
-              ${r.thumbnail_url
-                ? `<img src="${escapeAttr(r.thumbnail_url)}" alt="${escapeAttr(r.ai_title || "")}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
-                : `<div class="w-full h-full flex items-center justify-center text-zinc-600 text-xs">No Poster</div>`
-              }
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex items-end p-3">
-                <span class="text-xs font-semibold line-clamp-2">${escapeHtml(r.ai_title || "Saved Reel")}</span>
-              </div>
-            </div>
-          `;
-          row.appendChild(card);
-        });
-
-        section.appendChild(heading);
-        section.appendChild(row);
-        container.appendChild(section);
-      });
-    }
-
-    function openPlayer(reel) {
-      document.getElementById("player-category").textContent = reel.category || "Reel";
-      document.getElementById("player-title").textContent = reel.ai_title || "Saved Reel";
-      const videoEl = document.getElementById("reel-video-player");
-      videoEl.src = reel.video_url;
-      document.getElementById("player-modal").classList.remove("hidden");
-    }
-
-    function closePlayer() {
-      const videoEl = document.getElementById("reel-video-player");
-      videoEl.pause();
-      videoEl.src = "";
-      document.getElementById("player-modal").classList.add("hidden");
-    }
-
-    function openAddModal() {
-      document.getElementById("reel-url-input").value = "";
-      document.getElementById("add-status").classList.add("hidden");
-      document.getElementById("add-modal").classList.remove("hidden");
-    }
-
-    function closeAddModal() {
-      document.getElementById("add-modal").classList.add("hidden");
-    }
-
-    async function submitReel() {
-      const url = document.getElementById("reel-url-input").value.trim();
-      const statusEl = document.getElementById("add-status");
-      const btn = document.getElementById("submit-reel-btn");
-
-      if (!url) {
-        statusEl.textContent = "Please Instagram Reel ka URL paste karein.";
-        statusEl.classList.remove("hidden");
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Processing...";
-      statusEl.textContent = "Video download, AI categorization aur storage upload chal raha hai...";
-      statusEl.classList.remove("hidden");
-
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/reels/process`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, user_id: currentUser.id })
-        });
-
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.detail || "Failed to process reel");
-
-        closeAddModal();
-        await loadUserReels();
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        statusEl.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Process & Save";
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-    function escapeAttr(str) {
-      return escapeHtml(str);
-    }
-
-    document.getElementById("btn-login").addEventListener("click", loginUser);
-    document.getElementById("btn-signup").addEventListener("click", signupUser);
-    document.getElementById("btn-logout").addEventListener("click", logoutUser);
-    document.getElementById("btn-open-add").addEventListener("click", openAddModal);
-    document.getElementById("btn-close-add").addEventListener("click", closeAddModal);
-    document.getElementById("btn-cancel-add").addEventListener("click", closeAddModal);
-    document.getElementById("submit-reel-btn").addEventListener("click", submitReel);
-    document.getElementById("hero-play-btn").addEventListener("click", playHeroReel);
-    document.getElementById("btn-close-player").addEventListener("click", closePlayer);
-
-    (async function init() {
-      const saved = loadSavedSession();
-      if (saved?.access_token && saved?.user) {
-        sessionData = saved;
-        currentUser = saved.user;
-        await showHome();
-      } else {
-        showAuth();
-      }
-    })();
-  </script>
-</body>
-</html>
