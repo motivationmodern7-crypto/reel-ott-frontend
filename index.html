@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>REELFLIX — Reels OTT Panel</title>
+  <title>REELFLIX — Reels & Long Videos OTT Panel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -31,7 +31,7 @@
           REELFLIX
         </span>
         <span class="truncate text-xs font-medium text-slate-400 hidden sm:inline">
-          Reels OTT Studio
+          Reels & Telegram Long Videos
         </span>
       </div>
 
@@ -47,10 +47,36 @@
   </header>
 
   <main class="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 space-y-5">
-    <!-- Add New Reel Form -->
-    <section class="rounded-2xl border border-white/10 bg-[#0f131f]/90 p-4 sm:p-5 shadow-2xl">
+    <!-- Add Reel / Telegram Long Video Form -->
+    <section class="rounded-2xl border border-white/10 bg-[#0f131f]/90 p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <!-- Mode Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl border border-white/10 bg-[#080b12] p-1 text-xs">
+          <button
+            id="modeInstaBtn"
+            type="button"
+            onclick="setAddMode('reel')"
+            class="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white transition cursor-pointer"
+          >
+            Instagram Reel
+          </button>
+          <button
+            id="modeTelegramBtn"
+            type="button"
+            onclick="setAddMode('long_video')"
+            class="rounded-lg px-3 py-1.5 font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+          >
+            Telegram Long Video
+          </button>
+        </div>
+        <span id="modeHint" class="text-[11px] text-slate-400">
+          Instagram link paste karein aur category chunein.
+        </span>
+      </div>
+
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="md:col-span-5">
+        <!-- Instagram URL Input -->
+        <div id="instaInputWrap" class="md:col-span-5">
           <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Instagram Reel URL
           </label>
@@ -63,6 +89,19 @@
           />
         </div>
 
+        <!-- Telegram File ID Input -->
+        <div id="telegramInputWrap" class="hidden md:col-span-5">
+          <label for="telegramFileIdInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+            Telegram Video file_id
+          </label>
+          <input
+            id="telegramFileIdInput"
+            type="text"
+            placeholder="BAACAgIAAxkBAAI..."
+            class="min-h-[42px] w-full rounded-xl border border-sky-500/35 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none transition"
+          />
+        </div>
+
         <div class="md:col-span-3">
           <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Title (Optional)
@@ -70,7 +109,7 @@
           <input
             id="reelTitleInput"
             type="text"
-            placeholder="Reel title..."
+            placeholder="Video / Reel title..."
             class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
           />
         </div>
@@ -98,8 +137,21 @@
             type="submit"
             class="min-h-[42px] w-full rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-600/20 hover:from-rose-500 hover:to-pink-500 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
           >
-            Add Reel
+            Add Item
           </button>
+        </div>
+
+        <!-- Optional Thumbnail URL for Telegram Video -->
+        <div id="telegramThumbWrap" class="hidden md:col-span-12">
+          <label for="telegramThumbInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Thumbnail Image URL (Optional)
+          </label>
+          <input
+            id="telegramThumbInput"
+            type="url"
+            placeholder="https://... (khali chhodne par default card poster dikhega)"
+            class="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none transition"
+          />
         </div>
 
         <!-- Custom New Category Input -->
@@ -115,14 +167,12 @@
           />
         </div>
       </form>
-      <p id="formFeedback" class="mt-2.5 text-xs text-slate-400"></p>
+      <p id="formFeedback" class="text-xs text-slate-400"></p>
     </section>
 
     <!-- Category Filter Pills & Search -->
     <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-        <!-- Populated dynamically via JS -->
-      </div>
+      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
 
       <input
         id="searchInput"
@@ -133,13 +183,11 @@
       />
     </section>
 
-    <!-- Reels Grid -->
+    <!-- Reels & Videos Grid -->
     <section>
-      <div id="reelsGrid" class="grid grid-cols-2 gap-3.5 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        <!-- Reel cards render here -->
-      </div>
+      <div id="reelsGrid" class="grid grid-cols-2 gap-3.5 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
       <div id="emptyState" class="hidden rounded-2xl border border-dashed border-white/10 bg-[#0f131f]/50 py-14 text-center text-sm text-slate-400">
-        Is filter mein koi reel nahi mili.
+        Is filter mein koi video/reel nahi mili.
       </div>
     </section>
   </main>
@@ -150,13 +198,11 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-2.5 sm:p-4 backdrop-blur-md"
     onclick="closePlayerOnBackdrop(event)"
   >
-    <div class="relative flex max-h-[94dvh] w-full max-w-md flex-col rounded-3xl border border-white/10 bg-[#0e121d] shadow-[0_25px_80px_rgba(0,0,0,0.85)]">
+    <div id="playerModalCard" class="relative flex max-h-[94dvh] w-full max-w-md flex-col rounded-3xl border border-white/10 bg-[#0e121d] shadow-[0_25px_80px_rgba(0,0,0,0.85)] transition-all">
       <!-- Top Header -->
       <div class="flex items-center justify-between gap-2.5 rounded-t-3xl border-b border-white/10 bg-[#121726]/90 px-4 py-3">
         <div class="min-w-0 flex-1">
-          <h3 id="modalTitle" class="truncate text-sm font-bold tracking-tight text-white">
-            Reel Title
-          </h3>
+          <h3 id="modalTitle" class="truncate text-sm font-bold tracking-tight text-white">Video Title</h3>
           <div class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400 truncate">
             <span id="modalCreator" class="truncate">@creator</span>
             <span>•</span>
@@ -188,20 +234,19 @@
       </div>
 
       <!-- Video Viewport -->
-      <div class="relative flex min-h-[220px] flex-1 items-center justify-center bg-black overflow-hidden">
+      <div id="modalVideoStage" class="relative flex aspect-[9/16] max-h-[60dvh] w-full items-center justify-center bg-black overflow-hidden">
         <video
           id="modalVideo"
           controls
           playsinline
           preload="metadata"
-          class="max-h-[58dvh] sm:max-h-[64dvh] h-full w-full object-contain bg-black"
+          class="h-full w-full object-contain bg-black"
         ></video>
       </div>
 
       <!-- Modern Bottom Action Bar -->
       <div class="relative shrink-0 space-y-2.5 rounded-b-3xl border-t border-white/10 bg-[#121726]/95 px-4 py-3 text-xs">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <!-- Custom Dark Dropdown Trigger + Save Button -->
           <div class="relative flex flex-1 items-center gap-1.5">
             <div class="relative flex-1">
               <button
@@ -217,14 +262,11 @@
                 <span class="text-[10px] text-slate-400">▾</span>
               </button>
 
-              <!-- Custom Dark Floating Menu -->
               <div
                 id="modalCatDropdownMenu"
                 onclick="event.stopPropagation()"
                 class="hidden absolute bottom-full left-0 right-0 z-40 mb-1.5 max-h-52 overflow-y-auto rounded-2xl border border-white/15 bg-[#141a2b] p-1.5 shadow-2xl backdrop-blur-xl"
-              >
-                <!-- Populated dynamically via JS -->
-              </div>
+              ></div>
             </div>
 
             <button
@@ -237,7 +279,6 @@
             </button>
           </div>
 
-          <!-- Delete Reel Button -->
           <button
             id="modalDeleteBtn"
             type="button"
@@ -247,7 +288,6 @@
           </button>
         </div>
 
-        <!-- Custom New Category Input -->
         <div id="modalCustomCategoryBox" class="hidden">
           <input
             id="modalCustomCategoryInput"
@@ -257,7 +297,6 @@
           />
         </div>
 
-        <!-- Status Feedback -->
         <p id="modalCategoryStatus" class="hidden rounded-xl border border-white/10 bg-[#090c14]/90 px-3 py-1.5 text-[11px]"></p>
       </div>
     </div>
@@ -272,6 +311,7 @@
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
 
+    let addMode = "reel"; // "reel" | "long_video"
     let selectedCategory = "All";
     let allReels = [];
     let activePlayerReelId = null;
@@ -281,6 +321,38 @@
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function setAddMode(mode) {
+      addMode = mode === "long_video" ? "long_video" : "reel";
+      const instaBtn = document.getElementById("modeInstaBtn");
+      const tgBtn = document.getElementById("modeTelegramBtn");
+      const instaWrap = document.getElementById("instaInputWrap");
+      const tgWrap = document.getElementById("telegramInputWrap");
+      const tgThumbWrap = document.getElementById("telegramThumbWrap");
+      const urlInput = document.getElementById("reelUrlInput");
+      const tgFileInput = document.getElementById("telegramFileIdInput");
+      const hint = document.getElementById("modeHint");
+
+      if (addMode === "long_video") {
+        tgBtn.className = "rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white transition cursor-pointer";
+        instaBtn.className = "rounded-lg px-3 py-1.5 font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+        instaWrap.classList.add("hidden");
+        tgWrap.classList.remove("hidden");
+        tgThumbWrap.classList.remove("hidden");
+        urlInput.required = false;
+        tgFileInput.required = true;
+        hint.textContent = "Telegram channel mein upload kiye video ka file_id daal kar fetch karein.";
+      } else {
+        instaBtn.className = "rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white transition cursor-pointer";
+        tgBtn.className = "rounded-lg px-3 py-1.5 font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+        tgWrap.classList.add("hidden");
+        tgThumbWrap.classList.add("hidden");
+        instaWrap.classList.remove("hidden");
+        tgFileInput.required = false;
+        urlInput.required = true;
+        hint.textContent = "Instagram link paste karein aur category chunein.";
+      }
+    }
 
     function formatCategoryLabel(raw) {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
@@ -414,12 +486,7 @@
     function toggleModalCategoryMenu(event) {
       if (event) event.stopPropagation();
       const menu = document.getElementById("modalCatDropdownMenu");
-      const isHidden = menu.classList.contains("hidden");
-      if (isHidden) {
-        menu.classList.remove("hidden");
-      } else {
-        menu.classList.add("hidden");
-      }
+      menu.classList.toggle("hidden");
     }
 
     function closeModalCategoryMenu() {
@@ -498,7 +565,7 @@
       const grid = document.getElementById("reelsGrid");
       grid.innerHTML = `
         <div class="col-span-full py-10 text-center text-sm text-slate-400">
-          Loading reels...
+          Loading videos...
         </div>
       `;
 
@@ -523,7 +590,7 @@
       } catch (err) {
         grid.innerHTML = `
           <div class="col-span-full rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-center text-xs text-red-300">
-            Reels load nahi ho sake: ${escapeHtml(err.message || "Unknown error")}
+            Load nahi ho saka: ${escapeHtml(err.message || "Unknown error")}
           </div>
         `;
       }
@@ -556,12 +623,15 @@
       grid.innerHTML = filtered
         .map((reel) => {
           const id = reel.id;
-          const title = reel.ai_title || "Untitled Reel";
+          const title = reel.ai_title || "Untitled Video";
           const creator = reel.ig_username || "@instagram_creator";
           const category = reel.category || "General";
+          const isLong = reel.media_type === "long_video" || Boolean(reel.telegram_file_id);
           const thumb =
             reel.thumbnail_url ||
-            "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
+            (isLong
+              ? "https://via.placeholder.com/640x360/0f172a/38bdf8?text=TELEGRAM+VIDEO"
+              : "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX");
 
           const badgeClass =
             category.toLowerCase() === "bikini"
@@ -583,6 +653,11 @@
                 <span class="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
                   ${escapeHtml(category)}
                 </span>
+                ${
+                  isLong
+                    ? `<span class="absolute right-2 top-2 rounded-full bg-sky-600/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">LONG</span>`
+                    : ""
+                }
               </div>
               <div class="p-3">
                 <h3 class="line-clamp-2 text-xs sm:text-sm font-semibold text-white">
@@ -601,21 +676,21 @@
     async function handleAddReel(event) {
       event.preventDefault();
       const urlInput = document.getElementById("reelUrlInput");
+      const tgFileInput = document.getElementById("telegramFileIdInput");
+      const tgThumbInput = document.getElementById("telegramThumbInput");
       const titleInput = document.getElementById("reelTitleInput");
       const catSelect = document.getElementById("reelCategorySelect");
       const customCatInput = document.getElementById("customCategoryInput");
       const btn = document.getElementById("submitReelBtn");
       const feedback = document.getElementById("formFeedback");
 
-      const url = urlInput.value.trim();
       const customTitle = titleInput.value.trim() || null;
-      if (!url) return;
 
       let chosenCategory = catSelect.value;
       if (chosenCategory === "__NEW__") {
         const typed = formatCategoryLabel(customCatInput.value);
         if (!typed) {
-          feedback.className = "mt-2.5 text-xs text-red-400";
+          feedback.className = "text-xs text-red-400";
           feedback.textContent = "Kripya nayi category ka naam likhein.";
           customCatInput.focus();
           return;
@@ -625,43 +700,75 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Processing...";
-      feedback.className = "mt-2.5 text-xs text-amber-300";
-      feedback.textContent = `Reel download aur Telegram upload ho raha hai (Category: ${chosenCategory})...`;
+      btn.textContent = "Saving...";
+      feedback.className = "text-xs text-amber-300";
 
       try {
         const userId = await getCurrentUserId();
-        const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            url,
-            user_id: userId,
-            title: customTitle,
-            category: chosenCategory,
-          }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.detail || "Reel processing failed");
+
+        if (addMode === "long_video") {
+          const tgFileId = tgFileInput.value.trim();
+          const tgThumb = tgThumbInput.value.trim() || null;
+          if (!tgFileId) {
+            throw new Error("Telegram file_id zaroori hai");
+          }
+          feedback.textContent = `Telegram video fetch aur save ho raha hai (Category: ${chosenCategory})...`;
+
+          const resp = await fetch(`${BACKEND_URL}/api/reels/telegram`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              telegram_file_id: tgFileId,
+              user_id: userId,
+              title: customTitle,
+              category: chosenCategory,
+              thumbnail_url: tgThumb,
+              media_type: "long_video",
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.detail || "Telegram video add failed");
+          }
+
+          tgFileInput.value = "";
+          tgThumbInput.value = "";
+        } else {
+          const url = urlInput.value.trim();
+          if (!url) return;
+          feedback.textContent = `Reel download aur Telegram upload ho raha hai (Category: ${chosenCategory})...`;
+
+          const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url,
+              user_id: userId,
+              title: customTitle,
+              category: chosenCategory,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.detail || "Reel processing failed");
+          }
+          urlInput.value = "";
         }
 
-        const savedCat = data?.data?.[0]?.category || chosenCategory;
-        feedback.className = "mt-2.5 text-xs text-emerald-400";
-        feedback.textContent = `Reel add ho gayi! Category: ${savedCat}`;
+        feedback.className = "text-xs text-emerald-400";
+        feedback.textContent = `Add ho gaya! Category: ${chosenCategory}`;
 
-        urlInput.value = "";
         titleInput.value = "";
         customCatInput.value = "";
         catSelect.value = chosenCategory;
         handleCategorySelectChange();
         await fetchReels();
       } catch (err) {
-        feedback.className = "mt-2.5 text-xs text-red-400";
+        feedback.className = "text-xs text-red-400";
         feedback.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Add Reel";
+        btn.textContent = "Add Item";
       }
     }
 
@@ -673,6 +780,8 @@
       closeModalCategoryMenu();
 
       const modal = document.getElementById("playerModal");
+      const modalCard = document.getElementById("playerModalCard");
+      const videoStage = document.getElementById("modalVideoStage");
       const video = document.getElementById("modalVideo");
       const titleEl = document.getElementById("modalTitle");
       const creatorEl = document.getElementById("modalCreator");
@@ -681,20 +790,30 @@
       const deleteBtn = document.getElementById("modalDeleteBtn");
       const statusEl = document.getElementById("modalCategoryStatus");
 
+      const isLong = reel.media_type === "long_video" || Boolean(reel.telegram_file_id);
+      if (isLong) {
+        modalCard.classList.remove("max-w-md");
+        modalCard.classList.add("max-w-2xl");
+        videoStage.className = "relative flex aspect-video max-h-[58dvh] w-full items-center justify-center bg-black overflow-hidden";
+      } else {
+        modalCard.classList.remove("max-w-2xl");
+        modalCard.classList.add("max-w-md");
+        videoStage.className = "relative flex aspect-[9/16] max-h-[60dvh] w-full items-center justify-center bg-black overflow-hidden";
+      }
+
       const category = reel.category || "General";
-      titleEl.textContent = reel.ai_title || "Untitled Reel";
-      creatorEl.textContent = reel.ig_username || "@instagram_creator";
+      titleEl.textContent = reel.ai_title || "Untitled Video";
+      creatorEl.textContent = reel.ig_username || (isLong ? "@telegram_upload" : "@instagram_creator");
       pillEl.textContent = category;
 
       const igUrl = (reel.source_url || "").trim();
       if (igUrl && /^https?:\/\//i.test(igUrl)) {
         igLinkEl.href = igUrl;
-        igLinkEl.classList.remove("pointer-events-none", "opacity-40");
+        igLinkEl.classList.remove("hidden", "pointer-events-none", "opacity-40");
         igLinkEl.title = igUrl;
       } else {
+        igLinkEl.classList.add("hidden");
         igLinkEl.removeAttribute("href");
-        igLinkEl.classList.add("pointer-events-none", "opacity-40");
-        igLinkEl.title = "Instagram link available nahi hai";
       }
 
       statusEl.classList.add("hidden");
@@ -855,6 +974,7 @@
     }
 
     // Init
+    setAddMode("reel");
     syncCategorySelectOptions("General");
     renderCategoryPills();
     fetchReels();
