@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>REELFLIX — Reels OTT Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      background-color: #07090f;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-[#07090f] text-slate-100 selection:bg-rose-600/40 selection:text-white">
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#0b0e17]/90 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3.5 py-3 sm:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 px-3 py-1 text-xs sm:text-sm font-black tracking-widest text-white shadow-lg shadow-rose-600/20">
+          REELFLIX
+        </span>
+        <span class="truncate text-xs font-medium text-slate-400 hidden sm:inline">
+          Reels OTT Studio
+        </span>
+      </div>
+
+      <button
+        id="refreshBtn"
+        type="button"
+        onclick="fetchReels()"
+        class="shrink-0 min-h-[38px] rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
+      >
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 space-y-5">
+    <!-- Add New Reel Form -->
+    <section class="rounded-2xl border border-white/10 bg-[#0f131f]/90 p-4 sm:p-5 shadow-2xl">
+      <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <div class="md:col-span-5">
+          <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Instagram Reel URL
+          </label>
+          <input
+            id="reelUrlInput"
+            type="url"
+            required
+            placeholder="https://www.instagram.com/reel/..."
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Title (Optional)
+          </label>
+          <input
+            id="reelTitleInput"
+            type="text"
+            placeholder="Reel title..."
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Category
+          </label>
+          <select
+            id="reelCategorySelect"
+            onchange="handleCategorySelectChange()"
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-2 text-base sm:text-sm text-white focus:border-rose-500/80 focus:outline-none transition"
+          >
+            <option value="Bikini">Bikini</option>
+            <option value="Romance">Romance</option>
+            <option value="General" selected>General</option>
+            <option value="Saree">Saree</option>
+            <option value="__NEW__">+ New Category</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex items-end">
+          <button
+            id="submitReelBtn"
+            type="submit"
+            class="min-h-[42px] w-full rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-600/20 hover:from-rose-500 hover:to-pink-500 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+          >
+            Add Reel
+          </button>
+        </div>
+
+        <!-- Custom New Category Input -->
+        <div id="customCategoryBox" class="hidden md:col-span-12">
+          <label for="customCategoryInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-pink-300">
+            New Category Name
+          </label>
+          <input
+            id="customCategoryInput"
+            type="text"
+            placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
+            class="min-h-[42px] w-full rounded-xl border border-pink-500/40 bg-[#080b12] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
+          />
+        </div>
+      </form>
+      <p id="formFeedback" class="mt-2.5 text-xs text-slate-400"></p>
+    </section>
+
+    <!-- Category Filter Pills & Search -->
+    <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <input
+        id="searchInput"
+        type="text"
+        oninput="renderReels()"
+        placeholder="Search title or @creator..."
+        class="min-h-[40px] w-full sm:w-64 rounded-xl border border-white/10 bg-[#0f131f] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-white/25 focus:outline-none transition"
+      />
+    </section>
+
+    <!-- Reels Grid -->
+    <section>
+      <div id="reelsGrid" class="grid grid-cols-2 gap-3.5 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <!-- Reel cards render here -->
+      </div>
+      <div id="emptyState" class="hidden rounded-2xl border border-dashed border-white/10 bg-[#0f131f]/50 py-14 text-center text-sm text-slate-400">
+        Is filter mein koi reel nahi mili.
+      </div>
+    </section>
+  </main>
+
+  <!-- Modern Full Player Modal -->
+  <div
+    id="playerModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-2.5 sm:p-4 backdrop-blur-md"
+    onclick="closePlayerOnBackdrop(event)"
+  >
+    <div class="relative flex max-h-[94dvh] w-full max-w-md flex-col rounded-3xl border border-white/10 bg-[#0e121d] shadow-[0_25px_80px_rgba(0,0,0,0.85)]">
+      <!-- Top Header -->
+      <div class="flex items-center justify-between gap-2.5 rounded-t-3xl border-b border-white/10 bg-[#121726]/90 px-4 py-3">
+        <div class="min-w-0 flex-1">
+          <h3 id="modalTitle" class="truncate text-sm font-bold tracking-tight text-white">
+            Reel Title
+          </h3>
+          <div class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400 truncate">
+            <span id="modalCreator" class="truncate">@creator</span>
+            <span>•</span>
+            <span id="modalCategoryPill" class="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-pink-300">
+              General
+            </span>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <a
+            id="modalIgLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-pink-500/30 bg-pink-500/15 px-3 py-1 text-xs font-semibold text-pink-200 hover:bg-pink-500/25 transition"
+          >
+            IG ↗
+          </a>
+          <button
+            type="button"
+            onclick="closePlayer()"
+            class="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] transition cursor-pointer"
+            aria-label="Close modal"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Viewport -->
+      <div class="relative flex min-h-[220px] flex-1 items-center justify-center bg-black overflow-hidden">
+        <video
+          id="modalVideo"
+          controls
+          playsinline
+          preload="metadata"
+          class="max-h-[58dvh] sm:max-h-[64dvh] h-full w-full object-contain bg-black"
+        ></video>
+      </div>
+
+      <!-- Modern Bottom Action Bar -->
+      <div class="relative shrink-0 space-y-2.5 rounded-b-3xl border-t border-white/10 bg-[#121726]/95 px-4 py-3 text-xs">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <!-- Custom Dark Dropdown Trigger + Save Button -->
+          <div class="relative flex flex-1 items-center gap-1.5">
+            <div class="relative flex-1">
+              <button
+                id="modalCatDropdownBtn"
+                type="button"
+                onclick="toggleModalCategoryMenu(event)"
+                class="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#090c14] px-3 py-1.5 text-left text-xs font-semibold text-white hover:border-white/25 focus:border-pink-500/70 focus:outline-none transition cursor-pointer"
+              >
+                <span class="truncate">
+                  <span class="text-slate-400 font-normal mr-1">Category:</span>
+                  <span id="modalCatSelectedText">General</span>
+                </span>
+                <span class="text-[10px] text-slate-400">▾</span>
+              </button>
+
+              <!-- Custom Dark Floating Menu -->
+              <div
+                id="modalCatDropdownMenu"
+                onclick="event.stopPropagation()"
+                class="hidden absolute bottom-full left-0 right-0 z-40 mb-1.5 max-h-52 overflow-y-auto rounded-2xl border border-white/15 bg-[#141a2b] p-1.5 shadow-2xl backdrop-blur-xl"
+              >
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+
+            <button
+              id="modalSaveCategoryBtn"
+              type="button"
+              onclick="saveModifiedCategory()"
+              class="min-h-[38px] shrink-0 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-pink-600/20 hover:from-pink-500 hover:to-rose-500 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+            >
+              Save
+            </button>
+          </div>
+
+          <!-- Delete Reel Button -->
+          <button
+            id="modalDeleteBtn"
+            type="button"
+            class="min-h-[38px] w-full sm:w-auto shrink-0 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-300 hover:border-red-500/40 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
+          >
+            Delete Reel
+          </button>
+        </div>
+
+        <!-- Custom New Category Input -->
+        <div id="modalCustomCategoryBox" class="hidden">
+          <input
+            id="modalCustomCategoryInput"
+            type="text"
+            placeholder="Nayi category ka naam likhein (e.g. Dance, Gym)..."
+            class="min-h-[38px] w-full rounded-xl border border-pink-500/40 bg-[#090c14] px-3 py-1.5 text-sm sm:text-xs text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
+          />
+        </div>
+
+        <!-- Status Feedback -->
+        <p id="modalCategoryStatus" class="hidden rounded-xl border border-white/10 bg-[#090c14]/90 px-3 py-1.5 text-[11px]"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
+    const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
+    const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
+
+    const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
+    const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
+
+    let selectedCategory = "All";
+    let allReels = [];
+    let activePlayerReelId = null;
+    let modalSelectedCategoryValue = "General";
+
+    const sbClient =
+      window.supabase && SUPABASE_ANON_KEY
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    function formatCategoryLabel(raw) {
+      const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) return "";
+      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
+
+    function loadSavedCustomCategories() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CUSTOM_CAT_STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw.filter(Boolean) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveCustomCategory(catName) {
+      const formatted = formatCategoryLabel(catName);
+      if (!formatted) return;
+
+      const existing = loadSavedCustomCategories();
+      const existsInBase = BASE_CATEGORIES.some((c) => c.toLowerCase() === formatted.toLowerCase());
+      const existsInCustom = existing.some((c) => c.toLowerCase() === formatted.toLowerCase());
+
+      if (!existsInBase && !existsInCustom) {
+        existing.push(formatted);
+        localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existing));
+      }
+      syncCategorySelectOptions(formatted);
+    }
+
+    function getExtraCategories() {
+      const customSaved = loadSavedCustomCategories();
+      const fromReels = allReels
+        .map((r) => (r.category || "").trim())
+        .filter((c) => c && !BASE_CATEGORIES.some((b) => b.toLowerCase() === c.toLowerCase()));
+
+      const extraCats = [];
+      const seen = new Set(BASE_CATEGORIES.map((b) => b.toLowerCase()));
+      for (const cat of [...customSaved, ...fromReels]) {
+        const k = cat.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          extraCats.push(cat);
+        }
+      }
+      return extraCats;
+    }
+
+    function getAllCategories() {
+      return ["All", ...BASE_CATEGORIES, ...getExtraCategories()];
+    }
+
+    function syncCategorySelectOptions(selectedValue = null) {
+      const select = document.getElementById("reelCategorySelect");
+      const currentVal = selectedValue || select.value;
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+
+      select.innerHTML =
+        options
+          .map((cat) => `<option value="${escapeAttr(cat)}">${escapeHtml(cat)}</option>`)
+          .join("") + `<option value="__NEW__">+ New Category</option>`;
+
+      if (currentVal && Array.from(select.options).some((o) => o.value === currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = "General";
+      }
+      handleCategorySelectChange();
+    }
+
+    function setModalCategoryChoice(value, labelText = null) {
+      modalSelectedCategoryValue = value;
+      const displayLabel = labelText || (value === "__NEW__" ? "+ New Category" : value);
+      document.getElementById("modalCatSelectedText").textContent = displayLabel;
+
+      const box = document.getElementById("modalCustomCategoryBox");
+      const input = document.getElementById("modalCustomCategoryInput");
+      if (value === "__NEW__") {
+        box.classList.remove("hidden");
+        input.focus();
+      } else {
+        box.classList.add("hidden");
+        input.value = "";
+      }
+    }
+
+    function syncModalCategorySelectOptions(currentCat) {
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+      const matched = options.find((c) => c.toLowerCase() === String(currentCat || "").toLowerCase());
+      const finalOptions = matched || !currentCat ? options : [currentCat, ...options];
+      const activeChoice = matched || currentCat || "General";
+
+      const menu = document.getElementById("modalCatDropdownMenu");
+      const itemsHtml = finalOptions
+        .map((cat) => {
+          const isSelected = cat.toLowerCase() === String(modalSelectedCategoryValue || activeChoice).toLowerCase();
+          return `
+            <button
+              type="button"
+              onclick="pickModalCategoryOption('${escapeAttr(cat)}')"
+              class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
+                isSelected
+                  ? "bg-pink-600/25 text-pink-200 font-semibold"
+                  : "text-slate-200 hover:bg-white/[0.07]"
+              }"
+            >
+              <span>${escapeHtml(cat)}</span>
+              ${isSelected ? '<span class="text-pink-400">✓</span>' : ""}
+            </button>
+          `;
+        })
+        .join("");
+
+      const newCatItem = `
+        <div class="my-1 border-t border-white/10"></div>
+        <button
+          type="button"
+          onclick="pickModalCategoryOption('__NEW__')"
+          class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-pink-300 hover:bg-pink-500/15 transition cursor-pointer"
+        >
+          <span>+ New Category</span>
+          <span>+</span>
+        </button>
+      `;
+
+      menu.innerHTML = itemsHtml + newCatItem;
+      setModalCategoryChoice(activeChoice, activeChoice);
+    }
+
+    function toggleModalCategoryMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById("modalCatDropdownMenu");
+      const isHidden = menu.classList.contains("hidden");
+      if (isHidden) {
+        menu.classList.remove("hidden");
+      } else {
+        menu.classList.add("hidden");
+      }
+    }
+
+    function closeModalCategoryMenu() {
+      const menu = document.getElementById("modalCatDropdownMenu");
+      if (menu) menu.classList.add("hidden");
+    }
+
+    function pickModalCategoryOption(value) {
+      setModalCategoryChoice(value);
+      syncModalCategorySelectOptions(value === "__NEW__" ? modalSelectedCategoryValue : value);
+      closeModalCategoryMenu();
+    }
+
+    function handleCategorySelectChange() {
+      const select = document.getElementById("reelCategorySelect");
+      const box = document.getElementById("customCategoryBox");
+      const input = document.getElementById("customCategoryInput");
+
+      if (select.value === "__NEW__") {
+        box.classList.remove("hidden");
+        input.required = true;
+        input.focus();
+      } else {
+        box.classList.add("hidden");
+        input.required = false;
+        input.value = "";
+      }
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById("categoryPills");
+      const cats = getAllCategories();
+
+      container.innerHTML = cats
+        .map((cat) => {
+          const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+          const activeStyle =
+            cat.toLowerCase() === "bikini"
+              ? "bg-pink-600 text-white border-pink-500/70 shadow-md shadow-pink-600/20"
+              : "bg-rose-600 text-white border-rose-500/70 shadow-md shadow-rose-600/20";
+          const inactiveStyle =
+            "bg-[#0f131f] text-slate-300 border-white/10 hover:border-white/25 hover:text-white";
+
+          return `
+            <button
+              type="button"
+              onclick="selectCategory('${escapeAttr(cat)}')"
+              class="min-h-[34px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                active ? activeStyle : inactiveStyle
+              }"
+            >
+              ${escapeHtml(cat)}
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderReels();
+    }
+
+    async function getCurrentUserId() {
+      if (sbClient) {
+        try {
+          const { data } = await sbClient.auth.getUser();
+          if (data?.user?.id) return data.user.id;
+        } catch (_) {}
+      }
+      return DEFAULT_USER_ID;
+    }
+
+    async function fetchReels() {
+      const grid = document.getElementById("reelsGrid");
+      grid.innerHTML = `
+        <div class="col-span-full py-10 text-center text-sm text-slate-400">
+          Loading reels...
+        </div>
+      `;
+
+      try {
+        if (sbClient) {
+          const { data, error } = await sbClient
+            .from("user_reels")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (error) throw error;
+          allReels = data || [];
+        } else {
+          const resp = await fetch(`${BACKEND_URL}/api/reels`);
+          if (resp.ok) {
+            const payload = await resp.json();
+            allReels = Array.isArray(payload) ? payload : payload.data || [];
+          }
+        }
+        renderCategoryPills();
+        syncCategorySelectOptions();
+        renderReels();
+      } catch (err) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-center text-xs text-red-300">
+            Reels load nahi ho sake: ${escapeHtml(err.message || "Unknown error")}
+          </div>
+        `;
+      }
+    }
+
+    function renderReels() {
+      const grid = document.getElementById("reelsGrid");
+      const empty = document.getElementById("emptyState");
+      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+
+      const filtered = allReels.filter((reel) => {
+        const cat = (reel.category || "General").trim();
+        const matchesCat =
+          selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase();
+
+        const title = (reel.ai_title || "").toLowerCase();
+        const creator = (reel.ig_username || "").toLowerCase();
+        const matchesQuery = !query || title.includes(query) || creator.includes(query);
+
+        return matchesCat && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered
+        .map((reel) => {
+          const id = reel.id;
+          const title = reel.ai_title || "Untitled Reel";
+          const creator = reel.ig_username || "@instagram_creator";
+          const category = reel.category || "General";
+          const thumb =
+            reel.thumbnail_url ||
+            "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
+
+          const badgeClass =
+            category.toLowerCase() === "bikini"
+              ? "bg-pink-600/90 text-white"
+              : "bg-black/75 text-slate-200";
+
+          return `
+            <article
+              onclick="openPlayer('${escapeAttr(id)}')"
+              class="group cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#0f131f] shadow-lg transition hover:-translate-y-0.5 hover:border-white/25"
+            >
+              <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
+                <img
+                  src="${escapeAttr(thumb)}"
+                  alt="${escapeAttr(title)}"
+                  loading="lazy"
+                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                <span class="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
+                  ${escapeHtml(category)}
+                </span>
+              </div>
+              <div class="p-3">
+                <h3 class="line-clamp-2 text-xs sm:text-sm font-semibold text-white">
+                  ${escapeHtml(title)}
+                </h3>
+                <p class="mt-1 truncate text-[11px] text-slate-400">
+                  ${escapeHtml(creator)}
+                </p>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function handleAddReel(event) {
+      event.preventDefault();
+      const urlInput = document.getElementById("reelUrlInput");
+      const titleInput = document.getElementById("reelTitleInput");
+      const catSelect = document.getElementById("reelCategorySelect");
+      const customCatInput = document.getElementById("customCategoryInput");
+      const btn = document.getElementById("submitReelBtn");
+      const feedback = document.getElementById("formFeedback");
+
+      const url = urlInput.value.trim();
+      const customTitle = titleInput.value.trim() || null;
+      if (!url) return;
+
+      let chosenCategory = catSelect.value;
+      if (chosenCategory === "__NEW__") {
+        const typed = formatCategoryLabel(customCatInput.value);
+        if (!typed) {
+          feedback.className = "mt-2.5 text-xs text-red-400";
+          feedback.textContent = "Kripya nayi category ka naam likhein.";
+          customCatInput.focus();
+          return;
+        }
+        chosenCategory = typed;
+        saveCustomCategory(chosenCategory);
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Processing...";
+      feedback.className = "mt-2.5 text-xs text-amber-300";
+      feedback.textContent = `Reel download aur Telegram upload ho raha hai (Category: ${chosenCategory})...`;
+
+      try {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            user_id: userId,
+            title: customTitle,
+            category: chosenCategory,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Reel processing failed");
+        }
+
+        const savedCat = data?.data?.[0]?.category || chosenCategory;
+        feedback.className = "mt-2.5 text-xs text-emerald-400";
+        feedback.textContent = `Reel add ho gayi! Category: ${savedCat}`;
+
+        urlInput.value = "";
+        titleInput.value = "";
+        customCatInput.value = "";
+        catSelect.value = chosenCategory;
+        handleCategorySelectChange();
+        await fetchReels();
+      } catch (err) {
+        feedback.className = "mt-2.5 text-xs text-red-400";
+        feedback.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Add Reel";
+      }
+    }
+
+    function openPlayer(reelId) {
+      const reel = allReels.find((r) => String(r.id) === String(reelId));
+      if (!reel) return;
+
+      activePlayerReelId = reel.id;
+      closeModalCategoryMenu();
+
+      const modal = document.getElementById("playerModal");
+      const video = document.getElementById("modalVideo");
+      const titleEl = document.getElementById("modalTitle");
+      const creatorEl = document.getElementById("modalCreator");
+      const pillEl = document.getElementById("modalCategoryPill");
+      const igLinkEl = document.getElementById("modalIgLink");
+      const deleteBtn = document.getElementById("modalDeleteBtn");
+      const statusEl = document.getElementById("modalCategoryStatus");
+
+      const category = reel.category || "General";
+      titleEl.textContent = reel.ai_title || "Untitled Reel";
+      creatorEl.textContent = reel.ig_username || "@instagram_creator";
+      pillEl.textContent = category;
+
+      const igUrl = (reel.source_url || "").trim();
+      if (igUrl && /^https?:\/\//i.test(igUrl)) {
+        igLinkEl.href = igUrl;
+        igLinkEl.classList.remove("pointer-events-none", "opacity-40");
+        igLinkEl.title = igUrl;
+      } else {
+        igLinkEl.removeAttribute("href");
+        igLinkEl.classList.add("pointer-events-none", "opacity-40");
+        igLinkEl.title = "Instagram link available nahi hai";
+      }
+
+      statusEl.classList.add("hidden");
+      statusEl.textContent = "";
+      modalSelectedCategoryValue = category;
+      syncModalCategorySelectOptions(category);
+
+      video.muted = false;
+      video.volume = 1.0;
+      video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
+      video.load();
+      video.play().catch(() => {});
+
+      deleteBtn.onclick = () => deleteReel(reel.id);
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    async function saveModifiedCategory() {
+      if (!activePlayerReelId) return;
+
+      closeModalCategoryMenu();
+      const customInput = document.getElementById("modalCustomCategoryInput");
+      const saveBtn = document.getElementById("modalSaveCategoryBtn");
+      const statusEl = document.getElementById("modalCategoryStatus");
+
+      let finalCat = modalSelectedCategoryValue;
+      if (finalCat === "__NEW__") {
+        finalCat = formatCategoryLabel(customInput.value);
+        if (!finalCat) {
+          statusEl.classList.remove("hidden");
+          statusEl.className = "rounded-xl border border-red-500/25 bg-red-950/30 px-3 py-1.5 text-[11px] text-red-300";
+          statusEl.textContent = "Nayi category ka naam likhein.";
+          customInput.focus();
+          return;
+        }
+        saveCustomCategory(finalCat);
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+      statusEl.classList.remove("hidden");
+      statusEl.className = "rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-1.5 text-[11px] text-amber-300";
+      statusEl.textContent = "Category update ho rahi hai...";
+
+      try {
+        const userId = await getCurrentUserId();
+        let updatedCat = finalCat;
+        let updatedViaBackend = false;
+
+        const resp = await fetch(
+          `${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: finalCat,
+              user_id: userId,
+            }),
+          }
+        );
+
+        if (resp.ok) {
+          const data = await resp.json();
+          updatedCat = data.category || finalCat;
+          updatedViaBackend = true;
+        } else if (resp.status === 404 && sbClient) {
+          const { data: sbData, error: sbErr } = await sbClient
+            .from("user_reels")
+            .update({ category: finalCat })
+            .eq("id", activePlayerReelId)
+            .select();
+
+          if (sbErr) throw sbErr;
+          updatedCat = sbData?.[0]?.category || finalCat;
+        } else {
+          const errPayload = await resp.json().catch(() => ({}));
+          throw new Error(errPayload.detail || `HTTP ${resp.status}`);
+        }
+
+        allReels = allReels.map((r) =>
+          String(r.id) === String(activePlayerReelId) ? { ...r, category: updatedCat } : r
+        );
+
+        document.getElementById("modalCategoryPill").textContent = updatedCat;
+        modalSelectedCategoryValue = updatedCat;
+
+        renderCategoryPills();
+        syncCategorySelectOptions();
+        syncModalCategorySelectOptions(updatedCat);
+        renderReels();
+
+        statusEl.className = "rounded-xl border border-emerald-500/25 bg-emerald-950/25 px-3 py-1.5 text-[11px] text-emerald-300";
+        statusEl.textContent = updatedViaBackend
+          ? `Category "${updatedCat}" mein save ho gayi!`
+          : `Category "${updatedCat}" mein save ho gayi (Supabase)!`;
+      } catch (err) {
+        statusEl.className = "rounded-xl border border-red-500/25 bg-red-950/30 px-3 py-1.5 text-[11px] text-red-300";
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save";
+      }
+    }
+
+    function closePlayer() {
+      const modal = document.getElementById("playerModal");
+      const video = document.getElementById("modalVideo");
+      activePlayerReelId = null;
+      closeModalCategoryMenu();
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function closePlayerOnBackdrop(event) {
+      closeModalCategoryMenu();
+      if (event.target.id === "playerModal") {
+        closePlayer();
+      }
+    }
+
+    document.addEventListener("click", () => {
+      closeModalCategoryMenu();
+    });
+
+    async function deleteReel(reelId) {
+      try {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(
+          `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(userId)}`,
+          { method: "DELETE" }
+        );
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Delete failed");
+        }
+        closePlayer();
+        await fetchReels();
+      } catch (err) {
+        alert(`Delete error: ${err.message}`);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Init
+    syncCategorySelectOptions("General");
+    renderCategoryPills();
+    fetchReels();
+  </script>
+</body>
+</html>
