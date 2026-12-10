@@ -154,7 +154,7 @@
         </button>
       </div>
 
-      <div class="relative flex aspect-[9/16] max-h-[75vh] w-full items-center justify-center bg-black">
+      <div class="relative flex aspect-[9/16] max-h-[70vh] w-full items-center justify-center bg-black">
         <video
           id="modalVideo"
           controls
@@ -164,17 +164,45 @@
         ></video>
       </div>
 
-      <div class="flex items-center justify-between gap-2 border-t border-slate-800 px-4 py-2.5 text-xs">
-        <span id="modalCategoryBadge" class="rounded-full bg-pink-500/20 px-2.5 py-1 font-semibold text-pink-300">
-          Category
-        </span>
-        <button
-          id="modalDeleteBtn"
-          type="button"
-          class="rounded-lg bg-red-600/20 px-3 py-1.5 font-medium text-red-300 hover:bg-red-600/30 transition"
-        >
-          Delete Reel
-        </button>
+      <!-- Modify Category + Delete Controls -->
+      <div class="space-y-2 border-t border-slate-800 px-4 py-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-1 items-center gap-2 min-w-[200px]">
+            <select
+              id="modalCategorySelect"
+              onchange="handleModalCategorySelectChange()"
+              class="flex-1 rounded-lg border border-slate-700 bg-[#0b0e16] px-2.5 py-1.5 text-xs text-white focus:border-pink-500 focus:outline-none"
+            ></select>
+
+            <button
+              id="modalSaveCategoryBtn"
+              type="button"
+              onclick="saveModifiedCategory()"
+              class="rounded-lg bg-pink-600 px-3 py-1.5 font-semibold text-white hover:bg-pink-700 disabled:opacity-60 transition"
+            >
+              Save Category
+            </button>
+          </div>
+
+          <button
+            id="modalDeleteBtn"
+            type="button"
+            class="rounded-lg bg-red-600/20 px-3 py-1.5 font-medium text-red-300 hover:bg-red-600/30 transition"
+          >
+            Delete Reel
+          </button>
+        </div>
+
+        <div id="modalCustomCategoryBox" class="hidden">
+          <input
+            id="modalCustomCategoryInput"
+            type="text"
+            placeholder="Nayi category ka naam likhein..."
+            class="w-full rounded-lg border border-pink-700/70 bg-[#0b0e16] px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-pink-500 focus:outline-none"
+          />
+        </div>
+
+        <p id="modalCategoryStatus" class="hidden text-[11px]"></p>
       </div>
     </div>
   </div>
@@ -190,11 +218,18 @@
 
     let selectedCategory = "All";
     let allReels = [];
+    let activePlayerReelId = null;
 
     const sbClient =
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function formatCategoryLabel(raw) {
+      const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) return "";
+      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
 
     function loadSavedCustomCategories() {
       try {
@@ -206,9 +241,8 @@
     }
 
     function saveCustomCategory(catName) {
-      const normalized = catName.trim().replace(/\s+/g, " ");
-      if (!normalized) return;
-      const formatted = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+      const formatted = formatCategoryLabel(catName);
+      if (!formatted) return;
 
       const existing = loadSavedCustomCategories();
       const existsInBase = BASE_CATEGORIES.some((c) => c.toLowerCase() === formatted.toLowerCase());
@@ -221,30 +255,8 @@
       syncCategorySelectOptions(formatted);
     }
 
-    function getAllCategories() {
-      const fromReels = allReels
-        .map((r) => (r.category || "").trim())
-        .filter(Boolean);
+    function getExtraCategories() {
       const customSaved = loadSavedCustomCategories();
-      const combined = [...BASE_CATEGORIES, ...customSaved, ...fromReels];
-
-      const seen = new Set();
-      const unique = [];
-      for (const item of combined) {
-        const key = item.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          unique.push(item);
-        }
-      }
-      return ["All", ...unique];
-    }
-
-    function syncCategorySelectOptions(selectedValue = null) {
-      const select = document.getElementById("reelCategorySelect");
-      const currentVal = selectedValue || select.value;
-      const customSaved = loadSavedCustomCategories();
-
       const fromReels = allReels
         .map((r) => (r.category || "").trim())
         .filter((c) => c && !BASE_CATEGORIES.some((b) => b.toLowerCase() === c.toLowerCase()));
@@ -258,8 +270,18 @@
           extraCats.push(cat);
         }
       }
+      return extraCats;
+    }
 
-      const options = [...BASE_CATEGORIES, ...extraCats];
+    function getAllCategories() {
+      return ["All", ...BASE_CATEGORIES, ...getExtraCategories()];
+    }
+
+    function syncCategorySelectOptions(selectedValue = null) {
+      const select = document.getElementById("reelCategorySelect");
+      const currentVal = selectedValue || select.value;
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+
       select.innerHTML =
         options
           .map((cat) => `<option value="${escapeAttr(cat)}">${escapeHtml(cat)}</option>`)
@@ -271,6 +293,21 @@
         select.value = "General";
       }
       handleCategorySelectChange();
+    }
+
+    function syncModalCategorySelectOptions(currentCat) {
+      const select = document.getElementById("modalCategorySelect");
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+      const matched = options.find((c) => c.toLowerCase() === String(currentCat || "").toLowerCase());
+      const finalOptions = matched || !currentCat ? options : [currentCat, ...options];
+
+      select.innerHTML =
+        finalOptions
+          .map((cat) => `<option value="${escapeAttr(cat)}">${escapeHtml(cat)}</option>`)
+          .join("") + `<option value="__NEW__">+ New Category</option>`;
+
+      select.value = matched || currentCat || "General";
+      handleModalCategorySelectChange();
     }
 
     function handleCategorySelectChange() {
@@ -285,6 +322,20 @@
       } else {
         box.classList.add("hidden");
         input.required = false;
+        input.value = "";
+      }
+    }
+
+    function handleModalCategorySelectChange() {
+      const select = document.getElementById("modalCategorySelect");
+      const box = document.getElementById("modalCustomCategoryBox");
+      const input = document.getElementById("modalCustomCategoryInput");
+
+      if (select.value === "__NEW__") {
+        box.classList.remove("hidden");
+        input.focus();
+      } else {
+        box.classList.add("hidden");
         input.value = "";
       }
     }
@@ -453,14 +504,14 @@
 
       let chosenCategory = catSelect.value;
       if (chosenCategory === "__NEW__") {
-        const typed = customCatInput.value.trim().replace(/\s+/g, " ");
+        const typed = formatCategoryLabel(customCatInput.value);
         if (!typed) {
           feedback.className = "mt-2 text-xs text-red-400";
           feedback.textContent = "Kripya nayi category ka naam likhein.";
           customCatInput.focus();
           return;
         }
-        chosenCategory = typed.charAt(0).toUpperCase() + typed.slice(1);
+        chosenCategory = typed;
         saveCustomCategory(chosenCategory);
       }
 
@@ -509,17 +560,21 @@
       const reel = allReels.find((r) => String(r.id) === String(reelId));
       if (!reel) return;
 
+      activePlayerReelId = reel.id;
       const modal = document.getElementById("playerModal");
       const video = document.getElementById("modalVideo");
       const titleEl = document.getElementById("modalTitle");
       const metaEl = document.getElementById("modalMeta");
-      const badgeEl = document.getElementById("modalCategoryBadge");
       const deleteBtn = document.getElementById("modalDeleteBtn");
+      const statusEl = document.getElementById("modalCategoryStatus");
 
       const category = reel.category || "General";
       titleEl.textContent = reel.ai_title || "Untitled Reel";
       metaEl.textContent = `${reel.ig_username || "@instagram_creator"} • ${category}`;
-      badgeEl.textContent = category;
+
+      statusEl.classList.add("hidden");
+      statusEl.textContent = "";
+      syncModalCategorySelectOptions(category);
 
       video.muted = false;
       video.volume = 1.0;
@@ -533,9 +588,84 @@
       modal.classList.add("flex");
     }
 
+    async function saveModifiedCategory() {
+      if (!activePlayerReelId) return;
+
+      const select = document.getElementById("modalCategorySelect");
+      const customInput = document.getElementById("modalCustomCategoryInput");
+      const saveBtn = document.getElementById("modalSaveCategoryBtn");
+      const statusEl = document.getElementById("modalCategoryStatus");
+
+      let finalCat = select.value;
+      if (finalCat === "__NEW__") {
+        finalCat = formatCategoryLabel(customInput.value);
+        if (!finalCat) {
+          statusEl.classList.remove("hidden");
+          statusEl.className = "text-[11px] text-red-400";
+          statusEl.textContent = "Nayi category ka naam likhein.";
+          customInput.focus();
+          return;
+        }
+        saveCustomCategory(finalCat);
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+      statusEl.classList.remove("hidden");
+      statusEl.className = "text-[11px] text-amber-300";
+      statusEl.textContent = "Category update ho rahi hai...";
+
+      try {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(
+          `${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: finalCat,
+              user_id: userId,
+            }),
+          }
+        );
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Category update failed");
+        }
+
+        const updatedCat = data.category || finalCat;
+        allReels = allReels.map((r) =>
+          String(r.id) === String(activePlayerReelId) ? { ...r, category: updatedCat } : r
+        );
+
+        const currentReel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+        if (currentReel) {
+          document.getElementById("modalMeta").textContent = `${
+            currentReel.ig_username || "@instagram_creator"
+          } • ${updatedCat}`;
+        }
+
+        renderCategoryPills();
+        syncCategorySelectOptions();
+        syncModalCategorySelectOptions(updatedCat);
+        renderReels();
+
+        statusEl.className = "text-[11px] text-emerald-400";
+        statusEl.textContent = `Category "${updatedCat}" mein save ho gayi!`;
+      } catch (err) {
+        statusEl.className = "text-[11px] text-red-400";
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Category";
+      }
+    }
+
     function closePlayer() {
       const modal = document.getElementById("playerModal");
       const video = document.getElementById("modalVideo");
+      activePlayerReelId = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
