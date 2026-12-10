@@ -167,6 +167,10 @@
       <video id="reel-video-player" controls autoplay playsinline
         class="w-full aspect-[9/14] max-h-[68vh] rounded-xl bg-black border border-zinc-800"></video>
 
+      <p id="player-error-msg" class="text-xs text-amber-400 hidden">
+        Stream load nahi ho paya. Neeche Telegram Post link se open karke dekhein.
+      </p>
+
       <div class="flex items-center justify-between gap-2 pt-1">
         <a id="player-ig-link" href="#" target="_blank" rel="noopener noreferrer"
           class="text-xs text-sky-400 hover:underline truncate">
@@ -208,7 +212,7 @@
   <script>
     const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
     // Apne Supabase project -> Settings -> API Keys se Publishable / Anon key yahan paste karein:
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
+    const SUPABASE_ANON_KEY = "APNI_PUBLISHABLE_KEY_YAHAN_PASTE_KAREIN";
     const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
 
     let sbClient = null;
@@ -219,6 +223,8 @@
     let activeReelIndex = 0;
     let feedObserver = null;
     let globalMuted = true;
+
+    const isMobileDevice = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
 
     function setAuthMsg(msg) {
       const el = document.getElementById("auth-error");
@@ -263,6 +269,8 @@
       document.getElementById("auth-screen").classList.add("hidden");
       document.getElementById("home-screen").classList.remove("hidden");
       document.getElementById("user-email-badge").textContent = currentUser?.email || "";
+      // Backend wake-up ping
+      fetch(`${BACKEND_URL}/`).catch(() => {});
       await loadUserReels();
     }
 
@@ -360,6 +368,7 @@
               });
               if (!video.src && video.dataset.streamSrc) {
                 video.src = video.dataset.streamSrc;
+                video.load();
               }
               video.muted = globalMuted;
               video.play().catch(() => {});
@@ -386,6 +395,9 @@
       pauseAllFeedVideos();
       const modal = document.getElementById("player-modal");
       const videoEl = document.getElementById("reel-video-player");
+      const errMsg = document.getElementById("player-error-msg");
+      errMsg.classList.add("hidden");
+
       document.getElementById("player-creator").textContent = reel.ig_username || "@creator";
       document.getElementById("player-title").textContent = reel.ai_title || "Instagram Reel";
 
@@ -405,8 +417,13 @@
         tgEl.classList.add("hidden");
       }
 
+      videoEl.onerror = () => {
+        errMsg.classList.remove("hidden");
+      };
+
       videoEl.muted = false;
       videoEl.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
+      videoEl.load();
       modal.classList.remove("hidden");
       videoEl.play().catch(() => {});
     }
@@ -549,6 +566,8 @@
 
       if (activeReelIndex >= filteredReels.length) activeReelIndex = 0;
 
+      const preloadMode = isMobileDevice() ? "none" : "metadata";
+
       filteredReels.forEach((reel, index) => {
         const card = document.createElement("article");
         card.id = `reel-card-${index}`;
@@ -569,8 +588,18 @@
                  loop
                  muted
                  playsinline
-                 preload="metadata"
+                 webkit-playsinline
+                 preload="${preloadMode}"
                ></video>
+               <div class="stream-fallback hidden absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-2.5 px-4 text-center">
+                 <p class="text-xs text-amber-300 font-medium">Stream load nahi ho paya.</p>
+                 <div class="flex items-center gap-2">
+                   <button type="button" class="retry-stream-btn px-3 py-1.5 rounded-lg bg-white text-black text-xs font-bold cursor-pointer">
+                     Retry
+                   </button>
+                   ${reel.video_url ? `<a href="${escapeHtml(reel.video_url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold border border-zinc-700">Telegram ↗</a>` : ""}
+                 </div>
+               </div>
                <button type="button"
                  class="mute-toggle-btn absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-xs font-semibold border border-white/15 cursor-pointer transition">
                  ${globalMuted ? "🔇 Unmute" : "🔊 Mute"}
@@ -635,6 +664,30 @@
           activeReelIndex = index;
           renderInspector(reel);
         });
+
+        const videoEl = card.querySelector("video.feed-reel-video");
+        const fallbackBox = card.querySelector(".stream-fallback");
+        const retryBtn = card.querySelector(".retry-stream-btn");
+
+        if (videoEl && fallbackBox) {
+          videoEl.addEventListener("error", () => {
+            fallbackBox.classList.remove("hidden");
+          });
+          videoEl.addEventListener("playing", () => {
+            fallbackBox.classList.add("hidden");
+          });
+        }
+
+        if (retryBtn && videoEl && fallbackBox) {
+          retryBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            fallbackBox.classList.add("hidden");
+            videoEl.src = videoEl.dataset.streamSrc;
+            videoEl.muted = globalMuted;
+            videoEl.load();
+            videoEl.play().catch(() => {});
+          });
+        }
 
         const muteBtn = card.querySelector(".mute-toggle-btn");
         if (muteBtn) {
