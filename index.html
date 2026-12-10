@@ -153,6 +153,33 @@
     </div>
   </div>
 
+  <!-- IN-APP VIDEO PLAYER MODAL -->
+  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p id="player-creator" class="text-xs font-semibold text-zinc-300 truncate"></p>
+          <h2 id="player-title" class="text-base font-bold text-white truncate"></h2>
+        </div>
+        <button type="button" onclick="closePlayerModal()" class="text-zinc-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <video id="reel-video-player" controls autoplay playsinline
+        class="w-full aspect-[9/14] max-h-[68vh] rounded-xl bg-black border border-zinc-800"></video>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <a id="player-ig-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="text-xs text-sky-400 hover:underline truncate">
+          Instagram Original ↗
+        </a>
+        <a id="player-tg-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="text-xs text-zinc-300 hover:text-white bg-zinc-800 px-3 py-1.5 rounded-lg shrink-0">
+          Telegram Post ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- ADD REEL MODAL -->
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
@@ -161,7 +188,7 @@
         <button type="button" onclick="closeAddModal()" class="text-zinc-400 hover:text-white text-xl cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-zinc-400 mb-3">
-        Instagram Reel ka link paste karein. Video Telegram channel mein upload hoga, creator + Instagram link + cover save honge, aur Stream se Telegram post khulega.
+        Instagram Reel ka link paste karein. Video Telegram channel mein upload hoga, creator + Instagram link + cover save honge, aur website mein hi play hoga.
       </p>
       <input id="reel-url-input" type="url" placeholder="https://www.instagram.com/reel/..."
         class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm mb-3" />
@@ -296,9 +323,71 @@
       showAuth();
     }
 
-    function redirectToStream(reel) {
-      if (!reel?.video_url) return;
-      window.open(reel.video_url, "_blank", "noopener,noreferrer");
+    function openStreamPlayer(reel) {
+      if (!reel?.id) return;
+      if (!reel.tg_file_id && reel.video_url) {
+        window.open(reel.video_url, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      const modal = document.getElementById("player-modal");
+      const videoEl = document.getElementById("reel-video-player");
+      document.getElementById("player-creator").textContent = reel.ig_username || "@creator";
+      document.getElementById("player-title").textContent = reel.ai_title || "Instagram Reel";
+
+      const igEl = document.getElementById("player-ig-link");
+      if (reel.source_url) {
+        igEl.href = reel.source_url;
+        igEl.classList.remove("hidden");
+      } else {
+        igEl.classList.add("hidden");
+      }
+
+      const tgEl = document.getElementById("player-tg-link");
+      if (reel.video_url) {
+        tgEl.href = reel.video_url;
+        tgEl.classList.remove("hidden");
+      } else {
+        tgEl.classList.add("hidden");
+      }
+
+      videoEl.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
+      modal.classList.remove("hidden");
+      videoEl.play().catch(() => {});
+    }
+
+    function closePlayerModal() {
+      const modal = document.getElementById("player-modal");
+      const videoEl = document.getElementById("reel-video-player");
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      modal.classList.add("hidden");
+    }
+
+    async function deleteReel(reel) {
+      if (!reel?.id || !currentUser?.id) return;
+      const confirmed = window.confirm(`"${reel.ai_title || "Is reel"}" ko delete karna chahte hain?`);
+      if (!confirmed) return;
+
+      clearFeedError();
+      try {
+        const res = await fetch(
+          `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}?user_id=${encodeURIComponent(currentUser.id)}`,
+          { method: "DELETE" }
+        );
+        if (res.status === 404 || !res.ok) {
+          const { error } = await sbClient
+            .from("user_reels")
+            .delete()
+            .eq("id", reel.id)
+            .eq("user_id", currentUser.id);
+          if (error) throw new Error(error.message);
+        }
+        await loadUserReels();
+      } catch (err) {
+        setFeedError("Delete error: " + err.message);
+      }
     }
 
     async function loadUserReels() {
@@ -411,8 +500,11 @@
         card.className = "bg-zinc-900/75 border border-zinc-800/90 rounded-2xl overflow-hidden shadow-xl transition hover:border-zinc-700";
 
         const mediaBlock = reel.thumbnail_url
-          ? `<div class="w-full aspect-[9/12] max-h-[540px] bg-zinc-950 overflow-hidden">
+          ? `<div class="relative w-full aspect-[9/12] max-h-[540px] bg-zinc-950 overflow-hidden group cursor-pointer play-trigger">
                <img src="${escapeHtml(reel.thumbnail_url)}" alt="${escapeHtml(reel.ai_title || "Reel cover")}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-xs text-zinc-500\\'>No Cover</div>'" />
+               <div class="absolute inset-0 bg-black/25 group-hover:bg-black/40 flex items-center justify-center transition">
+                 <span class="px-4 py-2 rounded-full bg-black/75 text-white text-xs font-bold border border-white/20">▶ Play in Website</span>
+               </div>
              </div>`
           : `<div class="w-full aspect-[9/12] max-h-[540px] bg-zinc-950 flex items-center justify-center text-xs text-zinc-500">No Cover</div>`;
 
@@ -424,7 +516,7 @@
           : `<span class="text-xs text-zinc-500">Instagram link unavailable</span>`;
 
         card.innerHTML = `
-          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800/70">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800/70 gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-200 shrink-0">
                 ${escapeHtml((reel.ig_username || "R").replace(/^@/, "").charAt(0).toUpperCase())}
@@ -434,9 +526,15 @@
                 <p class="text-[11px] text-zinc-400 truncate">${escapeHtml(reel.category || "Reels")}</p>
               </div>
             </div>
-            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 shrink-0">
-              ${escapeHtml(reel.category || "Other")}
-            </span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                ${escapeHtml(reel.category || "Other")}
+              </span>
+              <button type="button" title="Delete Reel"
+                class="delete-btn text-[11px] px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/60 font-medium transition cursor-pointer">
+                Delete
+              </button>
+            </div>
           </div>
 
           ${mediaBlock}
@@ -449,7 +547,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               ${igLinkRow}
               <button type="button" class="stream-btn bg-white hover:bg-zinc-200 text-black text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
-                Stream on Telegram ↗
+                ▶ Stream Here
               </button>
             </div>
 
@@ -464,11 +562,18 @@
           renderInspector(reel);
         });
 
-        card.querySelector(".stream-btn").addEventListener("click", (e) => {
+        card.querySelectorAll(".play-trigger, .stream-btn").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            activeReelIndex = index;
+            renderInspector(reel);
+            openStreamPlayer(reel);
+          });
+        });
+
+        card.querySelector(".delete-btn").addEventListener("click", async (e) => {
           e.stopPropagation();
-          activeReelIndex = index;
-          renderInspector(reel);
-          redirectToStream(reel);
+          await deleteReel(reel);
         });
 
         listEl.appendChild(card);
@@ -509,11 +614,15 @@
             </div>
           </div>
           <div class="space-y-2 pt-1">
-            <button type="button" onclick="redirectToStream(filteredReels[activeReelIndex])"
+            <button type="button" onclick="openStreamPlayer(filteredReels[activeReelIndex])"
               class="w-full bg-white hover:bg-zinc-200 text-black text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">
-              Stream on Telegram ↗
+              ▶ Stream Here
             </button>
             ${igBtn}
+            <button type="button" onclick="deleteReel(filteredReels[activeReelIndex])"
+              class="w-full bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/60 text-xs font-semibold py-2 rounded-xl transition cursor-pointer">
+              Delete Reel
+            </button>
           </div>
         </div>
       `;
