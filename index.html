@@ -140,18 +140,30 @@
     onclick="closePlayerOnBackdrop(event)"
   >
     <div class="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#111520] shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-2.5">
         <div class="min-w-0 pr-2">
           <h3 id="modalTitle" class="truncate text-sm font-bold text-white">Reel Title</h3>
           <p id="modalMeta" class="truncate text-xs text-slate-400">@creator • Category</p>
         </div>
-        <button
-          type="button"
-          onclick="closePlayer()"
-          class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-        >
-          ✕ Close
-        </button>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <a
+            id="modalIgLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-lg border border-pink-500/40 bg-pink-600/20 px-2.5 py-1 text-xs font-semibold text-pink-300 hover:bg-pink-600/30 transition"
+          >
+            Instagram ↗
+          </a>
+          <button
+            type="button"
+            onclick="closePlayer()"
+            class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            ✕ Close
+          </button>
+        </div>
       </div>
 
       <div class="relative flex aspect-[9/16] max-h-[70vh] w-full items-center justify-center bg-black">
@@ -565,12 +577,24 @@
       const video = document.getElementById("modalVideo");
       const titleEl = document.getElementById("modalTitle");
       const metaEl = document.getElementById("modalMeta");
+      const igLinkEl = document.getElementById("modalIgLink");
       const deleteBtn = document.getElementById("modalDeleteBtn");
       const statusEl = document.getElementById("modalCategoryStatus");
 
       const category = reel.category || "General";
       titleEl.textContent = reel.ai_title || "Untitled Reel";
       metaEl.textContent = `${reel.ig_username || "@instagram_creator"} • ${category}`;
+
+      const igUrl = (reel.source_url || "").trim();
+      if (igUrl && /^https?:\/\//i.test(igUrl)) {
+        igLinkEl.href = igUrl;
+        igLinkEl.classList.remove("pointer-events-none", "opacity-40");
+        igLinkEl.title = igUrl;
+      } else {
+        igLinkEl.removeAttribute("href");
+        igLinkEl.classList.add("pointer-events-none", "opacity-40");
+        igLinkEl.title = "Instagram link available nahi hai";
+      }
 
       statusEl.classList.add("hidden");
       statusEl.textContent = "";
@@ -617,6 +641,9 @@
 
       try {
         const userId = await getCurrentUserId();
+        let updatedCat = finalCat;
+        let updatedViaBackend = false;
+
         const resp = await fetch(
           `${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`,
           {
@@ -629,12 +656,24 @@
           }
         );
 
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.detail || "Category update failed");
+        if (resp.ok) {
+          const data = await resp.json();
+          updatedCat = data.category || finalCat;
+          updatedViaBackend = true;
+        } else if (resp.status === 404 && sbClient) {
+          const { data: sbData, error: sbErr } = await sbClient
+            .from("user_reels")
+            .update({ category: finalCat })
+            .eq("id", activePlayerReelId)
+            .select();
+
+          if (sbErr) throw sbErr;
+          updatedCat = sbData?.[0]?.category || finalCat;
+        } else {
+          const errPayload = await resp.json().catch(() => ({}));
+          throw new Error(errPayload.detail || `HTTP ${resp.status}`);
         }
 
-        const updatedCat = data.category || finalCat;
         allReels = allReels.map((r) =>
           String(r.id) === String(activePlayerReelId) ? { ...r, category: updatedCat } : r
         );
@@ -652,7 +691,9 @@
         renderReels();
 
         statusEl.className = "text-[11px] text-emerald-400";
-        statusEl.textContent = `Category "${updatedCat}" mein save ho gayi!`;
+        statusEl.textContent = updatedViaBackend
+          ? `Category "${updatedCat}" mein save ho gayi!`
+          : `Category "${updatedCat}" mein save ho gayi (Supabase)!`;
       } catch (err) {
         statusEl.className = "text-[11px] text-red-400";
         statusEl.textContent = `Error: ${err.message}`;
