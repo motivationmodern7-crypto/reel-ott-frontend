@@ -153,7 +153,7 @@
     </div>
   </div>
 
-  <!-- IN-APP VIDEO PLAYER MODAL -->
+  <!-- IN-APP FULL PLAYER MODAL -->
   <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-5 shadow-2xl space-y-3.5">
       <div class="flex items-start justify-between gap-3">
@@ -188,7 +188,7 @@
         <button type="button" onclick="closeAddModal()" class="text-zinc-400 hover:text-white text-xl cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-zinc-400 mb-3">
-        Instagram Reel ka link paste karein. Video Telegram channel mein upload hoga, creator + Instagram link + cover save honge, aur website mein hi play hoga.
+        Instagram Reel ka link paste karein. Video Telegram channel mein upload hoga, creator + Instagram link + cover save honge, aur feed mein auto-play hoga.
       </p>
       <input id="reel-url-input" type="url" placeholder="https://www.instagram.com/reel/..."
         class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm mb-3" />
@@ -217,6 +217,8 @@
     let filteredReels = [];
     let selectedCategory = "All";
     let activeReelIndex = 0;
+    let feedObserver = null;
+    let globalMuted = true;
 
     function setAuthMsg(msg) {
       const el = document.getElementById("auth-error");
@@ -315,12 +317,63 @@
     }
 
     async function logoutUser() {
+      pauseAllFeedVideos();
       if (sbClient) await sbClient.auth.signOut().catch(() => {});
       currentUser = null;
       userReels = [];
       filteredReels = [];
       selectedCategory = "All";
       showAuth();
+    }
+
+    function pauseAllFeedVideos() {
+      document.querySelectorAll("video.feed-reel-video").forEach((v) => {
+        v.pause();
+      });
+    }
+
+    function syncMuteStateToAllVideos() {
+      document.querySelectorAll("video.feed-reel-video").forEach((v) => {
+        v.muted = globalMuted;
+      });
+      document.querySelectorAll(".mute-toggle-btn").forEach((b) => {
+        b.textContent = globalMuted ? "🔇 Unmute" : "🔊 Mute";
+      });
+    }
+
+    function setupAutoplayObserver() {
+      if (feedObserver) {
+        feedObserver.disconnect();
+      }
+
+      const videos = Array.from(document.querySelectorAll("video.feed-reel-video"));
+      if (!videos.length) return;
+
+      feedObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const video = entry.target;
+            const idx = Number(video.dataset.reelIndex || 0);
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+              videos.forEach((other) => {
+                if (other !== video) other.pause();
+              });
+              if (!video.src && video.dataset.streamSrc) {
+                video.src = video.dataset.streamSrc;
+              }
+              video.muted = globalMuted;
+              video.play().catch(() => {});
+              activeReelIndex = idx;
+              if (filteredReels[idx]) renderInspector(filteredReels[idx]);
+            } else {
+              video.pause();
+            }
+          });
+        },
+        { threshold: [0.65] }
+      );
+
+      videos.forEach((v) => feedObserver.observe(v));
     }
 
     function openStreamPlayer(reel) {
@@ -330,6 +383,7 @@
         return;
       }
 
+      pauseAllFeedVideos();
       const modal = document.getElementById("player-modal");
       const videoEl = document.getElementById("reel-video-player");
       document.getElementById("player-creator").textContent = reel.ig_username || "@creator";
@@ -351,6 +405,7 @@
         tgEl.classList.add("hidden");
       }
 
+      videoEl.muted = false;
       videoEl.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
       modal.classList.remove("hidden");
       videoEl.play().catch(() => {});
@@ -499,14 +554,33 @@
         card.id = `reel-card-${index}`;
         card.className = "bg-zinc-900/75 border border-zinc-800/90 rounded-2xl overflow-hidden shadow-xl transition hover:border-zinc-700";
 
-        const mediaBlock = reel.thumbnail_url
-          ? `<div class="relative w-full aspect-[9/12] max-h-[540px] bg-zinc-950 overflow-hidden group cursor-pointer play-trigger">
-               <img src="${escapeHtml(reel.thumbnail_url)}" alt="${escapeHtml(reel.ai_title || "Reel cover")}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-xs text-zinc-500\\'>No Cover</div>'" />
-               <div class="absolute inset-0 bg-black/25 group-hover:bg-black/40 flex items-center justify-center transition">
-                 <span class="px-4 py-2 rounded-full bg-black/75 text-white text-xs font-bold border border-white/20">▶ Play in Website</span>
-               </div>
+        const streamUrl = reel.tg_file_id
+          ? `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`
+          : "";
+        const posterAttr = reel.thumbnail_url ? `poster="${escapeHtml(reel.thumbnail_url)}"` : "";
+
+        const mediaBlock = streamUrl
+          ? `<div class="relative w-full aspect-[9/12] max-h-[560px] bg-black overflow-hidden">
+               <video
+                 class="feed-reel-video w-full h-full object-cover"
+                 data-reel-index="${index}"
+                 data-stream-src="${escapeHtml(streamUrl)}"
+                 ${posterAttr}
+                 loop
+                 muted
+                 playsinline
+                 preload="metadata"
+               ></video>
+               <button type="button"
+                 class="mute-toggle-btn absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-xs font-semibold border border-white/15 cursor-pointer transition">
+                 ${globalMuted ? "🔇 Unmute" : "🔊 Mute"}
+               </button>
              </div>`
-          : `<div class="w-full aspect-[9/12] max-h-[540px] bg-zinc-950 flex items-center justify-center text-xs text-zinc-500">No Cover</div>`;
+          : (reel.thumbnail_url
+            ? `<div class="w-full aspect-[9/12] max-h-[560px] bg-zinc-950 overflow-hidden">
+                 <img src="${escapeHtml(reel.thumbnail_url)}" alt="${escapeHtml(reel.ai_title || "Reel cover")}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-xs text-zinc-500\\'>No Cover</div>'" />
+               </div>`
+            : `<div class="w-full aspect-[9/12] max-h-[560px] bg-zinc-950 flex items-center justify-center text-xs text-zinc-500">No Stream / No Cover</div>`);
 
         const igSource = reel.source_url || "";
         const igLinkRow = igSource
@@ -547,7 +621,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               ${igLinkRow}
               <button type="button" class="stream-btn bg-white hover:bg-zinc-200 text-black text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
-                ▶ Stream Here
+                ⛶ Full Player
               </button>
             </div>
 
@@ -562,13 +636,20 @@
           renderInspector(reel);
         });
 
-        card.querySelectorAll(".play-trigger, .stream-btn").forEach((el) => {
-          el.addEventListener("click", (e) => {
+        const muteBtn = card.querySelector(".mute-toggle-btn");
+        if (muteBtn) {
+          muteBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            activeReelIndex = index;
-            renderInspector(reel);
-            openStreamPlayer(reel);
+            globalMuted = !globalMuted;
+            syncMuteStateToAllVideos();
           });
+        }
+
+        card.querySelector(".stream-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          activeReelIndex = index;
+          renderInspector(reel);
+          openStreamPlayer(reel);
         });
 
         card.querySelector(".delete-btn").addEventListener("click", async (e) => {
@@ -579,6 +660,7 @@
         listEl.appendChild(card);
       });
 
+      setupAutoplayObserver();
       renderInspector(filteredReels[activeReelIndex]);
     }
 
@@ -616,7 +698,7 @@
           <div class="space-y-2 pt-1">
             <button type="button" onclick="openStreamPlayer(filteredReels[activeReelIndex])"
               class="w-full bg-white hover:bg-zinc-200 text-black text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">
-              ▶ Stream Here
+              ⛶ Full Player
             </button>
             ${igBtn}
             <button type="button" onclick="deleteReel(filteredReels[activeReelIndex])"
