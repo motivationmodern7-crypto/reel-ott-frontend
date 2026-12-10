@@ -1,222 +1,167 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth dark">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>REELFLIX — Reels Feed Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REELFLIX — Reels OTT Panel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body {
-      background-color: #09090b;
-      color: #f4f4f5;
-      -webkit-tap-highlight-color: transparent;
+      background-color: #090b10;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-    ::-webkit-scrollbar-track {
-      background: #09090b;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #52525b;
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
-<body class="min-h-screen font-sans overflow-x-hidden antialiased">
-
-  <!-- AUTH SCREEN -->
-  <div id="auth-screen" class="min-h-screen flex items-center justify-center px-4 bg-[#09090b]">
-    <div class="w-full max-w-sm bg-zinc-900/90 border border-zinc-800 rounded-2xl p-7 shadow-2xl">
-      <div class="text-center mb-6">
-        <h1 class="text-2xl font-black tracking-tight text-white">REELFLIX</h1>
-        <p class="text-zinc-400 text-xs mt-1">Apni saved Reels ka vertical feed</p>
+<body class="min-h-screen bg-[#090b10] text-slate-100">
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0d1017]/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <span class="rounded-lg bg-rose-600 px-2.5 py-1 text-sm font-extrabold tracking-wider text-white">
+          REELFLIX
+        </span>
+        <span class="text-xs text-slate-400 hidden sm:inline">Reels OTT &amp; Smart Classifier</span>
       </div>
 
-      <div class="space-y-3.5">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Email</label>
-          <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"
-            class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm text-white" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Password</label>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••"
-            class="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm text-white" />
-        </div>
-        <p id="auth-error" class="text-amber-400 text-xs hidden"></p>
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-login" type="button" onclick="loginUser()"
-            class="w-full bg-white text-black hover:bg-zinc-200 font-semibold py-2 rounded-xl text-sm transition cursor-pointer">
-            Login
-          </button>
-          <button id="btn-signup" type="button" onclick="signupUser()"
-            class="w-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 font-semibold py-2 rounded-xl text-sm transition cursor-pointer">
-            Sign Up
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- INSTAGRAM-STYLE REELS FEED HOME SCREEN -->
-  <div id="home-screen" class="hidden min-h-screen">
-    <!-- Mobile Top Bar -->
-    <header class="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80">
-      <span class="text-lg font-black tracking-tight text-white">REELFLIX</span>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openAddModal()"
-          class="bg-white text-black text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
-          + Add Reel
+      <!-- Scan Old Reels Button & Status -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="scanBikiniBtn"
+          type="button"
+          onclick="scanOldReelsForBikini()"
+          class="inline-flex items-center gap-2 rounded-lg bg-pink-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-60 transition"
+        >
+          <span id="scanBikiniLabel">Scan Old Reels for Bikini</span>
         </button>
-        <button type="button" onclick="logoutUser()"
-          class="bg-zinc-800 text-zinc-300 text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">
-          Logout
+
+        <button
+          id="refreshBtn"
+          type="button"
+          onclick="fetchReels()"
+          class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-700 transition"
+        >
+          Refresh
         </button>
       </div>
-    </header>
+    </div>
 
-    <div class="max-w-7xl mx-auto flex">
-      <!-- LEFT SIDEBAR (Desktop) -->
-      <aside class="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col justify-between sticky top-0 h-screen border-r border-zinc-800/80 px-5 py-6">
-        <div class="space-y-6 overflow-y-auto pr-1">
-          <div>
-            <span class="text-2xl font-black tracking-tight text-white">REELFLIX</span>
-            <p id="user-email-badge" class="text-[11px] text-zinc-400 mt-1 truncate"></p>
-          </div>
+    <!-- Scan Status Banner -->
+    <div id="scanStatusBar" class="hidden border-t border-slate-800/70 bg-slate-900/90 px-4 py-2 text-center text-xs text-pink-300">
+    </div>
+  </header>
 
-          <button id="btn-open-add" type="button" onclick="openAddModal()"
-            class="w-full bg-white hover:bg-zinc-200 text-black font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-2">
-            <span>+</span>
-            <span>Add Reel</span>
-          </button>
-
-          <div>
-            <label class="block text-[11px] uppercase tracking-wider text-zinc-500 font-semibold mb-2">Search</label>
-            <input id="search-input" type="search" oninput="renderFeed()"
-              placeholder="Title, @creator, category..."
-              class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-xs text-white placeholder-zinc-500" />
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">Categories</span>
-              <span id="stat-total" class="text-[11px] text-zinc-400">0 reels</span>
-            </div>
-            <div id="category-pills" class="flex flex-col gap-1.5"></div>
-          </div>
+  <main class="mx-auto max-w-7xl px-4 py-5 space-y-5">
+    <!-- Add New Reel Form -->
+    <section class="rounded-2xl border border-slate-800 bg-[#111520] p-4 shadow-lg">
+      <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <div class="md:col-span-6">
+          <label class="mb-1 block text-xs font-medium text-slate-400">Instagram Reel URL</label>
+          <input
+            id="reelUrlInput"
+            type="url"
+            required
+            placeholder="https://www.instagram.com/reel/..."
+            class="w-full rounded-xl border border-slate-700 bg-[#0b0e16] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none"
+          />
         </div>
+        <div class="md:col-span-4">
+          <label class="mb-1 block text-xs font-medium text-slate-400">Custom Title (Optional)</label>
+          <input
+            id="reelTitleInput"
+            type="text"
+            placeholder="Auto-generated if left empty"
+            class="w-full rounded-xl border border-slate-700 bg-[#0b0e16] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none"
+          />
+        </div>
+        <div class="md:col-span-2 flex items-end">
+          <button
+            id="submitReelBtn"
+            type="submit"
+            class="w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60 transition"
+          >
+            Add Reel
+          </button>
+        </div>
+      </form>
+      <p id="formFeedback" class="mt-2 text-xs text-slate-400"></p>
+    </section>
 
-        <button id="btn-logout" type="button" onclick="logoutUser()"
-          class="w-full mt-4 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium py-2.5 rounded-xl transition cursor-pointer">
-          Logout
+    <!-- Category Filter Pills & Search -->
+    <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <input
+        id="searchInput"
+        type="text"
+        oninput="renderReels()"
+        placeholder="Search title or @creator..."
+        class="w-full sm:w-64 rounded-xl border border-slate-800 bg-[#111520] px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-slate-600 focus:outline-none"
+      />
+    </section>
+
+    <!-- Reels Grid -->
+    <section>
+      <div id="reelsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <!-- Reel cards render here -->
+      </div>
+      <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-800 py-14 text-center text-sm text-slate-400">
+        Is filter mein koi reel nahi mili.
+      </div>
+    </section>
+  </main>
+
+  <!-- Full Player Modal -->
+  <div
+    id="playerModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-3 backdrop-blur-sm"
+    onclick="closePlayerOnBackdrop(event)"
+  >
+    <div class="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#111520] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
+        <div class="min-w-0 pr-2">
+          <h3 id="modalTitle" class="truncate text-sm font-bold text-white">Reel Title</h3>
+          <p id="modalMeta" class="truncate text-xs text-slate-400">@creator • Category</p>
+        </div>
+        <button
+          type="button"
+          onclick="closePlayer()"
+          class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+        >
+          ✕ Close
         </button>
-      </aside>
-
-      <!-- CENTER VERTICAL REELS FEED -->
-      <main class="flex-1 min-w-0 px-3 sm:px-6 py-5">
-        <!-- Mobile Search + Category Strip -->
-        <div class="md:hidden space-y-3 mb-4">
-          <input id="mobile-search-input" type="search" oninput="syncSearchAndRender(this.value)"
-            placeholder="Search title, @creator, category..."
-            class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-xs text-white placeholder-zinc-500" />
-          <div id="mobile-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
-        </div>
-
-        <p id="feed-error" class="max-w-md mx-auto mb-4 text-xs text-amber-400 bg-amber-950/40 border border-amber-800/60 rounded-xl px-4 py-2.5 hidden"></p>
-
-        <div id="reels-feed-list" class="max-w-md mx-auto space-y-7 pb-24"></div>
-      </main>
-
-      <!-- RIGHT ACTIVE REEL INSPECTOR (Large Desktop) -->
-      <aside class="hidden xl:block w-80 shrink-0 sticky top-0 h-screen border-l border-zinc-800/80 p-6">
-        <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Selected Reel</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="stepActiveReel(-1)" title="Previous Reel"
-                class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer">↑</button>
-              <button type="button" onclick="stepActiveReel(1)" title="Next Reel"
-                class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs flex items-center justify-center cursor-pointer">↓</button>
-            </div>
-          </div>
-
-          <div id="inspector-content" class="text-xs text-zinc-400">
-            Feed mein kisi reel par click karein ya scroll karein.
-          </div>
-        </div>
-      </aside>
-    </div>
-  </div>
-
-  <!-- IN-APP FULL PLAYER MODAL -->
-  <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-5 shadow-2xl space-y-3">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p id="player-creator" class="text-xs font-semibold text-zinc-300 truncate"></p>
-          <h2 id="player-title" class="text-base font-bold text-white truncate"></h2>
-        </div>
-        <button type="button" onclick="closePlayerModal()" class="text-zinc-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <video id="reel-video-player" controls autoplay playsinline webkit-playsinline
-        class="w-full aspect-[9/14] max-h-[66vh] rounded-xl bg-black border border-zinc-800"></video>
-
-      <div id="player-fallback-box" class="hidden bg-zinc-950 border border-amber-800/60 rounded-xl p-3 space-y-2">
-        <p id="player-error-msg" class="text-xs text-amber-300">
-          Stream load nahi ho paya.
-        </p>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="retryModalStream()"
-            class="px-3 py-1.5 rounded-lg bg-white text-black text-xs font-bold cursor-pointer">
-            Retry Stream
-          </button>
-          <a id="player-tg-fallback-btn" href="#" target="_blank" rel="noopener noreferrer"
-            class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold border border-zinc-700">
-            Telegram Mein Dekhein ↗
-          </a>
-        </div>
+      <div class="relative flex aspect-[9/16] max-h-[75vh] w-full items-center justify-center bg-black">
+        <video
+          id="modalVideo"
+          controls
+          playsinline
+          preload="metadata"
+          class="h-full w-full object-contain bg-black"
+        ></video>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <a id="player-ig-link" href="#" target="_blank" rel="noopener noreferrer"
-          class="text-xs text-sky-400 hover:underline truncate">
-          Instagram Original ↗
-        </a>
-        <a id="player-tg-link" href="#" target="_blank" rel="noopener noreferrer"
-          class="text-xs text-zinc-300 hover:text-white bg-zinc-800 px-3 py-1.5 rounded-lg shrink-0">
-          Telegram Post ↗
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- ADD REEL MODAL -->
-  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">Add Instagram Reel</h2>
-        <button type="button" onclick="closeAddModal()" class="text-zinc-400 hover:text-white text-xl cursor-pointer">&times;</button>
-      </div>
-      <p class="text-xs text-zinc-400 mb-3">
-        Instagram Reel ka link paste karein. Video Telegram channel mein upload hoga, creator + Instagram link + cover save honge, aur feed mein play hoga.
-      </p>
-      <input id="reel-url-input" type="url" placeholder="https://www.instagram.com/reel/..."
-        class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm mb-3" />
-      <input id="custom-title-input" type="text" placeholder="Optional title (khali chhodenge toh AI/caption se banega)"
-        class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:outline-none focus:border-zinc-500 text-sm mb-4" />
-      <p id="add-status" class="text-xs text-amber-400 mb-3 hidden"></p>
-      <div class="flex justify-end gap-2.5">
-        <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs cursor-pointer">Cancel</button>
-        <button id="submit-reel-btn" type="button" onclick="submitReel()"
-          class="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-semibold text-xs cursor-pointer">
-          Save Reel
+      <div class="flex items-center justify-between gap-2 border-t border-slate-800 px-4 py-2.5 text-xs">
+        <span id="modalCategoryBadge" class="rounded-full bg-pink-500/20 px-2.5 py-1 font-semibold text-pink-300">
+          Category
+        </span>
+        <button
+          id="modalDeleteBtn"
+          type="button"
+          class="rounded-lg bg-red-600/20 px-3 py-1.5 font-medium text-red-300 hover:bg-red-600/30 transition"
+        >
+          Delete Reel
         </button>
       </div>
     </div>
@@ -224,703 +169,355 @@
 
   <script>
     const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
-    // Apne Supabase project -> Settings -> API Keys se Publishable / Anon key yahan paste karein:
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
+    const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || "";
     const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
+    const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
 
-    let sbClient = null;
-    let currentUser = null;
-    let userReels = [];
-    let filteredReels = [];
+    const CATEGORIES = [
+      "All",
+      "Bikini",
+      "Entertainment",
+      "Lifestyle",
+      "Motivation",
+      "Fitness",
+      "Comedy",
+      "Tech",
+      "Education",
+      "Travel",
+      "Other",
+    ];
+
     let selectedCategory = "All";
-    let activeReelIndex = 0;
-    let feedObserver = null;
-    let globalMuted = true;
-    let modalCurrentReel = null;
+    let allReels = [];
+    let isScanningBikini = false;
 
-    const isMobileDevice = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    const sbClient =
+      window.supabase && SUPABASE_ANON_KEY
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
 
-    function formatMediaError(videoEl) {
-      const code = videoEl?.error?.code;
-      if (code === 1) return "Playback aborted (Code 1)";
-      if (code === 2) return "Mobile network / stream error (Code 2)";
-      if (code === 3) return "Video decode error (Code 3)";
-      if (code === 4) return "Stream source not supported/reachable (Code 4)";
-      return "Stream load nahi ho paya";
-    }
-
-    function setAuthMsg(msg) {
-      const el = document.getElementById("auth-error");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-    }
-
-    function clearAuthMsg() {
-      const el = document.getElementById("auth-error");
-      el.textContent = "";
-      el.classList.add("hidden");
-    }
-
-    function setFeedError(msg) {
-      const el = document.getElementById("feed-error");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-    }
-
-    function clearFeedError() {
-      const el = document.getElementById("feed-error");
-      el.textContent = "";
-      el.classList.add("hidden");
-    }
-
-    function ensureClient() {
-      if (sbClient) return true;
-      if (!window.supabase || typeof window.supabase.createClient !== "function") {
-        setAuthMsg("Supabase SDK load nahi hua. Page refresh karke try karein.");
-        return false;
-      }
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      return true;
-    }
-
-    function showAuth() {
-      document.getElementById("auth-screen").classList.remove("hidden");
-      document.getElementById("home-screen").classList.add("hidden");
-    }
-
-    async function showHome() {
-      document.getElementById("auth-screen").classList.add("hidden");
-      document.getElementById("home-screen").classList.remove("hidden");
-      document.getElementById("user-email-badge").textContent = currentUser?.email || "";
-      fetch(`${BACKEND_URL}/`).catch(() => {});
-      await loadUserReels();
-    }
-
-    async function loginUser() {
-      clearAuthMsg();
-      if (!ensureClient()) return;
-      const email = document.getElementById("auth-email").value.trim();
-      const password = document.getElementById("auth-password").value;
-      if (!email || !password) return setAuthMsg("Please email aur password dono bharein.");
-
-      const btn = document.getElementById("btn-login");
-      btn.disabled = true;
-      btn.textContent = "Logging in...";
-      try {
-        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-        if (error) return setAuthMsg("Login error: " + error.message);
-        currentUser = data.user;
-        await showHome();
-      } catch (err) {
-        setAuthMsg("Login failed: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Login";
-      }
-    }
-
-    async function signupUser() {
-      clearAuthMsg();
-      if (!ensureClient()) return;
-      const email = document.getElementById("auth-email").value.trim();
-      const password = document.getElementById("auth-password").value;
-      if (!email || !password) return setAuthMsg("Please email aur password dono bharein.");
-
-      const btn = document.getElementById("btn-signup");
-      btn.disabled = true;
-      btn.textContent = "Signing up...";
-      try {
-        const { data, error } = await sbClient.auth.signUp({ email, password });
-        if (error) return setAuthMsg("Sign up error: " + error.message);
-        if (data.user && data.session) {
-          currentUser = data.user;
-          await showHome();
-        } else {
-          setAuthMsg("Account ban gaya! Ab Login button dabayein.");
-        }
-      } catch (err) {
-        setAuthMsg("Sign up failed: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign Up";
-      }
-    }
-
-    async function logoutUser() {
-      pauseAllFeedVideos();
-      if (sbClient) await sbClient.auth.signOut().catch(() => {});
-      currentUser = null;
-      userReels = [];
-      filteredReels = [];
-      selectedCategory = "All";
-      showAuth();
-    }
-
-    function pauseAllFeedVideos() {
-      document.querySelectorAll("video.feed-reel-video").forEach((v) => {
-        v.pause();
-      });
-    }
-
-    function syncMuteStateToAllVideos() {
-      document.querySelectorAll("video.feed-reel-video").forEach((v) => {
-        v.muted = globalMuted;
-      });
-      document.querySelectorAll(".mute-toggle-btn").forEach((b) => {
-        b.textContent = globalMuted ? "🔇 Unmute" : "🔊 Mute";
-      });
-    }
-
-    function ensureVideoLoadedAndPlay(videoEl, { forceReload = false, unmute = false } = {}) {
-      if (!videoEl) return;
-      const src = videoEl.dataset.streamSrc;
-      if (!src) return;
-
-      if (unmute) {
-        globalMuted = false;
-        syncMuteStateToAllVideos();
-      }
-      videoEl.muted = globalMuted;
-
-      if (forceReload || !videoEl.getAttribute("src")) {
-        videoEl.setAttribute("src", src);
-        videoEl.load();
-      }
-
-      const p = videoEl.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
-      }
-    }
-
-    function setupAutoplayObserver() {
-      if (feedObserver) {
-        feedObserver.disconnect();
-      }
-
-      const videos = Array.from(document.querySelectorAll("video.feed-reel-video"));
-      if (!videos.length) return;
-
-      feedObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            const video = entry.target;
-            const idx = Number(video.dataset.reelIndex || 0);
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-              videos.forEach((other) => {
-                if (other !== video) other.pause();
-              });
-              ensureVideoLoadedAndPlay(video);
-              activeReelIndex = idx;
-              if (filteredReels[idx]) renderInspector(filteredReels[idx]);
-            } else {
-              video.pause();
-            }
-          });
-        },
-        { threshold: [0.65] }
-      );
-
-      videos.forEach((v) => feedObserver.observe(v));
-    }
-
-    function openStreamPlayer(reel) {
-      if (!reel?.id) return;
-      if (!reel.tg_file_id && reel.video_url) {
-        window.open(reel.video_url, "_blank", "noopener,noreferrer");
+    function setScanBanner(message, isError = false) {
+      const bar = document.getElementById("scanStatusBar");
+      if (!message) {
+        bar.classList.add("hidden");
+        bar.textContent = "";
         return;
       }
-
-      modalCurrentReel = reel;
-      pauseAllFeedVideos();
-
-      const modal = document.getElementById("player-modal");
-      const videoEl = document.getElementById("reel-video-player");
-      const fallbackBox = document.getElementById("player-fallback-box");
-      const errMsg = document.getElementById("player-error-msg");
-      const tgFallbackBtn = document.getElementById("player-tg-fallback-btn");
-
-      fallbackBox.classList.add("hidden");
-      document.getElementById("player-creator").textContent = reel.ig_username || "@creator";
-      document.getElementById("player-title").textContent = reel.ai_title || "Instagram Reel";
-
-      const igEl = document.getElementById("player-ig-link");
-      if (reel.source_url) {
-        igEl.href = reel.source_url;
-        igEl.classList.remove("hidden");
-      } else {
-        igEl.classList.add("hidden");
-      }
-
-      const tgEl = document.getElementById("player-tg-link");
-      if (reel.video_url) {
-        tgEl.href = reel.video_url;
-        tgEl.classList.remove("hidden");
-        tgFallbackBtn.href = reel.video_url;
-        tgFallbackBtn.classList.remove("hidden");
-      } else {
-        tgEl.classList.add("hidden");
-        tgFallbackBtn.classList.add("hidden");
-      }
-
-      videoEl.onerror = () => {
-        errMsg.textContent = formatMediaError(videoEl);
-        fallbackBox.classList.remove("hidden");
-      };
-      videoEl.onplaying = () => {
-        fallbackBox.classList.add("hidden");
-      };
-
-      const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
-      videoEl.muted = false;
-      videoEl.setAttribute("src", streamUrl);
-      videoEl.load();
-      modal.classList.remove("hidden");
-      videoEl.play().catch(() => {});
-    }
-
-    function retryModalStream() {
-      if (!modalCurrentReel?.id) return;
-      const videoEl = document.getElementById("reel-video-player");
-      const fallbackBox = document.getElementById("player-fallback-box");
-      fallbackBox.classList.add("hidden");
-      const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(modalCurrentReel.id)}/stream?t=${Date.now()}`;
-      videoEl.muted = false;
-      videoEl.setAttribute("src", streamUrl);
-      videoEl.load();
-      videoEl.play().catch(() => {});
-    }
-
-    function closePlayerModal() {
-      const modal = document.getElementById("player-modal");
-      const videoEl = document.getElementById("reel-video-player");
-      videoEl.pause();
-      videoEl.removeAttribute("src");
-      videoEl.load();
-      modalCurrentReel = null;
-      modal.classList.add("hidden");
-    }
-
-    async function deleteReel(reel) {
-      if (!reel?.id || !currentUser?.id) return;
-      const confirmed = window.confirm(`"${reel.ai_title || "Is reel"}" ko delete karna chahte hain?`);
-      if (!confirmed) return;
-
-      clearFeedError();
-      try {
-        const res = await fetch(
-          `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}?user_id=${encodeURIComponent(currentUser.id)}`,
-          { method: "DELETE" }
-        );
-        if (res.status === 404 || !res.ok) {
-          const { error } = await sbClient
-            .from("user_reels")
-            .delete()
-            .eq("id", reel.id)
-            .eq("user_id", currentUser.id);
-          if (error) throw new Error(error.message);
-        }
-        await loadUserReels();
-      } catch (err) {
-        setFeedError("Delete error: " + err.message);
-      }
-    }
-
-    async function loadUserReels() {
-      clearFeedError();
-      if (!ensureClient() || !currentUser) return;
-      try {
-        const { data, error } = await sbClient
-          .from("user_reels")
-          .select("*")
-          .eq("user_id", currentUser.id)
-          .order("created_at", { ascending: false });
-
-        if (error) {
-          setFeedError("Reels load error: " + JSON.stringify(error));
-          return;
-        }
-
-        userReels = data || [];
-        activeReelIndex = 0;
-        renderCategoryPills();
-        renderFeed();
-      } catch (err) {
-        setFeedError("Reels fetch error: " + err.message);
-      }
-    }
-
-    function syncSearchAndRender(val) {
-      const desktopSearch = document.getElementById("search-input");
-      if (desktopSearch) desktopSearch.value = val;
-      renderFeed();
+      bar.classList.remove("hidden");
+      bar.className = `border-t border-slate-800/70 px-4 py-2 text-center text-xs ${
+        isError ? "bg-red-950/60 text-red-300" : "bg-pink-950/40 text-pink-200"
+      }`;
+      bar.textContent = message;
     }
 
     function renderCategoryPills() {
-      const categories = Array.from(new Set(userReels.map(r => r.category || "Other")));
-      if (selectedCategory !== "All" && !categories.includes(selectedCategory)) {
-        selectedCategory = "All";
-      }
-
-      const totalEl = document.getElementById("stat-total");
-      if (totalEl) totalEl.textContent = `${userReels.length} reels`;
-
-      const desktopWrap = document.getElementById("category-pills");
-      const mobileWrap = document.getElementById("mobile-category-pills");
-      if (desktopWrap) desktopWrap.innerHTML = "";
-      if (mobileWrap) mobileWrap.innerHTML = "";
-
-      ["All", ...categories].forEach((cat) => {
+      const container = document.getElementById("categoryPills");
+      container.innerHTML = CATEGORIES.map((cat) => {
         const active = selectedCategory === cat;
+        const activeStyle =
+          cat === "Bikini"
+            ? "bg-pink-600 text-white border-pink-500"
+            : "bg-rose-600 text-white border-rose-500";
+        const inactiveStyle =
+          "bg-[#111520] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white";
 
-        if (desktopWrap) {
-          const dBtn = document.createElement("button");
-          dBtn.type = "button";
-          dBtn.className = active
-            ? "w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-black cursor-pointer transition"
-            : "w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-900 cursor-pointer transition";
-          dBtn.textContent = cat;
-          dBtn.addEventListener("click", () => {
-            selectedCategory = cat;
-            activeReelIndex = 0;
-            renderCategoryPills();
-            renderFeed();
-          });
-          desktopWrap.appendChild(dBtn);
-        }
-
-        if (mobileWrap) {
-          const mBtn = document.createElement("button");
-          mBtn.type = "button";
-          mBtn.className = active
-            ? "shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-black cursor-pointer transition"
-            : "shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900 text-zinc-300 border border-zinc-800 cursor-pointer transition";
-          mBtn.textContent = cat;
-          mBtn.addEventListener("click", () => {
-            selectedCategory = cat;
-            activeReelIndex = 0;
-            renderCategoryPills();
-            renderFeed();
-          });
-          mobileWrap.appendChild(mBtn);
-        }
-      });
-    }
-
-    function renderFeed() {
-      const listEl = document.getElementById("reels-feed-list");
-      listEl.innerHTML = "";
-
-      const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-
-      filteredReels = userReels.filter((reel) => {
-        const cat = reel.category || "Other";
-        const matchesCat = selectedCategory === "All" || cat === selectedCategory;
-        if (!matchesCat) return false;
-        if (!query) return true;
-        const hay = `${reel.ai_title || ""} ${reel.ig_username || ""} ${cat} ${reel.source_url || ""}`.toLowerCase();
-        return hay.includes(query);
-      });
-
-      if (!filteredReels.length) {
-        listEl.innerHTML = `<div class="text-center text-zinc-500 py-16 text-sm bg-zinc-900/50 border border-zinc-800 rounded-2xl">Koi reel nahi mili. "+ Add Reel" se link paste karein.</div>`;
-        renderInspector(null);
-        return;
-      }
-
-      if (activeReelIndex >= filteredReels.length) activeReelIndex = 0;
-
-      const preloadMode = isMobileDevice() ? "none" : "metadata";
-
-      filteredReels.forEach((reel, index) => {
-        const card = document.createElement("article");
-        card.id = `reel-card-${index}`;
-        card.className = "bg-zinc-900/75 border border-zinc-800/90 rounded-2xl overflow-hidden shadow-xl transition hover:border-zinc-700";
-
-        const streamUrl = reel.tg_file_id
-          ? `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`
-          : "";
-        const posterAttr = reel.thumbnail_url ? `poster="${escapeHtml(reel.thumbnail_url)}"` : "";
-
-        const mediaBlock = streamUrl
-          ? `<div class="relative w-full aspect-[9/12] max-h-[560px] bg-black overflow-hidden">
-               <video
-                 class="feed-reel-video w-full h-full object-cover"
-                 data-reel-index="${index}"
-                 data-stream-src="${escapeHtml(streamUrl)}"
-                 ${posterAttr}
-                 loop
-                 muted
-                 playsinline
-                 webkit-playsinline
-                 preload="${preloadMode}"
-               ></video>
-               <div class="stream-fallback hidden absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-2.5 px-4 text-center">
-                 <p class="stream-err-label text-xs text-amber-300 font-medium">Stream load nahi ho paya.</p>
-                 <div class="flex items-center gap-2">
-                   <button type="button" class="retry-stream-btn px-3 py-1.5 rounded-lg bg-white text-black text-xs font-bold cursor-pointer">
-                     Retry
-                   </button>
-                   ${reel.video_url ? `<a href="${escapeHtml(reel.video_url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold border border-zinc-700">Telegram ↗</a>` : ""}
-                 </div>
-               </div>
-               <button type="button"
-                 class="mute-toggle-btn absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-xs font-semibold border border-white/15 cursor-pointer transition">
-                 ${globalMuted ? "🔇 Unmute" : "🔊 Mute"}
-               </button>
-             </div>`
-          : (reel.thumbnail_url
-            ? `<div class="w-full aspect-[9/12] max-h-[560px] bg-zinc-950 overflow-hidden">
-                 <img src="${escapeHtml(reel.thumbnail_url)}" alt="${escapeHtml(reel.ai_title || "Reel cover")}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-xs text-zinc-500\\'>No Cover</div>'" />
-               </div>`
-            : `<div class="w-full aspect-[9/12] max-h-[560px] bg-zinc-950 flex items-center justify-center text-xs text-zinc-500">No Stream / No Cover</div>`);
-
-        const igSource = reel.source_url || "";
-        const igLinkRow = igSource
-          ? `<a href="${escapeHtml(igSource)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline break-all">
-               <span>Instagram Link ↗</span>
-             </a>`
-          : `<span class="text-xs text-zinc-500">Instagram link unavailable</span>`;
-
-        card.innerHTML = `
-          <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800/70 gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-zinc-200 shrink-0">
-                ${escapeHtml((reel.ig_username || "R").replace(/^@/, "").charAt(0).toUpperCase())}
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs font-semibold text-white truncate">${escapeHtml(reel.ig_username || "@creator")}</p>
-                <p class="text-[11px] text-zinc-400 truncate">${escapeHtml(reel.category || "Reels")}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-                ${escapeHtml(reel.category || "Other")}
-              </span>
-              <button type="button" title="Delete Reel"
-                class="delete-btn text-[11px] px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/60 font-medium transition cursor-pointer">
-                Delete
-              </button>
-            </div>
-          </div>
-
-          ${mediaBlock}
-
-          <div class="p-4 space-y-3">
-            <h2 class="text-base font-bold text-white leading-snug">
-              ${escapeHtml(reel.ai_title || "Instagram Reel")}
-            </h2>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              ${igLinkRow}
-              <button type="button" class="stream-btn bg-white hover:bg-zinc-200 text-black text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
-                ⛶ Full Player
-              </button>
-            </div>
-
-            <p class="text-[11px] text-zinc-500 truncate">
-              Telegram: ${escapeHtml(reel.video_url || "")}
-            </p>
-          </div>
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              active ? activeStyle : inactiveStyle
+            }"
+          >
+            ${cat}
+          </button>
         `;
-
-        card.addEventListener("click", () => {
-          activeReelIndex = index;
-          renderInspector(reel);
-        });
-
-        const videoEl = card.querySelector("video.feed-reel-video");
-        const fallbackBox = card.querySelector(".stream-fallback");
-        const errLabel = card.querySelector(".stream-err-label");
-        const retryBtn = card.querySelector(".retry-stream-btn");
-
-        if (videoEl) {
-          videoEl.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (videoEl.paused) {
-              ensureVideoLoadedAndPlay(videoEl);
-            } else {
-              videoEl.pause();
-            }
-          });
-        }
-
-        if (videoEl && fallbackBox) {
-          videoEl.addEventListener("error", () => {
-            if (errLabel) errLabel.textContent = formatMediaError(videoEl);
-            fallbackBox.classList.remove("hidden");
-          });
-          videoEl.addEventListener("playing", () => {
-            fallbackBox.classList.add("hidden");
-          });
-        }
-
-        if (retryBtn && videoEl && fallbackBox) {
-          retryBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            fallbackBox.classList.add("hidden");
-            const baseSrc = videoEl.dataset.streamSrc;
-            videoEl.dataset.streamSrc = `${baseSrc.split("?")[0]}?t=${Date.now()}`;
-            ensureVideoLoadedAndPlay(videoEl, { forceReload: true });
-          });
-        }
-
-        const muteBtn = card.querySelector(".mute-toggle-btn");
-        if (muteBtn) {
-          muteBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            globalMuted = !globalMuted;
-            syncMuteStateToAllVideos();
-            if (videoEl && videoEl.paused) {
-              ensureVideoLoadedAndPlay(videoEl);
-            }
-          });
-        }
-
-        card.querySelector(".stream-btn").addEventListener("click", (e) => {
-          e.stopPropagation();
-          activeReelIndex = index;
-          renderInspector(reel);
-          openStreamPlayer(reel);
-        });
-
-        card.querySelector(".delete-btn").addEventListener("click", async (e) => {
-          e.stopPropagation();
-          await deleteReel(reel);
-        });
-
-        listEl.appendChild(card);
-      });
-
-      setupAutoplayObserver();
-      renderInspector(filteredReels[activeReelIndex]);
+      }).join("");
     }
 
-    function renderInspector(reel) {
-      const box = document.getElementById("inspector-content");
-      if (!box) return;
-      if (!reel) {
-        box.innerHTML = `<p class="text-zinc-500">Koi reel select nahi hai.</p>`;
-        return;
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderReels();
+    }
+
+    async function getCurrentUserId() {
+      if (sbClient) {
+        try {
+          const { data } = await sbClient.auth.getUser();
+          if (data?.user?.id) return data.user.id;
+        } catch (_) {}
       }
+      return DEFAULT_USER_ID;
+    }
 
-      const igBtn = reel.source_url
-        ? `<a href="${escapeHtml(reel.source_url)}" target="_blank" rel="noopener noreferrer"
-             class="block w-full text-center bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold py-2 rounded-xl transition">
-             Open Instagram Original ↗
-           </a>`
-        : "";
-
-      box.innerHTML = `
-        <div class="space-y-3">
-          <div>
-            <span class="text-[11px] text-zinc-500 block">Title</span>
-            <p class="text-sm font-bold text-white mt-0.5">${escapeHtml(reel.ai_title || "Instagram Reel")}</p>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <span class="text-[11px] text-zinc-500 block">Creator</span>
-              <p class="text-xs font-semibold text-zinc-200 mt-0.5 truncate">${escapeHtml(reel.ig_username || "@creator")}</p>
-            </div>
-            <div>
-              <span class="text-[11px] text-zinc-500 block">Category</span>
-              <p class="text-xs font-semibold text-zinc-200 mt-0.5 truncate">${escapeHtml(reel.category || "Other")}</p>
-            </div>
-          </div>
-          <div class="space-y-2 pt-1">
-            <button type="button" onclick="openStreamPlayer(filteredReels[activeReelIndex])"
-              class="w-full bg-white hover:bg-zinc-200 text-black text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">
-              ⛶ Full Player
-            </button>
-            ${igBtn}
-            <button type="button" onclick="deleteReel(filteredReels[activeReelIndex])"
-              class="w-full bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/60 text-xs font-semibold py-2 rounded-xl transition cursor-pointer">
-              Delete Reel
-            </button>
-          </div>
+    async function fetchReels() {
+      const grid = document.getElementById("reelsGrid");
+      grid.innerHTML = `
+        <div class="col-span-full py-10 text-center text-sm text-slate-400">
+          Loading reels...
         </div>
       `;
+
+      try {
+        if (sbClient) {
+          const { data, error } = await sbClient
+            .from("user_reels")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (error) throw error;
+          allReels = data || [];
+        } else {
+          const resp = await fetch(`${BACKEND_URL}/api/reels`);
+          if (resp.ok) {
+            const payload = await resp.json();
+            allReels = Array.isArray(payload) ? payload : payload.data || [];
+          }
+        }
+        renderReels();
+      } catch (err) {
+        grid.innerHTML = `
+          <div class="col-span-full rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-center text-xs text-red-300">
+            Reels load nahi ho sake: ${escapeHtml(err.message || "Unknown error")}
+          </div>
+        `;
+      }
     }
 
-    function stepActiveReel(delta) {
-      if (!filteredReels.length) return;
-      activeReelIndex = (activeReelIndex + delta + filteredReels.length) % filteredReels.length;
-      renderInspector(filteredReels[activeReelIndex]);
-      const card = document.getElementById(`reel-card-${activeReelIndex}`);
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    function renderReels() {
+      const grid = document.getElementById("reelsGrid");
+      const empty = document.getElementById("emptyState");
+      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
 
-    function openAddModal() {
-      document.getElementById("reel-url-input").value = "";
-      document.getElementById("custom-title-input").value = "";
-      document.getElementById("add-status").classList.add("hidden");
-      document.getElementById("add-modal").classList.remove("hidden");
-    }
+      const filtered = allReels.filter((reel) => {
+        const cat = (reel.category || "Entertainment").trim();
+        const matchesCat =
+          selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase();
 
-    function closeAddModal() {
-      document.getElementById("add-modal").classList.add("hidden");
-    }
+        const title = (reel.ai_title || "").toLowerCase();
+        const creator = (reel.ig_username || "").toLowerCase();
+        const matchesQuery = !query || title.includes(query) || creator.includes(query);
 
-    async function submitReel() {
-      const url = document.getElementById("reel-url-input").value.trim();
-      const customTitle = document.getElementById("custom-title-input").value.trim();
-      const statusEl = document.getElementById("add-status");
-      const btn = document.getElementById("submit-reel-btn");
+        return matchesCat && matchesQuery;
+      });
 
-      if (!url) {
-        statusEl.textContent = "Please Instagram Reel ka link paste karein.";
-        statusEl.classList.remove("hidden");
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
         return;
       }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered
+        .map((reel) => {
+          const id = reel.id;
+          const title = reel.ai_title || "Untitled Reel";
+          const creator = reel.ig_username || "@instagram_creator";
+          const category = reel.category || "Entertainment";
+          const thumb =
+            reel.thumbnail_url ||
+            "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
+
+          const badgeClass =
+            category.toLowerCase() === "bikini"
+              ? "bg-pink-600/90 text-white"
+              : "bg-black/75 text-slate-200";
+
+          return `
+            <article
+              onclick="openPlayer('${escapeAttr(id)}')"
+              class="group cursor-pointer overflow-hidden rounded-2xl border border-slate-800/90 bg-[#111520] shadow transition hover:-translate-y-0.5 hover:border-slate-600"
+            >
+              <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
+                <img
+                  src="${escapeAttr(thumb)}"
+                  alt="${escapeAttr(title)}"
+                  loading="lazy"
+                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                <span class="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
+                  ${escapeHtml(category)}
+                </span>
+              </div>
+              <div class="p-3">
+                <h3 class="line-clamp-2 text-xs sm:text-sm font-semibold text-white">
+                  ${escapeHtml(title)}
+                </h3>
+                <p class="mt-1 truncate text-[11px] text-slate-400">
+                  ${escapeHtml(creator)}
+                </p>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function handleAddReel(event) {
+      event.preventDefault();
+      const urlInput = document.getElementById("reelUrlInput");
+      const titleInput = document.getElementById("reelTitleInput");
+      const btn = document.getElementById("submitReelBtn");
+      const feedback = document.getElementById("formFeedback");
+
+      const url = urlInput.value.trim();
+      const customTitle = titleInput.value.trim() || null;
+      if (!url) return;
 
       btn.disabled = true;
       btn.textContent = "Processing...";
-      statusEl.textContent = "Video download, creator/link extract, Telegram upload aur save ho raha hai...";
-      statusEl.classList.remove("hidden");
+      feedback.className = "mt-2 text-xs text-amber-300";
+      feedback.textContent = "Reel download, AI classify aur Telegram upload ho raha hai...";
 
       try {
-        const res = await fetch(`${BACKEND_URL}/api/reels/process`, {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             url,
-            user_id: currentUser.id,
-            title: customTitle || null
-          })
+            user_id: userId,
+            title: customTitle,
+          }),
         });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Reel processing failed");
+        }
 
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(result.detail || `HTTP ${res.status}`);
+        const assignedCat = data?.data?.[0]?.category || "Updated";
+        feedback.className = "mt-2 text-xs text-emerald-400";
+        feedback.textContent = `Reel add ho gayi! Category: ${assignedCat}`;
 
-        closeAddModal();
-        await loadUserReels();
+        urlInput.value = "";
+        titleInput.value = "";
+        await fetchReels();
       } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        statusEl.classList.remove("hidden");
+        feedback.className = "mt-2 text-xs text-red-400";
+        feedback.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save Reel";
+        btn.textContent = "Add Reel";
+      }
+    }
+
+    async function scanOldReelsForBikini() {
+      if (isScanningBikini) return;
+      isScanningBikini = true;
+
+      const btn = document.getElementById("scanBikiniBtn");
+      const label = document.getElementById("scanBikiniLabel");
+      btn.disabled = true;
+      label.textContent = "Scanning...";
+      setScanBanner("Purani reels ko thumbnail aur details ke saath Bikini category ke liye scan kiya ja raha hai...");
+
+      try {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(`${BACKEND_URL}/api/reels/reclassify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: userId === "default-user" ? null : userId,
+            limit: 100,
+          }),
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Reclassify failed");
+        }
+
+        setScanBanner(
+          `Scan complete: ${data.scanned} reels check hui • Nayi Bikini update: ${data.updated_to_bikini_count} • Total Bikini matched: ${data.total_bikini_matched}`
+        );
+
+        await fetchReels();
+      } catch (err) {
+        setScanBanner(`Scan error: ${err.message}`, true);
+      } finally {
+        isScanningBikini = false;
+        btn.disabled = false;
+        label.textContent = "Scan Old Reels for Bikini";
+      }
+    }
+
+    function openPlayer(reelId) {
+      const reel = allReels.find((r) => String(r.id) === String(reelId));
+      if (!reel) return;
+
+      const modal = document.getElementById("playerModal");
+      const video = document.getElementById("modalVideo");
+      const titleEl = document.getElementById("modalTitle");
+      const metaEl = document.getElementById("modalMeta");
+      const badgeEl = document.getElementById("modalCategoryBadge");
+      const deleteBtn = document.getElementById("modalDeleteBtn");
+
+      const category = reel.category || "Entertainment";
+      titleEl.textContent = reel.ai_title || "Untitled Reel";
+      metaEl.textContent = `${reel.ig_username || "@instagram_creator"} • ${category}`;
+      badgeEl.textContent = category;
+
+      video.muted = false;
+      video.volume = 1.0;
+      video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
+      video.load();
+      video.play().catch(() => {});
+
+      deleteBtn.onclick = () => deleteReel(reel.id);
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closePlayer() {
+      const modal = document.getElementById("playerModal");
+      const video = document.getElementById("modalVideo");
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function closePlayerOnBackdrop(event) {
+      if (event.target.id === "playerModal") {
+        closePlayer();
+      }
+    }
+
+    async function deleteReel(reelId) {
+      try {
+        const userId = await getCurrentUserId();
+        const resp = await fetch(
+          `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(userId)}`,
+          { method: "DELETE" }
+        );
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Delete failed");
+        }
+        closePlayer();
+        await fetchReels();
+      } catch (err) {
+        alert(`Delete error: ${err.message}`);
       }
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    (async function init() {
-      if (!ensureClient()) return;
-      try {
-        const { data: { session } } = await sbClient.auth.getSession();
-        if (session?.user) {
-          currentUser = session.user;
-          await showHome();
-        } else {
-          showAuth();
-        }
-      } catch (err) {
-        setAuthMsg("Session check error: " + err.message);
-      }
-    })();
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Init
+    renderCategoryPills();
+    fetchReels();
   </script>
 </body>
 </html>
