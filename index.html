@@ -52,6 +52,15 @@
 
         <button
           type="button"
+          onclick="openPoolModal()"
+          class="min-h-[36px] rounded-xl border border-pink-400/25 bg-pink-500/10 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-pink-200 hover:border-pink-400/45 hover:bg-pink-500/20 active:scale-[0.98] transition cursor-pointer"
+          title="Manage Discovery Pool for AI Auto-Import"
+        >
+          Pool (<span id="poolCountBadge">0</span>)
+        </button>
+
+        <button
+          type="button"
           onclick="exportJsonBackup()"
           class="min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
           title="Download JSON Backup"
@@ -93,22 +102,21 @@
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, ya category chun kar 10 accurate reels AI se auto-import karein.</p>
         </div>
         <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-          IG Direct
+          IG Direct + AI Pool
         </span>
       </div>
 
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-        <div class="md:col-span-5">
+        <div class="md:col-span-4">
           <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Instagram Reel URL
           </label>
           <input
             id="reelUrlInput"
             type="url"
-            required
             oninput="clearDuplicateWarning()"
             placeholder="https://www.instagram.com/reel/..."
             class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
@@ -144,13 +152,23 @@
           </select>
         </div>
 
-        <div class="md:col-span-2 flex items-end">
+        <div class="md:col-span-3 flex items-end gap-2">
           <button
             id="submitReelBtn"
             type="submit"
-            class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+            class="min-h-[44px] flex-1 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-3 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
           >
             + Add Reel
+          </button>
+
+          <button
+            id="aiAutoImportBtn"
+            type="button"
+            onclick="handleAiPoolAutoImportTen()"
+            class="min-h-[44px] shrink-0 rounded-2xl border border-indigo-400/35 bg-indigo-500/15 px-3 py-2.5 text-xs font-bold text-indigo-200 hover:border-indigo-400/60 hover:bg-indigo-500/25 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+            title="Pick & import top 10 accurate reels for selected category from pool"
+          >
+            ⚡ Auto 10
           </button>
         </div>
 
@@ -240,6 +258,60 @@
       </div>
     </section>
   </main>
+
+  <!-- Discovery Pool Manager Modal -->
+  <div
+    id="poolModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xl overflow-y-auto"
+    onclick="closePoolOnBackdrop(event)"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="my-auto w-full max-w-xl rounded-3xl border border-white/15 bg-[#0a0d17] p-5 shadow-2xl space-y-4"
+    >
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-white">Discovery Pool Manager</h3>
+          <p class="text-[11px] text-slate-400">Har line mein <code class="text-indigo-300">URL | Title | Caption/Tags | @creator</code> format mein links rakhein.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closePoolModal()"
+          class="min-h-[34px] min-w-[34px] rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <textarea
+        id="poolTextarea"
+        rows="9"
+        placeholder="https://www.instagram.com/reel/ABC123/ | Beach Bikini Look | bikini swimwear beach model | @creator1
+https://www.instagram.com/reel/DEF456/ | Silk Saree Drape | saree ethnic traditional look | @creator2"
+        class="w-full rounded-2xl border border-white/10 bg-[#05070d] p-3.5 font-mono text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-400/70 focus:outline-none"
+      ></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="poolStatusText" class="text-xs text-slate-400"></span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closePoolModal()"
+            class="min-h-[38px] rounded-xl border border-white/10 bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.1] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onclick="savePoolFromModal()"
+            class="min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+          >
+            Save Pool
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Full Player Modal + Similar Reels Suggestions -->
   <div
@@ -389,6 +461,7 @@
 
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
+    const POOL_STORAGE_KEY = "reelflix_discovery_pool";
 
     const CATEGORY_COLOR_MAP = {
       bikini: "bg-pink-600/90 text-white border-pink-400/40 shadow-sm shadow-pink-600/25",
@@ -419,6 +492,80 @@
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function loadDiscoveryPool() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(POOL_STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveDiscoveryPool(items) {
+      localStorage.setItem(POOL_STORAGE_KEY, JSON.stringify(items));
+      updatePoolBadge();
+    }
+
+    function updatePoolBadge() {
+      const badge = document.getElementById("poolCountBadge");
+      if (badge) {
+        badge.textContent = String(loadDiscoveryPool().length);
+      }
+    }
+
+    function openPoolModal() {
+      const pool = loadDiscoveryPool();
+      const textarea = document.getElementById("poolTextarea");
+      const status = document.getElementById("poolStatusText");
+      textarea.value = pool
+        .map((item) =>
+          [item.url || "", item.title || "", item.caption || "", item.creator || ""].join(" | ")
+        )
+        .join("\n");
+      status.textContent = `${pool.length} pool entries saved`;
+      document.getElementById("poolModal").classList.remove("hidden");
+      document.getElementById("poolModal").classList.add("flex");
+    }
+
+    function closePoolModal() {
+      const modal = document.getElementById("poolModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function closePoolOnBackdrop(event) {
+      if (event.target.id === "poolModal") {
+        closePoolModal();
+      }
+    }
+
+    function savePoolFromModal() {
+      const rawText = document.getElementById("poolTextarea").value || "";
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const parsed = [];
+      for (const line of lines) {
+        const parts = line.split("|").map((p) => p.trim());
+        const url = parts[0] || "";
+        if (!/^https?:\/\//i.test(url)) continue;
+        parsed.push({
+          url,
+          title: parts[1] || "",
+          caption: parts[2] || "",
+          creator: parts[3] || "",
+        });
+      }
+
+      saveDiscoveryPool(parsed);
+      closePoolModal();
+      const feedback = document.getElementById("formFeedback");
+      feedback.className = "mt-3 text-xs text-emerald-400";
+      feedback.textContent = `Discovery pool updated (${parsed.length} valid reel URLs).`;
+    }
 
     function updateTotalBadge(count = allReels.length) {
       const badge = document.getElementById("totalReelsBadge");
@@ -540,6 +687,7 @@
         app: "REELFLIX",
         exported_at: new Date().toISOString(),
         custom_categories: loadSavedCustomCategories(),
+        discovery_pool: loadDiscoveryPool(),
         reels: allReels,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -575,9 +723,9 @@
         const rawText = await file.text();
         const parsed = JSON.parse(rawText);
         const importedCats = Array.isArray(parsed.custom_categories) ? parsed.custom_categories : [];
+        const importedPool = Array.isArray(parsed.discovery_pool) ? parsed.discovery_pool : [];
         const importedReels = Array.isArray(parsed.reels) ? parsed.reels : Array.isArray(parsed) ? parsed : [];
 
-        // Merge custom categories into localStorage
         const existingCats = loadSavedCustomCategories();
         const seenCatKeys = new Set([
           ...BASE_CATEGORIES.map((c) => c.toLowerCase()),
@@ -602,7 +750,19 @@
 
         localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existingCats));
 
-        // Merge imported reels locally if not already present by id
+        if (importedPool.length) {
+          const currentPool = loadDiscoveryPool();
+          const seenPoolUrls = new Set(currentPool.map((p) => normalizeUrlComparable(p.url)));
+          for (const p of importedPool) {
+            const norm = normalizeUrlComparable(p?.url);
+            if (norm && !seenPoolUrls.has(norm)) {
+              seenPoolUrls.add(norm);
+              currentPool.push(p);
+            }
+          }
+          saveDiscoveryPool(currentPool);
+        }
+
         if (importedReels.length) {
           const byId = new Map(allReels.map((r) => [String(r.id), r]));
           for (const item of importedReels) {
@@ -619,7 +779,7 @@
         renderReels();
 
         feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} reels merged.`;
+        feedback.textContent = `JSON imported: ${importedCats.length} categories, ${importedPool.length} pool items & ${importedReels.length} reels merged.`;
       } catch (err) {
         feedback.className = "mt-3 text-xs text-red-400";
         feedback.textContent = `JSON Import error: ${err.message || "Invalid JSON file"}`;
@@ -1156,7 +1316,11 @@
 
       const url = urlInput.value.trim();
       const customTitle = titleInput.value.trim() || null;
-      if (!url) return;
+      if (!url) {
+        feedback.className = "mt-3 text-xs text-amber-300";
+        feedback.textContent = "Instagram Reel URL dalein ya '⚡ Auto 10' button dabayein.";
+        return;
+      }
 
       let chosenCategory = catSelect.value;
       if (chosenCategory === "__NEW__") {
@@ -1188,6 +1352,100 @@
       if (!pendingDuplicatePayload) return;
       const payload = { ...pendingDuplicatePayload };
       await submitReelPayload(payload);
+    }
+
+    async function handleAiPoolAutoImportTen() {
+      const catSelect = document.getElementById("reelCategorySelect");
+      const customCatInput = document.getElementById("customCategoryInput");
+      const btn = document.getElementById("aiAutoImportBtn");
+      const addBtn = document.getElementById("submitReelBtn");
+      const feedback = document.getElementById("formFeedback");
+
+      let chosenCategory = catSelect.value;
+      if (chosenCategory === "__NEW__") {
+        chosenCategory = formatCategoryLabel(customCatInput.value);
+        if (!chosenCategory) {
+          feedback.className = "mt-3 text-xs text-red-400";
+          feedback.textContent = "Pehle nayi category ka naam likhein.";
+          customCatInput.focus();
+          return;
+        }
+        saveCustomCategory(chosenCategory);
+      }
+
+      const savedPool = loadDiscoveryPool();
+      const existingUrls = allReels
+        .map((r) => r.source_url || r.reel_url || r.url)
+        .filter((u) => typeof u === "string" && u.trim().length > 0);
+
+      btn.disabled = true;
+      addBtn.disabled = true;
+      btn.textContent = "AI Picking...";
+      feedback.className = "mt-3 text-xs text-amber-300";
+      feedback.textContent = `"${chosenCategory}" category ke liye AI pool se 10 accurate reels chun raha hai...`;
+
+      try {
+        const userId = await getCurrentUserId();
+
+        const poolResp = await fetch(`${BACKEND_URL}/api/reels/auto-import-pool`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: chosenCategory,
+            user_id: userId,
+            count: 10,
+            existing_urls: existingUrls,
+            pool: savedPool.length > 0 ? savedPool : null,
+          }),
+        });
+
+        const poolData = await poolResp.json();
+        if (!poolResp.ok) {
+          throw new Error(poolData.detail || "Pool selection failed");
+        }
+
+        const candidates = Array.isArray(poolData.selected_reels) ? poolData.selected_reels : [];
+        if (!candidates.length) {
+          feedback.className = "mt-3 text-xs text-amber-300";
+          feedback.textContent = `Pool mein "${chosenCategory}" ke liye koi nayi reel nahi mili. Header mein 'Pool' button se links add karein.`;
+          return;
+        }
+
+        let successCount = 0;
+        for (let i = 0; i < candidates.length; i++) {
+          const item = candidates[i];
+          feedback.textContent = `Importing ${i + 1}/${candidates.length} (${chosenCategory}): ${item.title || item.url}...`;
+
+          try {
+            const procResp = await fetch(`${BACKEND_URL}/api/reels/process`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                url: item.url,
+                user_id: userId,
+                title: item.title || null,
+                category: chosenCategory,
+              }),
+            });
+            if (procResp.ok) {
+              successCount++;
+            }
+          } catch (_) {
+            // Continue with remaining reels
+          }
+        }
+
+        feedback.className = "mt-3 text-xs text-emerald-400";
+        feedback.textContent = `${successCount}/${candidates.length} accurate "${chosenCategory}" reels import ho gayi!`;
+        await fetchReels();
+      } catch (err) {
+        feedback.className = "mt-3 text-xs text-red-400";
+        feedback.textContent = `AI Auto-Import error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        addBtn.disabled = false;
+        btn.textContent = "⚡ Auto 10";
+      }
     }
 
     function openPlayer(reelId) {
@@ -1385,6 +1643,7 @@
     }
 
     // Init
+    updatePoolBadge();
     syncCategorySelectOptions("General");
     renderCategoryPills();
     fetchReels();
