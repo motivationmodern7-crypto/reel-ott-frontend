@@ -157,7 +157,7 @@
           <div class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400 truncate">
             <span id="modalCreator" class="truncate">@creator</span>
             <span>•</span>
-            <span id="modalCategoryPill" class="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-pink-300">
+            <span id="modalCategoryPill" class="rounded-full border px-2 py-0.5 text-[10px] font-bold">
               General
             </span>
           </div>
@@ -280,6 +280,24 @@
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
 
+    const CATEGORY_COLOR_MAP = {
+      bikini: "bg-pink-600/90 text-white border-pink-400/40 shadow-sm shadow-pink-600/25",
+      romance: "bg-rose-600/90 text-white border-rose-400/40 shadow-sm shadow-rose-600/25",
+      general: "bg-sky-600/90 text-white border-sky-400/40 shadow-sm shadow-sky-600/25",
+      saree: "bg-amber-500/95 text-slate-950 border-amber-300/60 shadow-sm shadow-amber-500/25",
+    };
+
+    const EXTRA_CATEGORY_PALETTE = [
+      "bg-violet-600/90 text-white border-violet-400/40 shadow-sm shadow-violet-600/25",
+      "bg-emerald-600/90 text-white border-emerald-400/40 shadow-sm shadow-emerald-600/25",
+      "bg-teal-600/90 text-white border-teal-400/40 shadow-sm shadow-teal-600/25",
+      "bg-indigo-600/90 text-white border-indigo-400/40 shadow-sm shadow-indigo-600/25",
+      "bg-orange-600/90 text-white border-orange-400/40 shadow-sm shadow-orange-600/25",
+      "bg-fuchsia-600/90 text-white border-fuchsia-400/40 shadow-sm shadow-fuchsia-600/25",
+      "bg-cyan-600/90 text-white border-cyan-400/40 shadow-sm shadow-cyan-600/25",
+      "bg-lime-500/95 text-slate-950 border-lime-300/60 shadow-sm shadow-lime-500/25",
+    ];
+
     let selectedCategory = "All";
     let allReels = [];
     let activePlayerReelId = null;
@@ -289,6 +307,25 @@
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function getCategoryBadgeClass(category) {
+      const key = String(category || "General").trim().toLowerCase();
+      if (CATEGORY_COLOR_MAP[key]) {
+        return CATEGORY_COLOR_MAP[key];
+      }
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+      }
+      return EXTRA_CATEGORY_PALETTE[hash % EXTRA_CATEGORY_PALETTE.length];
+    }
+
+    function applyModalCategoryPillStyle(category) {
+      const pillEl = document.getElementById("modalCategoryPill");
+      if (!pillEl) return;
+      pillEl.textContent = category || "General";
+      pillEl.className = `rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${getCategoryBadgeClass(category)}`;
+    }
 
     function formatCategoryLabel(raw) {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
@@ -403,7 +440,10 @@
                   : "text-slate-200 hover:bg-white/[0.07]"
               }"
             >
-              <span>${escapeHtml(cat)}</span>
+              <span class="flex items-center gap-2">
+                <span class="inline-block h-2.5 w-2.5 rounded-full border ${getCategoryBadgeClass(cat)}"></span>
+                <span>${escapeHtml(cat)}</span>
+              </span>
               ${isSelected ? '<span class="text-pink-400">✓</span>' : ""}
             </button>
           `;
@@ -467,9 +507,9 @@
         .map((cat) => {
           const active = selectedCategory.toLowerCase() === cat.toLowerCase();
           const activeStyle =
-            cat.toLowerCase() === "bikini"
-              ? "bg-pink-600 text-white border-pink-500/70 shadow-md shadow-pink-600/20"
-              : "bg-rose-600 text-white border-rose-500/70 shadow-md shadow-rose-600/20";
+            cat.toLowerCase() === "all"
+              ? "bg-rose-600 text-white border-rose-400/60 shadow-md shadow-rose-600/25"
+              : `${getCategoryBadgeClass(cat)} ring-2 ring-white/40 scale-[1.02]`;
           const inactiveStyle =
             "bg-[#0f131f] text-slate-300 border-white/10 hover:border-white/25 hover:text-white";
 
@@ -571,11 +611,7 @@
           const category = reel.category || "General";
           const thumb =
             reel.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
-
-          const badgeClass =
-            category.toLowerCase() === "bikini"
-              ? "bg-pink-600/90 text-white"
-              : "bg-black/75 text-slate-200";
+          const badgeClass = getCategoryBadgeClass(category);
 
           return `
             <article
@@ -589,7 +625,7 @@
                   loading="lazy"
                   class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
-                <span class="absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
+                <span class="absolute left-2 top-2 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
                   ${escapeHtml(category)}
                 </span>
               </div>
@@ -687,21 +723,16 @@
             (itemNormTitle === currentTitle ||
               itemNormTitle.includes(currentTitle) ||
               currentTitle.includes(itemNormTitle));
-          const isSameCat = cat.toLowerCase() === currentCat.toLowerCase();
 
           const badgeLabel = isSameName ? `Same Name • ${cat}` : cat;
-          const badgeClass = isSameName
-            ? "bg-rose-600/95 text-white"
-            : isSameCat
-            ? "bg-pink-600/85 text-white"
-            : "bg-black/75 text-slate-200";
+          const badgeClass = getCategoryBadgeClass(cat);
 
           return `
             <button
               type="button"
               onclick="openPlayer('${escapeAttr(item.id)}')"
               class="group flex flex-col overflow-hidden rounded-2xl border ${
-                isSameName ? "border-rose-500/40" : "border-white/10"
+                isSameName ? "border-rose-500/45" : "border-white/10"
               } bg-[#0f131f] text-left transition hover:border-pink-500/50 hover:bg-[#141a29] cursor-pointer"
             >
               <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
@@ -711,7 +742,7 @@
                   loading="lazy"
                   class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
-                <span class="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[9px] font-bold backdrop-blur ${badgeClass}">
+                <span class="absolute left-1.5 top-1.5 rounded-full border px-2 py-0.5 text-[9px] font-bold backdrop-blur ${badgeClass}">
                   ${escapeHtml(badgeLabel)}
                 </span>
               </div>
@@ -804,7 +835,6 @@
       const video = document.getElementById("modalVideo");
       const titleEl = document.getElementById("modalTitle");
       const creatorEl = document.getElementById("modalCreator");
-      const pillEl = document.getElementById("modalCategoryPill");
       const igLinkEl = document.getElementById("modalIgLink");
       const deleteBtn = document.getElementById("modalDeleteBtn");
       const statusEl = document.getElementById("modalCategoryStatus");
@@ -812,7 +842,7 @@
       const category = reel.category || "General";
       titleEl.textContent = reel.ai_title || "Untitled Reel";
       creatorEl.textContent = reel.ig_username || "@instagram_creator";
-      pillEl.textContent = category;
+      applyModalCategoryPillStyle(category);
 
       const igUrl = (reel.source_url || "").trim();
       if (igUrl && /^https?:\/\//i.test(igUrl)) {
@@ -910,7 +940,7 @@
           String(r.id) === String(activePlayerReelId) ? { ...r, category: updatedCat } : r
         );
 
-        document.getElementById("modalCategoryPill").textContent = updatedCat;
+        applyModalCategoryPillStyle(updatedCat);
         modalSelectedCategoryValue = updatedCat;
 
         renderCategoryPills();
