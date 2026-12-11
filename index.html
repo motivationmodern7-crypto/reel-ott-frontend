@@ -45,15 +45,38 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span
           id="totalReelsBadge"
-          class="hidden sm:inline-block rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300"
+          class="hidden xl:inline-block rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300"
         >
           0 Reels
         </span>
 
+        <span
+          id="authUserBadge"
+          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200"
+        ></span>
+
+        <button
+          id="loginOpenBtn"
+          type="button"
+          onclick="openAuthModal('login')"
+          class="min-h-[36px] rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:border-rose-400/50 hover:bg-rose-500/25 active:scale-[0.98] transition cursor-pointer"
+        >
+          Login
+        </button>
+
+        <button
+          id="logoutBtn"
+          type="button"
+          onclick="handleLogout()"
+          class="hidden min-h-[36px] rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
+        >
+          Logout
+        </button>
+
         <button
           type="button"
           onclick="exportJsonBackup()"
-          class="min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
+          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
           title="Download JSON Backup"
         >
           Export
@@ -62,7 +85,7 @@
         <button
           type="button"
           onclick="triggerJsonImport()"
-          class="min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
+          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
           title="Import JSON Backup"
         >
           Import
@@ -241,6 +264,83 @@
     </section>
   </main>
 
+  <!-- Login / Signup Modal -->
+  <div
+    id="authModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xl"
+    onclick="closeAuthOnBackdrop(event)"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="w-full max-w-sm rounded-3xl border border-white/15 bg-[#0a0d17] p-5 sm:p-6 shadow-2xl space-y-4"
+    >
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 id="authModalTitle" class="text-base font-bold text-white">Login to REELFLIX</h3>
+          <p class="text-[11px] text-slate-400">Apne account se sign in karein.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeAuthModal()"
+          class="min-h-[34px] min-w-[34px] rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div>
+          <label for="authEmailInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Email
+          </label>
+          <input
+            id="authEmailInput"
+            type="email"
+            required
+            placeholder="you@example.com"
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="authPasswordInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Password
+          </label>
+          <input
+            id="authPasswordInput"
+            type="password"
+            required
+            minlength="6"
+            placeholder="••••••••"
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none"
+          />
+        </div>
+
+        <button
+          id="authSubmitBtn"
+          type="submit"
+          class="min-h-[42px] w-full rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 transition cursor-pointer"
+        >
+          Login
+        </button>
+      </form>
+
+      <div class="flex items-center justify-between pt-1 text-xs">
+        <span id="authSwitchHint" class="text-slate-400">Naya account banana hai?</span>
+        <button
+          id="authSwitchBtn"
+          type="button"
+          onclick="toggleAuthMode()"
+          class="font-semibold text-indigo-300 hover:text-indigo-200 hover:underline cursor-pointer"
+        >
+          Sign Up
+        </button>
+      </div>
+
+      <p id="authStatusMsg" class="hidden rounded-xl border border-white/10 bg-[#05070d] px-3 py-2 text-xs"></p>
+    </div>
+  </div>
+
   <!-- Full Player Modal + Similar Reels Suggestions -->
   <div
     id="playerModal"
@@ -414,11 +514,158 @@
     let activePlayerReelId = null;
     let modalSelectedCategoryValue = "General";
     let pendingDuplicatePayload = null;
+    let authMode = "login";
+    let currentSessionUser = null;
 
     const sbClient =
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function syncAuthUi(user) {
+      currentSessionUser = user || null;
+      const badge = document.getElementById("authUserBadge");
+      const loginBtn = document.getElementById("loginOpenBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (currentSessionUser) {
+        if (badge) {
+          badge.textContent = currentSessionUser.email || currentSessionUser.id;
+          badge.classList.remove("hidden");
+        }
+        if (loginBtn) loginBtn.classList.add("hidden");
+        if (logoutBtn) logoutBtn.classList.remove("hidden");
+      } else {
+        if (badge) {
+          badge.textContent = "";
+          badge.classList.add("hidden");
+        }
+        if (loginBtn) loginBtn.classList.remove("hidden");
+        if (logoutBtn) logoutBtn.classList.add("hidden");
+      }
+    }
+
+    function openAuthModal(mode = "login") {
+      authMode = mode;
+      const title = document.getElementById("authModalTitle");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const hint = document.getElementById("authSwitchHint");
+      const switchBtn = document.getElementById("authSwitchBtn");
+      const msg = document.getElementById("authStatusMsg");
+
+      if (msg) {
+        msg.classList.add("hidden");
+        msg.textContent = "";
+      }
+
+      if (authMode === "signup") {
+        title.textContent = "Create REELFLIX Account";
+        submitBtn.textContent = "Sign Up";
+        hint.textContent = "Pehle se account hai?";
+        switchBtn.textContent = "Login";
+      } else {
+        title.textContent = "Login to REELFLIX";
+        submitBtn.textContent = "Login";
+        hint.textContent = "Naya account banana hai?";
+        switchBtn.textContent = "Sign Up";
+      }
+
+      const modal = document.getElementById("authModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("authEmailInput")?.focus(), 40);
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById("authModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function closeAuthOnBackdrop(event) {
+      if (event.target.id === "authModal") {
+        closeAuthModal();
+      }
+    }
+
+    function toggleAuthMode() {
+      openAuthModal(authMode === "login" ? "signup" : "login");
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const email = (document.getElementById("authEmailInput").value || "").trim();
+      const password = document.getElementById("authPasswordInput").value || "";
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const msg = document.getElementById("authStatusMsg");
+
+      if (!sbClient) {
+        msg.classList.remove("hidden");
+        msg.className = "rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-300";
+        msg.textContent = "Supabase client initialized nahi hai.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === "signup" ? "Signing up..." : "Logging in...";
+      msg.classList.remove("hidden");
+      msg.className = "rounded-xl border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-200";
+      msg.textContent = "Please wait...";
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await sbClient.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data?.user) {
+            syncAuthUi(data.user);
+          }
+          msg.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-300";
+          msg.textContent = data?.session
+            ? "Account ban gaya aur aap login ho chuke hain!"
+            : "Signup ho gaya! Agar email confirmation on hai toh inbox check karein, warna login karein.";
+          if (data?.session) {
+            closeAuthModal();
+            await fetchReels();
+          }
+        } else {
+          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          syncAuthUi(data?.user || null);
+          msg.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-300";
+          msg.textContent = "Login successful!";
+          closeAuthModal();
+          await fetchReels();
+        }
+      } catch (err) {
+        msg.className = "rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-300";
+        msg.textContent = err.message || "Authentication failed";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = authMode === "signup" ? "Sign Up" : "Login";
+      }
+    }
+
+    async function handleLogout() {
+      const feedback = document.getElementById("formFeedback");
+      try {
+        if (sbClient) {
+          const { error } = await sbClient.auth.signOut();
+          if (error) throw error;
+        }
+        syncAuthUi(null);
+        closePlayer();
+        if (feedback) {
+          feedback.className = "mt-3 text-xs text-amber-300";
+          feedback.textContent = "Aap logout ho chuke hain.";
+        }
+        await fetchReels();
+      } catch (err) {
+        if (feedback) {
+          feedback.className = "mt-3 text-xs text-red-400";
+          feedback.textContent = `Logout error: ${err.message}`;
+        }
+      }
+    }
 
     function updateTotalBadge(count = allReels.length) {
       const badge = document.getElementById("totalReelsBadge");
@@ -577,7 +824,6 @@
         const importedCats = Array.isArray(parsed.custom_categories) ? parsed.custom_categories : [];
         const importedReels = Array.isArray(parsed.reels) ? parsed.reels : Array.isArray(parsed) ? parsed : [];
 
-        // Merge custom categories into localStorage
         const existingCats = loadSavedCustomCategories();
         const seenCatKeys = new Set([
           ...BASE_CATEGORIES.map((c) => c.toLowerCase()),
@@ -602,7 +848,6 @@
 
         localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existingCats));
 
-        // Merge imported reels locally if not already present by id
         if (importedReels.length) {
           const byId = new Map(allReels.map((r) => [String(r.id), r]));
           for (const item of importedReels) {
@@ -881,10 +1126,14 @@
     }
 
     async function getCurrentUserId() {
+      if (currentSessionUser?.id) return currentSessionUser.id;
       if (sbClient) {
         try {
           const { data } = await sbClient.auth.getUser();
-          if (data?.user?.id) return data.user.id;
+          if (data?.user?.id) {
+            currentSessionUser = data.user;
+            return data.user.id;
+          }
         } catch (_) {}
       }
       return DEFAULT_USER_ID;
@@ -1384,10 +1633,25 @@
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
-    // Init
-    syncCategorySelectOptions("General");
-    renderCategoryPills();
-    fetchReels();
+    // Init Auth + App
+    async function initApp() {
+      if (sbClient?.auth) {
+        try {
+          const { data } = await sbClient.auth.getSession();
+          syncAuthUi(data?.session?.user || null);
+        } catch (_) {}
+
+        sbClient.auth.onAuthStateChange((_event, session) => {
+          syncAuthUi(session?.user || null);
+        });
+      }
+
+      syncCategorySelectOptions("General");
+      renderCategoryPills();
+      await fetchReels();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
