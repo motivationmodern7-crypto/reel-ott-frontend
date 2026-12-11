@@ -333,11 +333,74 @@
       return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
     }
 
-    function normalizeTitle(raw) {
+    function normalizeText(raw) {
       return String(raw || "")
         .toLowerCase()
+        .replace(/[_@|•·—–-]+/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+    }
+
+    function extractSubjectPhrases(reel) {
+      const rawTitle = String(reel.ai_title || "");
+      const phrases = new Set();
+
+      const normFull = normalizeText(rawTitle);
+      if (normFull.length >= 2) phrases.add(normFull);
+
+      // Split on dash / pipe / colon / "by" / "with" / "feat" to catch names like "Mahira Sharma"
+      const parts = rawTitle
+        .split(/\s*(?:—|–|-|\||:|\/|\bby\b|\bwith\b|\bfeat\.?\b|\bft\.?\b)\s*/i)
+        .map((p) => normalizeText(p))
+        .filter((p) => p.length >= 2);
+
+      for (const p of parts) {
+        phrases.add(p);
+      }
+
+      const stopWords = new Set([
+        "the", "and", "for", "with", "from", "reel", "reels", "video", "short", "shorts",
+        "feed", "paparazzi", "brings", "elegance", "style", "look", "vibe", "mood", "new",
+        "latest", "hot", "cute", "desi", "indian", "official", "clip", "viral", "trending",
+      ]);
+
+      const words = normFull
+        .split(" ")
+        .filter((w) => w.length >= 3 && !stopWords.has(w));
+
+      return {
+        phrases: Array.from(phrases),
+        words,
+      };
+    }
+
+    function getMatchScore(currentReel, candidateReel) {
+      const curr = extractSubjectPhrases(currentReel);
+      const candText = `${normalizeText(candidateReel.ai_title)} ${normalizeText(candidateReel.ig_username)}`;
+      const candTitle = normalizeText(candidateReel.ai_title);
+      const currTitle = normalizeText(currentReel.ai_title);
+
+      if (!currTitle || !candTitle) return 0;
+      if (currTitle === candTitle) return 100;
+
+      let score = 0;
+      for (const phrase of curr.phrases) {
+        if (phrase.length >= 4 && candText.includes(phrase)) {
+          score = Math.max(score, 80 + Math.min(phrase.length, 15));
+        }
+      }
+
+      if (score === 0 && curr.words.length > 0) {
+        const matchedWords = curr.words.filter((w) => candText.includes(w));
+        if (matchedWords.length >= 2) {
+          score = 65 + matchedWords.length * 5;
+        } else if (matchedWords.length === 1 && matchedWords[0].length >= 5) {
+          score = 50;
+        }
+      }
+
+      return score;
     }
 
     function loadSavedCustomCategories() {
@@ -644,41 +707,34 @@
     }
 
     function getSimilarReels(currentReel, limit = 6) {
-      const currentTitle = normalizeTitle(currentReel.ai_title);
       const currentCat = String(currentReel.category || "General").trim().toLowerCase();
       const others = allReels.filter((r) => String(r.id) !== String(currentReel.id));
 
-      const exactSameName = others.filter(
-        (r) => currentTitle && normalizeTitle(r.ai_title) === currentTitle
-      );
+      const scored = others.map((r) => ({
+        reel: r,
+        score: getMatchScore(currentReel, r),
+        sameCat: String(r.category || "General").trim().toLowerCase() === currentCat,
+      }));
 
-      const partialSameName = others.filter((r) => {
-        const t = normalizeTitle(r.ai_title);
-        return (
-          currentTitle &&
-          t !== currentTitle &&
-          (t.includes(currentTitle) || currentTitle.includes(t))
-        );
-      });
+      // 1. Name / title match first (highest score first)
+      const nameMatches = scored
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.reel);
 
-      const sameNameSet = new Set([
-        ...exactSameName.map((r) => String(r.id)),
-        ...partialSameName.map((r) => String(r.id)),
-      ]);
+      const matchedIds = new Set(nameMatches.map((r) => String(r.id)));
 
-      const sameCategory = others.filter(
-        (r) =>
-          !sameNameSet.has(String(r.id)) &&
-          String(r.category || "General").trim().toLowerCase() === currentCat
-      );
+      // 2. Same category next
+      const sameCategory = scored
+        .filter((x) => !matchedIds.has(String(x.reel.id)) && x.sameCat)
+        .map((x) => x.reel);
 
-      const otherReels = others.filter(
-        (r) =>
-          !sameNameSet.has(String(r.id)) &&
-          String(r.category || "General").trim().toLowerCase() !== currentCat
-      );
+      // 3. Remaining reels
+      const otherReels = scored
+        .filter((x) => !matchedIds.has(String(x.reel.id)) && !x.sameCat)
+        .map((x) => x.reel);
 
-      return [...exactSameName, ...partialSameName, ...sameCategory, ...otherReels].slice(0, limit);
+      return [...nameMatches, ...sameCategory, ...otherReels].slice(0, limit);
     }
 
     function renderSimilarReels(currentReel) {
@@ -686,7 +742,6 @@
       const headingEl = document.getElementById("similarReelsHeading");
       const countEl = document.getElementById("similarReelsCount");
 
-      const currentTitle = normalizeTitle(currentReel.ai_title);
       const currentCat = currentReel.category || "General";
       headingEl.textContent = `Similar Reels • ${currentCat}`;
 
@@ -701,13 +756,10 @@
         return;
       }
 
-      const sameNameCount = similar.filter((item) => {
-        const t = normalizeTitle(item.ai_title);
-        return currentTitle && (t === currentTitle || t.includes(currentTitle) || currentTitle.includes(t));
-      }).length;
+      const nameMatchCount = similar.filter((item) => getMatchScore(currentReel, item) > 0).length;
 
       countEl.textContent =
-        sameNameCount > 0 ? `${sameNameCount} same name • ${similar.length} total` : `${similar.length} suggestions`;
+        nameMatchCount > 0 ? `${nameMatchCount} name match • ${similar.length} total` : `${similar.length} suggestions`;
 
       listEl.innerHTML = similar
         .map((item) => {
@@ -717,14 +769,8 @@
           const thumb =
             item.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
 
-          const itemNormTitle = normalizeTitle(title);
-          const isSameName =
-            currentTitle &&
-            (itemNormTitle === currentTitle ||
-              itemNormTitle.includes(currentTitle) ||
-              currentTitle.includes(itemNormTitle));
-
-          const badgeLabel = isSameName ? `Same Name • ${cat}` : cat;
+          const isNameMatch = getMatchScore(currentReel, item) > 0;
+          const badgeLabel = isNameMatch ? `Matched • ${cat}` : cat;
           const badgeClass = getCategoryBadgeClass(cat);
 
           return `
@@ -732,7 +778,7 @@
               type="button"
               onclick="openPlayer('${escapeAttr(item.id)}')"
               class="group flex flex-col overflow-hidden rounded-2xl border ${
-                isSameName ? "border-rose-500/45" : "border-white/10"
+                isNameMatch ? "border-rose-500/50" : "border-white/10"
               } bg-[#0f131f] text-left transition hover:border-pink-500/50 hover:bg-[#141a29] cursor-pointer"
             >
               <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
