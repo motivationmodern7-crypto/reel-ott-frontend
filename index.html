@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Instagram — Reel Saver</title>
+  <title>Reelgram — Reel Saver</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,11 +52,11 @@
     class="hidden"
   />
 
-  <!-- ==================== FULL INSTAGRAM MOBILE APP SHELL ==================== -->
-  <div class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] sm:border-x sm:border-neutral-200 sm:shadow-sm">
+  <!-- ==================== FULL REELGRAM MOBILE APP SHELL ==================== -->
+  <div id="appShell" class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] sm:border-x sm:border-neutral-200 sm:shadow-sm">
 
-    <!-- Top Instagram App Bar -->
-    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/80 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+    <!-- Top Reelgram App Bar (Hidden in Full-Screen Reels Tab) -->
+    <header id="mainTopHeader" class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/80 bg-white/95 px-4 py-2.5 backdrop-blur-md">
       <button
         type="button"
         onclick="openAddReelModal()"
@@ -74,7 +74,7 @@
         onclick="goHomeAndReset()"
         class="ig-wordmark text-[30px] leading-none text-neutral-900 select-none cursor-pointer"
       >
-        Instagram
+        Reelgram
       </button>
 
       <div class="flex items-center gap-3.5 text-neutral-900">
@@ -106,7 +106,7 @@
     </header>
 
     <!-- Status Toast -->
-    <div id="igToast" class="hidden bg-neutral-900 px-4 py-2 text-center text-xs font-medium text-white"></div>
+    <div id="igToast" class="hidden fixed top-14 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/95 px-4 py-1.5 text-center text-xs font-medium text-white shadow-lg"></div>
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED) ==================== -->
     <main id="tabHome" class="flex-1 pb-20">
@@ -127,7 +127,7 @@
         </button>
       </div>
 
-      <!-- Modern Instagram Card Feed -->
+      <!-- Modern Reelgram Card Feed -->
       <div id="homeReelsFeed" class="space-y-3.5 p-3"></div>
       <div id="homeEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
         Koi reel nahi mili. Neeche <span class="font-bold text-neutral-700">+</span> button dabakar nayi reel add karein.
@@ -159,11 +159,37 @@
       </div>
     </main>
 
-    <!-- ==================== TAB 3: INSTAGRAM PROFILE ==================== -->
+    <!-- ==================== TAB 3: FULL-SCREEN AUTOPLAY REELS ==================== -->
+    <main id="tabReels" class="hidden relative h-[calc(100dvh-52px)] w-full overflow-hidden bg-black">
+      <!-- Floating Top Reels Header -->
+      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-4 py-3.5 text-white">
+        <span class="text-lg font-bold tracking-tight">Reels</span>
+        <button
+          id="reelsGlobalMuteBtn"
+          type="button"
+          onclick="toggleReelsMute()"
+          class="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/65 transition cursor-pointer"
+        >
+          <span id="reelsMuteIcon">🔊</span>
+          <span id="reelsMuteLabel">Sound On</span>
+        </button>
+      </div>
+
+      <!-- Vertical Snap Scroll Container -->
+      <div
+        id="reelsSnapContainer"
+        class="h-full w-full snap-y snap-mandatory overflow-y-scroll no-scrollbar"
+      ></div>
+
+      <div id="reelsEmptyState" class="hidden flex h-full items-center justify-center px-6 text-center text-sm text-neutral-400">
+        Abhi koi reel saved nahi hai. Neeche + dabakar add karein.
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: REELGRAM PROFILE ==================== -->
     <main id="tabProfile" class="hidden flex-1 bg-white pb-20">
       <div class="px-4 py-4 space-y-4">
         <div class="flex items-center justify-between gap-4">
-          <!-- Clickable Profile DP with Photo Upload -->
           <button
             type="button"
             onclick="triggerProfileDpUpload()"
@@ -266,14 +292,14 @@
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
     </main>
 
-    <!-- ==================== FIXED INSTAGRAM BOTTOM NAVIGATION BAR (4 ICONS) ==================== -->
-    <nav class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-4 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900">
+    <!-- ==================== FIXED BOTTOM NAVIGATION BAR (5 ICONS) ==================== -->
+    <nav id="bottomNavBar" class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900 transition-colors">
       <!-- 1. Home -->
       <button
         id="navBtnHome"
         type="button"
         onclick="switchTab('home')"
-        title="Home (All Reels)"
+        title="Home"
         class="flex justify-center py-0.5 cursor-pointer"
       >
         <svg id="navIconHome" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
@@ -286,8 +312,8 @@
         id="navBtnSearch"
         type="button"
         onclick="switchTab('search')"
-        title="Search & Explore"
-        class="flex justify-center py-0.5 text-neutral-700 cursor-pointer"
+        title="Search"
+        class="flex justify-center py-0.5 cursor-pointer"
       >
         <svg id="navIconSearch" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
@@ -301,7 +327,7 @@
         type="button"
         onclick="openAddReelModal()"
         title="Add Reel URL"
-        class="flex justify-center py-0.5 text-neutral-900 cursor-pointer"
+        class="flex justify-center py-0.5 cursor-pointer"
       >
         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
@@ -310,7 +336,24 @@
         </svg>
       </button>
 
-      <!-- 4. Profile (With Real Photo DP) -->
+      <!-- 4. Reels (Autoplay Scroll) -->
+      <button
+        id="navBtnReels"
+        type="button"
+        onclick="switchTab('reels')"
+        title="Reels"
+        class="flex justify-center py-0.5 cursor-pointer"
+      >
+        <svg id="navIconReels" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="9" y1="3" x2="7" y2="9"></line>
+          <line x1="16" y1="3" x2="14" y2="9"></line>
+          <polygon points="10 12 16 15.5 10 19 10 12" fill="currentColor" stroke="none"></polygon>
+        </svg>
+      </button>
+
+      <!-- 5. Profile (Photo DP) -->
       <button
         id="navBtnProfile"
         type="button"
@@ -332,7 +375,7 @@
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
     onclick="if(event.target.id==='postOptionsModal') closePostOptions()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
       <div class="mx-auto h-1 w-10 rounded-full bg-neutral-300 sm:hidden"></div>
 
       <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
@@ -382,7 +425,7 @@
           rel="noopener noreferrer"
           class="flex w-full items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 transition"
         >
-          Open on Instagram ↗
+          Open Original Link ↗
         </a>
 
         <button
@@ -403,15 +446,15 @@
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
     onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
-        <h3 class="text-sm font-bold text-neutral-900">Add Instagram Reel</h3>
+        <h3 class="text-sm font-bold text-neutral-900">Add Reel to Reelgram</h3>
         <button type="button" onclick="closeAddReelModal()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
       </div>
 
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
         <div>
-          <label for="reelUrlInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Instagram Reel URL</label>
+          <label for="reelUrlInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Reel URL</label>
           <input
             id="reelUrlInput"
             type="url"
@@ -484,9 +527,9 @@
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     onclick="if(event.target.id==='authModal') closeAuthModal()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
-        <h3 id="authModalTitle" class="text-sm font-bold text-neutral-900">Login</h3>
+        <h3 id="authModalTitle" class="text-sm font-bold text-neutral-900">Login to Reelgram</h3>
         <button type="button" onclick="closeAuthModal()" class="text-sm font-bold text-neutral-500 cursor-pointer">✕</button>
       </div>
 
@@ -504,7 +547,7 @@
     </div>
   </div>
 
-  <!-- ==================== INSTAGRAM PLAYER MODAL ==================== -->
+  <!-- ==================== REELGRAM PLAYER MODAL ==================== -->
   <div
     id="playerModal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-xs"
@@ -514,10 +557,9 @@
       onclick="event.stopPropagation()"
       class="relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-3xl bg-white text-neutral-900 shadow-2xl"
     >
-      <!-- Top Bar -->
       <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2.5">
         <button type="button" onclick="closePlayer()" class="text-sm font-semibold text-neutral-700 hover:text-black cursor-pointer">← Back</button>
-        <span class="ig-wordmark text-[26px] leading-none text-neutral-900">Instagram</span>
+        <span class="ig-wordmark text-[26px] leading-none text-neutral-900">Reelgram</span>
         <button
           type="button"
           onclick="openPostOptions(activePlayerReelId, event)"
@@ -532,9 +574,7 @@
         </button>
       </div>
 
-      <!-- Scrollable Player Content -->
       <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar">
-        <!-- Creator Header with Photo DP -->
         <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-neutral-100">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
@@ -548,12 +588,10 @@
           <span id="modalCategoryPill" class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold">General</span>
         </div>
 
-        <!-- Video Viewport -->
         <div class="relative flex aspect-[9/16] max-h-[62dvh] w-full items-center justify-center bg-black">
           <video id="modalVideo" controls playsinline preload="metadata" class="h-full w-full object-contain bg-black"></video>
         </div>
 
-        <!-- Clean Caption Block -->
         <div class="px-3.5 py-3 text-[13px]">
           <p class="leading-snug text-neutral-800">
             <span id="modalCaptionUser" class="font-semibold text-neutral-900 mr-1.5">creator</span>
@@ -561,7 +599,6 @@
           </p>
         </div>
 
-        <!-- Similar Reels -->
         <div id="similarReelsSection" class="border-t border-neutral-200 bg-neutral-50 px-3.5 py-3 space-y-2">
           <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Similar Reels</h4>
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
@@ -604,6 +641,9 @@
     let authMode = "login";
     let currentSessionUser = null;
 
+    let reelsObserver = null;
+    let reelsMuted = false;
+
     const sbClient =
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -615,10 +655,10 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
     }
 
-    // ==================== PROFILE DP PHOTO (UPLOAD + FALLBACK) ====================
+    // ==================== PROFILE DP PHOTO ====================
     function getProfileDpUrl() {
       const saved = localStorage.getItem(PROFILE_DP_STORAGE_KEY);
       if (saved) return saved;
@@ -654,16 +694,12 @@
 
     function triggerProfileDpUpload() {
       const input = document.getElementById("profileDpInput");
-      if (input) {
-        input.value = "";
-        input.click();
-      }
+      if (input) { input.value = ""; input.click(); }
     }
 
     function handleProfileDpUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
@@ -673,15 +709,12 @@
           canvas.width = size;
           canvas.height = size;
           const ctx = canvas.getContext("2d");
-
           const minSide = Math.min(img.width, img.height);
           const sx = (img.width - minSide) / 2;
           const sy = (img.height - minSide) / 2;
           ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
           try {
-            localStorage.setItem(PROFILE_DP_STORAGE_KEY, dataUrl);
+            localStorage.setItem(PROFILE_DP_STORAGE_KEY, canvas.toDataURL("image/jpeg", 0.85));
             syncProfileDpUi();
             showToast("Profile DP updated!");
           } catch (_) {
@@ -693,17 +726,211 @@
       reader.readAsDataURL(file);
     }
 
+    // ==================== REELS AUTOPLAY FEED ====================
+    function pauseAllReelsTabVideos() {
+      document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
+        try { v.pause(); } catch (_) {}
+      });
+    }
+
+    function syncReelsMuteUi() {
+      const icon = document.getElementById("reelsMuteIcon");
+      const label = document.getElementById("reelsMuteLabel");
+      if (icon) icon.textContent = reelsMuted ? "🔇" : "🔊";
+      if (label) label.textContent = reelsMuted ? "Muted" : "Sound On";
+      document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
+        v.muted = reelsMuted;
+      });
+    }
+
+    function toggleReelsMute() {
+      reelsMuted = !reelsMuted;
+      syncReelsMuteUi();
+    }
+
+    function toggleSingleReelPlay(videoId, indicatorId) {
+      const video = document.getElementById(videoId);
+      const indicator = document.getElementById(indicatorId);
+      if (!video) return;
+      if (video.paused) {
+        video.muted = reelsMuted;
+        video.play().catch(() => {});
+        if (indicator) indicator.classList.add("opacity-0");
+      } else {
+        video.pause();
+        if (indicator) indicator.classList.remove("opacity-0");
+      }
+    }
+
+    function setupReelsObserver() {
+      if (reelsObserver) reelsObserver.disconnect();
+      const rootEl = document.getElementById("reelsSnapContainer");
+      if (!rootEl) return;
+
+      reelsObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const video = entry.target.querySelector("video");
+            const indicator = entry.target.querySelector(".reel-pause-indicator");
+            if (!video) return;
+
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+              if (!video.dataset.loaded) {
+                video.src = video.dataset.src;
+                video.dataset.loaded = "1";
+                video.load();
+              }
+              video.muted = reelsMuted;
+              const playPromise = video.play();
+              if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {
+                  // Autoplay fallback if browser blocks unmuted playback
+                  reelsMuted = true;
+                  video.muted = true;
+                  syncReelsMuteUi();
+                  video.play().catch(() => {});
+                });
+              }
+              if (indicator) indicator.classList.add("opacity-0");
+            } else {
+              video.pause();
+            }
+          });
+        },
+        { root: rootEl, threshold: [0.2, 0.65] }
+      );
+
+      rootEl.querySelectorAll(".reel-snap-slide").forEach((slide) => {
+        reelsObserver.observe(slide);
+      });
+    }
+
+    function renderReelsTab() {
+      const container = document.getElementById("reelsSnapContainer");
+      const empty = document.getElementById("reelsEmptyState");
+      if (!container) return;
+
+      if (!allReels.length) {
+        container.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      container.innerHTML = allReels
+        .map((reel, idx) => {
+          const id = reel.id;
+          const title = reel.ai_title || "Untitled Reel";
+          const creator = reel.ig_username || "@reelgram_creator";
+          const cleanUser = creator.replace(/^@/, "");
+          const initial = (cleanUser[0] || "R").toUpperCase();
+          const category = reel.category || "General";
+          const thumb = reel.thumbnail_url || "";
+          const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(id)}/stream`;
+          const vidId = `reelSnapVid_${idx}`;
+          const indId = `reelPauseInd_${idx}`;
+
+          return `
+            <div class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
+              <video
+                id="${vidId}"
+                data-src="${escapeAttr(streamUrl)}"
+                poster="${escapeAttr(thumb)}"
+                loop
+                playsinline
+                preload="none"
+                onclick="toggleSingleReelPlay('${vidId}', '${indId}')"
+                class="h-full w-full object-cover cursor-pointer"
+              ></video>
+
+              <!-- Center Pause Indicator -->
+              <div
+                id="${indId}"
+                class="reel-pause-indicator pointer-events-none opacity-0 absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/50 text-2xl text-white backdrop-blur-md transition-opacity duration-200"
+              >
+                ▶
+              </div>
+
+              <!-- Bottom Gradient Overlay -->
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+
+              <!-- Bottom-Left Creator & Caption -->
+              <div class="absolute bottom-5 left-3.5 right-16 z-10 space-y-2 text-white">
+                <div class="flex items-center gap-2.5">
+                  <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[1.5px]">
+                    <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
+                      ${
+                        thumb
+                          ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(cleanUser)}" class="h-full w-full object-cover" />`
+                          : escapeHtml(initial)
+                      }
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                    class="truncate text-sm font-bold text-white drop-shadow hover:underline cursor-pointer"
+                  >
+                    ${escapeHtml(cleanUser)}
+                  </button>
+                  <span class="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
+                    ${escapeHtml(category)}
+                  </span>
+                </div>
+
+                <p class="line-clamp-2 text-[13px] leading-snug text-white/95 drop-shadow">
+                  ${escapeHtml(title)}
+                </p>
+              </div>
+
+              <!-- Right-Side Action Buttons -->
+              <div class="absolute bottom-6 right-3 z-10 flex flex-col items-center gap-4 text-white">
+                <button
+                  type="button"
+                  onclick="openPostOptions('${escapeAttr(id)}', event)"
+                  title="Update Category / Delete"
+                  class="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-md hover:bg-black/65 transition cursor-pointer"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="5" cy="12" r="1.8"></circle>
+                    <circle cx="12" cy="12" r="1.8"></circle>
+                    <circle cx="19" cy="12" r="1.8"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      syncReelsMuteUi();
+      setupReelsObserver();
+    }
+
     // ==================== TAB NAVIGATION ====================
     function switchTab(tab) {
-      const valid = ["home", "search", "profile"].includes(tab) ? tab : "home";
+      const valid = ["home", "search", "reels", "profile"].includes(tab) ? tab : "home";
+      if (activeTab === "reels" && valid !== "reels") {
+        pauseAllReelsTabVideos();
+      }
       activeTab = valid;
 
+      const isReels = valid === "reels";
+      document.getElementById("mainTopHeader").classList.toggle("hidden", isReels);
       document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
       document.getElementById("tabSearch").classList.toggle("hidden", valid !== "search");
+      document.getElementById("tabReels").classList.toggle("hidden", !isReels);
       document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
+
+      // Dark bottom nav in Reels tab, white in other tabs
+      const bottomNav = document.getElementById("bottomNavBar");
+      bottomNav.className = isReels
+        ? "safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-800 bg-black py-2.5 text-white transition-colors"
+        : "safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900 transition-colors";
 
       const homeIcon = document.getElementById("navIconHome");
       const searchIcon = document.getElementById("navIconSearch");
+      const reelsIcon = document.getElementById("navIconReels");
       const profileIcon = document.getElementById("navIconProfile");
 
       homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
@@ -711,6 +938,7 @@
       homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
 
       searchIcon.setAttribute("stroke-width", valid === "search" ? "2.6" : "1.9");
+      reelsIcon.setAttribute("stroke-width", isReels ? "2.4" : "1.9");
 
       profileIcon.className =
         valid === "profile"
@@ -722,9 +950,10 @@
         renderExploreGrid();
         setTimeout(() => document.getElementById("searchInput")?.focus(), 50);
       }
+      if (valid === "reels") renderReelsTab();
       if (valid === "profile") renderProfileTab();
 
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (!isReels) window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function goHomeAndReset() {
@@ -857,6 +1086,7 @@
         renderHomeFeed();
         renderExploreGrid();
         renderProfileTab();
+        if (activeTab === "reels") renderReelsTab();
         closePostOptions();
         showToast(`Category updated to ${updatedCat}`);
       } catch (err) {
@@ -905,7 +1135,7 @@
 
     function openAuthModal(mode = "login") {
       authMode = mode;
-      document.getElementById("authModalTitle").textContent = mode === "signup" ? "Create Account" : "Login";
+      document.getElementById("authModalTitle").textContent = mode === "signup" ? "Create Reelgram Account" : "Login to Reelgram";
       document.getElementById("authSubmitBtn").textContent = mode === "signup" ? "Sign Up" : "Login";
       document.getElementById("authSwitchHint").textContent = mode === "signup" ? "Pehle se account hai?" : "Naya account banana hai?";
       document.getElementById("authSwitchBtn").textContent = mode === "signup" ? "Login" : "Sign Up";
@@ -1118,7 +1348,7 @@
     function filterByCreatorFromModal() {
       const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
       closePlayer();
-      selectCreatorFilter(reel?.ig_username || "@instagram_creator");
+      selectCreatorFilter(reel?.ig_username || "@reelgram_creator");
     }
 
     // ==================== FETCH & RENDER ====================
@@ -1143,6 +1373,7 @@
         renderExploreGrid();
         renderProfileTab();
         syncProfileDpUi();
+        if (activeTab === "reels") renderReelsTab();
       } catch (err) {
         feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
       }
@@ -1154,7 +1385,7 @@
 
       const filtered = allReels.filter((reel) => {
         const cat = (reel.category || "General").trim();
-        const creator = (reel.ig_username || "@instagram_creator").trim();
+        const creator = (reel.ig_username || "@reelgram_creator").trim();
         return (
           (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
           (!selectedCreator || creator.toLowerCase() === selectedCreator.toLowerCase())
@@ -1172,7 +1403,7 @@
         .map((reel) => {
           const id = reel.id;
           const title = reel.ai_title || "Untitled Reel";
-          const creator = reel.ig_username || "@instagram_creator";
+          const creator = reel.ig_username || "@reelgram_creator";
           const cleanUser = creator.replace(/^@/, "");
           const initial = (cleanUser[0] || "R").toUpperCase();
           const category = reel.category || "General";
@@ -1181,7 +1412,6 @@
 
           return `
             <article class="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-              <!-- Card Header with Real Photo DP -->
               <div class="flex items-center justify-between px-3.5 py-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
@@ -1227,7 +1457,6 @@
                 </div>
               </div>
 
-              <!-- Card Media (4:5) -->
               <div
                 onclick="openPlayer('${escapeAttr(id)}')"
                 class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
@@ -1239,7 +1468,6 @@
                 </span>
               </div>
 
-              <!-- Clean Footer (Caption Only) -->
               <div class="px-3.5 py-3">
                 <p class="line-clamp-2 text-[13px] leading-snug text-neutral-800">
                   <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
@@ -1404,7 +1632,7 @@
       if (!reel) return;
       activePlayerReelId = reel.id;
 
-      const creator = (reel.ig_username || "@instagram_creator").replace(/^@/, "");
+      const creator = (reel.ig_username || "@reelgram_creator").replace(/^@/, "");
       document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
       document.getElementById("modalCreatorBtn").textContent = creator;
       document.getElementById("modalCaptionUser").textContent = creator;
@@ -1460,12 +1688,12 @@
 
     // ==================== BACKUP ====================
     function exportJsonBackup() {
-      const payload = { app: "InstagramReelSaver", exported_at: new Date().toISOString(), custom_categories: loadSavedCustomCategories(), reels: allReels };
+      const payload = { app: "Reelgram", exported_at: new Date().toISOString(), custom_categories: loadSavedCustomCategories(), reels: allReels };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `reels-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `reelgram-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast(`Exported ${allReels.length} reels`);
@@ -1490,6 +1718,7 @@
         renderExploreGrid();
         renderProfileTab();
         syncProfileDpUi();
+        if (activeTab === "reels") renderReelsTab();
         showToast(`Imported ${importedReels.length} reels`);
       } catch (err) {
         showToast(`Import error: ${err.message}`);
