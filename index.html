@@ -58,7 +58,15 @@
             onclick="navigateTo('saver')"
             class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
           >
-            Reel Saver
+            Reels & Stories
+          </button>
+          <button
+            id="navImportBtn"
+            type="button"
+            onclick="navigateTo('import')"
+            class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+          >
+            + Import
           </button>
           <button
             id="navProfileBtn"
@@ -80,7 +88,7 @@
           id="totalReelsBadge"
           class="hidden xl:inline-block rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300"
         >
-          0 Reels
+          0 Items
         </span>
 
         <button
@@ -145,12 +153,12 @@
     </div>
 
     <!-- Mobile Sub-Nav -->
-    <div class="flex md:hidden items-center gap-1.5 border-t border-white/[0.06] bg-[#06080f] px-3.5 py-2">
+    <div class="flex md:hidden items-center gap-1 border-t border-white/[0.06] bg-[#06080f] px-2.5 py-2 overflow-x-auto no-scrollbar">
       <button
         id="mobNavHomeBtn"
         type="button"
         onclick="navigateTo('home')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+        class="flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
       >
         Home
       </button>
@@ -158,15 +166,23 @@
         id="mobNavSaverBtn"
         type="button"
         onclick="navigateTo('saver')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+        class="flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
       >
-        Reel Saver
+        Reels & Stories
+      </button>
+      <button
+        id="mobNavImportBtn"
+        type="button"
+        onclick="navigateTo('import')"
+        class="flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+      >
+        + Import
       </button>
       <button
         id="mobNavProfileBtn"
         type="button"
         onclick="navigateTo('profile')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+        class="flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
       >
         Profile
       </button>
@@ -186,17 +202,17 @@
               Apna Workspace Chunein
             </h1>
             <p class="text-xs sm:text-sm text-slate-400">
-              Instagram Reel Saver vault kholein, apni Profile manage karein, ya baaki tools use karein.
+              Reels &amp; Stories vault kholein, naye Reel ya Story links import karein, ya Profile manage karein.
             </p>
           </div>
 
           <div class="flex items-center gap-2.5">
             <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
               <div id="hubReelCount" class="text-base sm:text-lg font-extrabold text-white">0</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Saved Reels</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Total Saved</div>
             </div>
             <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
-              <div id="hubCategoryCount" class="text-base sm:text-lg font-extrabold text-rose-300">4</div>
+              <div id="hubCategoryCount" class="text-base sm:text-lg font-extrabold text-rose-300">5</div>
               <div class="text-[10px] uppercase tracking-wider text-slate-400">Categories</div>
             </div>
           </div>
@@ -205,7 +221,7 @@
 
       <!-- Main Option Cards -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <!-- Option 1: Instagram Reel Saver (Secondary Page) -->
+        <!-- Option 1: Reels & Stories Vault -->
         <button
           type="button"
           onclick="navigateTo('saver')"
@@ -214,29 +230,60 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-400/30 bg-rose-500/15 text-lg font-black text-rose-200">
-                ⬆
+                ▶
               </span>
               <span class="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                Secondary Page
+                Reels &amp; Stories
               </span>
             </div>
             <div>
               <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-rose-200 transition">
-                Instagram Reel Saver
+                Reels &amp; Stories Vault
               </h2>
               <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                Reel links import karein, category filter lagayein, creator wise search karein, aur full-screen OTT player mein dekhein.
+                Saved Reels aur Stories ek hi grid mein dekhein, category filter lagayein, creator wise search karein, aur full-screen player mein chalayein.
               </p>
             </div>
           </div>
 
           <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-rose-300">
-            <span>Open Reel Saver</span>
+            <span>Open Vault</span>
             <span class="transition group-hover:translate-x-1">→</span>
           </div>
         </button>
 
-        <!-- Option 2: Profile & Account -->
+        <!-- Option 2: Import Reel / Story (Separate Page) -->
+        <button
+          type="button"
+          onclick="navigateTo('import')"
+          class="group flex flex-col justify-between rounded-3xl border border-amber-500/25 bg-gradient-to-br from-[#19140e] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-amber-400/50 hover:-translate-y-0.5 transition cursor-pointer"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-500/15 text-lg font-black text-amber-200">
+                ⬆
+              </span>
+              <span class="rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Import Studio
+              </span>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-amber-200 transition">
+                Import Reel or Story
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                Alag import page par Reel URL, Story link, ya `@username` daal kar category ke saath save karein.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-amber-300">
+            <span>Open Import Page</span>
+            <span class="transition group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+
+        <!-- Option 3: Profile & Account -->
         <button
           type="button"
           onclick="navigateTo('profile')"
@@ -253,7 +300,7 @@
             </div>
             <div>
               <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-200 transition">
-                Profile & Settings
+                Profile &amp; Settings
               </h2>
               <p class="mt-1 text-xs leading-relaxed text-slate-400">
                 Account login/logout, user ID details, custom categories, aur JSON backup export/import manage karein.
@@ -266,57 +313,11 @@
             <span class="transition group-hover:translate-x-1">→</span>
           </div>
         </button>
-
-        <!-- Option 3: Quick Vault Actions & Extension -->
-        <div class="flex flex-col justify-between rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 shadow-xl">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-base font-black text-emerald-200">
-                ⚡
-              </span>
-              <span class="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                Utilities
-              </span>
-            </div>
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">
-                Quick Actions
-              </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                Cloud reels sync karein ya apni library ka JSON backup turant download/restore karein.
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-3">
-            <button
-              type="button"
-              onclick="fetchReels(); navigateTo('saver');"
-              class="min-h-[34px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
-            >
-              ↻ Sync & Open
-            </button>
-            <button
-              type="button"
-              onclick="exportJsonBackup()"
-              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
-            >
-              Export JSON
-            </button>
-            <button
-              type="button"
-              onclick="triggerJsonImport()"
-              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
-            >
-              Import JSON
-            </button>
-          </div>
-        </div>
       </div>
     </section>
 
-    <!-- ==================== SECONDARY PAGE: INSTAGRAM REEL SAVER ==================== -->
-    <section id="reelSaverView" class="hidden space-y-5">
+    <!-- ==================== SEPARATE IMPORT PAGE (REEL & STORY) ==================== -->
+    <section id="importPageView" class="hidden space-y-5">
       <div class="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -329,19 +330,20 @@
 
         <button
           type="button"
-          onclick="navigateTo('profile')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
+          onclick="navigateTo('saver')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
         >
-          <span>Profile & Backup</span>
+          <span>View Reels &amp; Stories →</span>
         </button>
       </div>
 
-      <!-- Add Reel Studio Dock -->
       <section class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
-            <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel or Story</h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">
+              Reel URL, Story link, ya `@username` paste karein — sab ek hi Reels &amp; Stories vault mein save hoga.
+            </p>
           </div>
           <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
             IG Direct
@@ -351,14 +353,14 @@
         <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
           <div class="md:col-span-5">
             <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Instagram Reel URL
+              Reel / Story URL or @Username
             </label>
             <input
               id="reelUrlInput"
-              type="url"
+              type="text"
               required
               oninput="clearDuplicateWarning()"
-              placeholder="https://www.instagram.com/reel/..."
+              placeholder="https://www.instagram.com/reel/... or /stories/..."
               class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
             />
           </div>
@@ -370,7 +372,7 @@
             <input
               id="reelTitleInput"
               type="text"
-              placeholder="Reel title..."
+              placeholder="Title..."
               class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none transition"
             />
           </div>
@@ -388,6 +390,7 @@
               <option value="Romance">Romance</option>
               <option value="General" selected>General</option>
               <option value="Saree">Saree</option>
+              <option value="Stories">Stories</option>
               <option value="__NEW__">+ New Category</option>
             </select>
           </div>
@@ -398,7 +401,7 @@
               type="submit"
               class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
             >
-              + Add Reel
+              + Save Item
             </button>
           </div>
 
@@ -409,7 +412,7 @@
             <input
               id="customCategoryInput"
               type="text"
-              placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
+              placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym, Stories)..."
               class="min-h-[44px] w-full rounded-2xl border border-pink-500/40 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
             />
           </div>
@@ -421,7 +424,7 @@
           class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
         >
           <div class="space-y-0.5 text-amber-200">
-            <p class="font-bold">Duplicate Reel Detected!</p>
+            <p class="font-bold">Duplicate Item Detected!</p>
             <p id="duplicateWarningText" class="text-[11px] text-amber-100/85"></p>
           </div>
           <div class="flex shrink-0 items-center gap-2">
@@ -444,6 +447,28 @@
 
         <p id="formFeedback" class="mt-3 text-xs text-slate-400"></p>
       </section>
+    </section>
+
+    <!-- ==================== REELS & STORIES VAULT PAGE ==================== -->
+    <section id="reelSaverView" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="navigateTo('home')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
+        >
+          <span>←</span>
+          <span>Back to Home</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="navigateTo('import')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-rose-600/20 hover:brightness-110 transition cursor-pointer"
+        >
+          <span>+ Import Reel / Story</span>
+        </button>
+      </div>
 
       <!-- Filter & Search Bar -->
       <section class="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#0a0d16]/80 p-3">
@@ -480,11 +505,11 @@
         </div>
       </section>
 
-      <!-- Vertical Reels Grid -->
+      <!-- Combined Reels & Stories Grid -->
       <section>
         <div id="reelsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
         <div id="emptyState" class="hidden rounded-3xl border border-dashed border-white/10 bg-[#0b0e18]/60 py-16 text-center text-sm text-slate-400">
-          Is filter mein koi reel nahi mili.
+          Is filter mein koi reel ya story nahi mili.
         </div>
       </section>
     </section>
@@ -506,16 +531,15 @@
           onclick="navigateTo('saver')"
           class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
         >
-          <span>Open Reel Saver →</span>
+          <span>Open Reels &amp; Stories →</span>
         </button>
       </div>
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <!-- Account Card -->
         <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
           <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">Profile & Account</h2>
+              <h2 class="text-base sm:text-lg font-bold text-white">Profile &amp; Account</h2>
               <p class="text-xs text-slate-400">Session aur user details</p>
             </div>
             <span id="profileSessionBadge" class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300">
@@ -536,7 +560,7 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reels</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Saved</div>
                 <div id="profileReelsTotal" class="mt-1 text-base font-extrabold text-white">0</div>
               </div>
               <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
@@ -566,10 +590,9 @@
           </div>
         </div>
 
-        <!-- Custom Categories & Backup Card -->
         <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
           <div class="border-b border-white/10 pb-3.5">
-            <h2 class="text-base sm:text-lg font-bold text-white">Categories & Data Backup</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">Categories &amp; Data Backup</h2>
             <p class="text-xs text-slate-400">Saved categories aur JSON backup controls</p>
           </div>
 
@@ -579,9 +602,9 @@
           </div>
 
           <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-4 space-y-3">
-            <div class="text-xs font-semibold text-white">Library Backup & Sync</div>
+            <div class="text-xs font-semibold text-white">Library Backup &amp; Sync</div>
             <p class="text-[11px] text-slate-400">
-              Apni reels aur custom categories ko JSON file mein export karein ya pehle saved backup import karein.
+              Apni reels/stories aur custom categories ko JSON file mein export karein ya restore karein.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <button
@@ -700,7 +723,6 @@
       onclick="event.stopPropagation()"
       class="relative my-auto flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a0d17] shadow-[0_30px_90px_rgba(0,0,0,0.9)]"
     >
-      <!-- Top Header -->
       <div class="flex shrink-0 items-center justify-between gap-2.5 border-b border-white/10 bg-[#101524]/95 px-4 py-3.5">
         <div class="min-w-0 flex-1">
           <h3 id="modalTitle" class="truncate text-sm font-bold tracking-tight text-white">Reel Title</h3>
@@ -709,7 +731,7 @@
               id="modalCreatorBtn"
               type="button"
               onclick="filterByCreatorFromModal()"
-              title="Click to filter reels by this creator"
+              title="Click to filter items by this creator"
               class="truncate font-semibold text-indigo-300 hover:text-indigo-200 hover:underline transition cursor-pointer"
             >
               @creator
@@ -742,9 +764,7 @@
         </div>
       </div>
 
-      <!-- Scrollable Body: Video + Controls + Similar Reels -->
       <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-white/10">
-        <!-- Video Viewport -->
         <div id="modalVideoStage" class="relative flex aspect-[9/16] max-h-[56dvh] w-full items-center justify-center bg-black overflow-hidden">
           <video
             id="modalVideo"
@@ -753,9 +773,13 @@
             preload="metadata"
             class="h-full w-full object-contain bg-black"
           ></video>
+          <img
+            id="modalImage"
+            alt="Story Preview"
+            class="hidden h-full w-full object-contain bg-black"
+          />
         </div>
 
-        <!-- Category & Delete Controls -->
         <div class="relative space-y-2.5 bg-[#101524]/95 px-4 py-3.5 text-xs">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="relative flex flex-1 items-center gap-1.5">
@@ -795,7 +819,7 @@
               type="button"
               class="min-h-[38px] w-full sm:w-auto shrink-0 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-300 hover:border-red-500/40 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
             >
-              Delete Reel
+              Delete
             </button>
           </div>
 
@@ -811,19 +835,15 @@
           <p id="modalCategoryStatus" class="hidden rounded-xl border border-white/10 bg-[#060810]/90 px-3 py-1.5 text-[11px]"></p>
         </div>
 
-        <!-- Similar Reels Section -->
         <div class="bg-[#080b14] px-4 py-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <h4 id="similarReelsHeading" class="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Similar Reels
+              Similar Reels &amp; Stories
             </h4>
             <span id="similarReelsCount" class="text-[11px] text-slate-400"></span>
           </div>
 
-          <div
-            id="similarReelsList"
-            class="grid grid-cols-2 gap-2.5"
-          ></div>
+          <div id="similarReelsList" class="grid grid-cols-2 gap-2.5"></div>
         </div>
       </div>
     </div>
@@ -835,7 +855,7 @@
     const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
     const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
 
-    const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
+    const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree", "Stories"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
 
     const CATEGORY_COLOR_MAP = {
@@ -843,6 +863,7 @@
       romance: "bg-rose-600/90 text-white border-rose-400/40 shadow-sm shadow-rose-600/25",
       general: "bg-sky-600/90 text-white border-sky-400/40 shadow-sm shadow-sky-600/25",
       saree: "bg-amber-500/95 text-slate-950 border-amber-300/60 shadow-sm shadow-amber-500/25",
+      stories: "bg-orange-500/95 text-slate-950 border-orange-300/60 shadow-sm shadow-orange-500/25",
     };
 
     const EXTRA_CATEGORY_PALETTE = [
@@ -871,10 +892,16 @@
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
 
+    function isStoryUrlOrTarget(val) {
+      const s = String(val || "").trim();
+      return /\/stories\//i.test(s) || /^@?[A-Za-z0-9._-]+$/.test(s);
+    }
+
     function syncNavState(page) {
       const views = {
         home: document.getElementById("homeHubView"),
         saver: document.getElementById("reelSaverView"),
+        import: document.getElementById("importPageView"),
         profile: document.getElementById("profileView"),
       };
 
@@ -887,6 +914,7 @@
       const desktopBtns = {
         home: document.getElementById("navHomeBtn"),
         saver: document.getElementById("navSaverBtn"),
+        import: document.getElementById("navImportBtn"),
         profile: document.getElementById("navProfileBtn"),
       };
       Object.entries(desktopBtns).forEach(([key, btn]) => {
@@ -900,19 +928,20 @@
       const mobileBtns = {
         home: document.getElementById("mobNavHomeBtn"),
         saver: document.getElementById("mobNavSaverBtn"),
+        import: document.getElementById("mobNavImportBtn"),
         profile: document.getElementById("mobNavProfileBtn"),
       };
       Object.entries(mobileBtns).forEach(([key, btn]) => {
         if (!btn) return;
         btn.className =
           key === page
-            ? "flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
-            : "flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+            ? "flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+            : "flex-1 rounded-xl px-2 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
       });
     }
 
     function navigateTo(page, updateHash = true) {
-      const validPage = ["home", "saver", "profile"].includes(page) ? page : "home";
+      const validPage = ["home", "saver", "import", "profile"].includes(page) ? page : "home";
       activePage = validPage;
       syncNavState(validPage);
       syncProfileUi();
@@ -928,7 +957,7 @@
 
     window.addEventListener("hashchange", () => {
       const h = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
-      if (["home", "saver", "profile"].includes(h)) {
+      if (["home", "saver", "import", "profile"].includes(h)) {
         navigateTo(h, false);
       }
     });
@@ -1137,7 +1166,7 @@
     function updateTotalBadge(count = allReels.length) {
       const badge = document.getElementById("totalReelsBadge");
       if (badge) {
-        badge.textContent = `${count} ${count === 1 ? "Reel" : "Reels"}`;
+        badge.textContent = `${count} ${count === 1 ? "Item" : "Items"}`;
       }
       syncProfileUi();
     }
@@ -1177,8 +1206,8 @@
     }
 
     function extractShortcode(rawUrl) {
-      const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
-      return m ? m[1].toLowerCase() : "";
+      const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv|stories)\/([A-Za-z0-9_/-]+)/i);
+      return m ? m[1].toLowerCase().replace(/\/+$/, "") : "";
     }
 
     function normalizeUrlComparable(rawUrl) {
@@ -1272,7 +1301,7 @@
       const feedback = document.getElementById("formFeedback");
       if (feedback) {
         feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `Backup exported (${allReels.length} reels).`;
+        feedback.textContent = `Backup exported (${allReels.length} items).`;
       }
     }
 
@@ -1337,7 +1366,7 @@
 
         if (feedback) {
           feedback.className = "mt-3 text-xs text-emerald-400";
-          feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} reels merged.`;
+          feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} items merged.`;
         }
       } catch (err) {
         if (feedback) {
@@ -1620,7 +1649,7 @@
       const grid = document.getElementById("reelsGrid");
       grid.innerHTML = `
         <div class="col-span-full py-12 text-center text-sm text-slate-400">
-          Syncing reels...
+          Syncing reels &amp; stories...
         </div>
       `;
 
@@ -1771,7 +1800,7 @@
         countEl.textContent = "";
         listEl.innerHTML = `
           <div class="col-span-2 rounded-xl border border-white/10 bg-[#05070d] py-4 text-center text-xs text-slate-400">
-            Abhi aur koi reel available nahi hai.
+            Abhi aur koi item available nahi hai.
           </div>
         `;
         return;
@@ -1835,10 +1864,15 @@
       btn.disabled = true;
       btn.textContent = "Processing...";
       feedback.className = "mt-3 text-xs text-amber-300";
-      feedback.textContent = `Reel download aur upload ho raha hai (Category: ${chosenCategory})...`;
+      feedback.textContent = `Download aur upload ho raha hai (Category: ${chosenCategory})...`;
 
       try {
         const userId = await getCurrentUserId();
+        const mediaType =
+          isStoryUrlOrTarget(url) || String(chosenCategory).toLowerCase() === "stories"
+            ? "story"
+            : "reel";
+
         const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1847,6 +1881,7 @@
             user_id: userId,
             title: customTitle,
             category: chosenCategory,
+            media_type: mediaType,
           }),
         });
 
@@ -1854,13 +1889,13 @@
         if (!resp.ok) {
           throw new Error(
             typeof data.detail === "object"
-              ? data.detail?.message || "Reel processing failed"
-              : data.detail || "Reel processing failed"
+              ? data.detail?.message || "Processing failed"
+              : data.detail || "Processing failed"
           );
         }
 
         feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `Reel add ho gayi! Category: ${chosenCategory}`;
+        feedback.textContent = `Save ho gaya! Category: ${chosenCategory}`;
 
         urlInput.value = "";
         titleInput.value = "";
@@ -1873,7 +1908,7 @@
         feedback.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "+ Add Reel";
+        btn.textContent = "+ Save Item";
       }
     }
 
@@ -1900,6 +1935,8 @@
         }
         chosenCategory = typed;
         saveCustomCategory(chosenCategory);
+      } else if (/\/stories\//i.test(url) && chosenCategory === "General") {
+        chosenCategory = "Stories";
       }
 
       const existingMatch = findDuplicateReel(url);
@@ -1931,6 +1968,7 @@
       const modal = document.getElementById("playerModal");
       const scrollBody = document.getElementById("modalScrollBody");
       const video = document.getElementById("modalVideo");
+      const imgEl = document.getElementById("modalImage");
       const titleEl = document.getElementById("modalTitle");
       const creatorBtn = document.getElementById("modalCreatorBtn");
       const igLinkEl = document.getElementById("modalIgLink");
@@ -1957,11 +1995,22 @@
       modalSelectedCategoryValue = category;
       syncModalCategorySelectOptions(category);
 
-      video.muted = false;
-      video.volume = 1.0;
-      video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
-      video.load();
-      video.play().catch(() => {});
+      if (reel.tg_file_id) {
+        imgEl.classList.add("hidden");
+        imgEl.removeAttribute("src");
+        video.classList.remove("hidden");
+        video.muted = false;
+        video.volume = 1.0;
+        video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
+        video.load();
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+        video.removeAttribute("src");
+        video.classList.add("hidden");
+        imgEl.classList.remove("hidden");
+        imgEl.src = reel.thumbnail_url || reel.video_url || "";
+      }
 
       renderSimilarReels(reel);
       if (scrollBody) scrollBody.scrollTop = 0;
@@ -2066,11 +2115,13 @@
     function closePlayer() {
       const modal = document.getElementById("playerModal");
       const video = document.getElementById("modalVideo");
+      const imgEl = document.getElementById("modalImage");
       activePlayerReelId = null;
       closeModalCategoryMenu();
       video.pause();
       video.removeAttribute("src");
       video.load();
+      imgEl.removeAttribute("src");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
@@ -2116,10 +2167,9 @@
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
-    // Init Auth + App
     async function initApp() {
       const initialHash = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
-      activePage = ["home", "saver", "profile"].includes(initialHash) ? initialHash : "home";
+      activePage = ["home", "saver", "import", "profile"].includes(initialHash) ? initialHash : "home";
       syncNavState(activePage);
 
       if (sbClient?.auth) {
