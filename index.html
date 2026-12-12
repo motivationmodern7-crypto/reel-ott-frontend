@@ -9,36 +9,15 @@
   <style>
     :root {
       color-scheme: dark;
-      --ig-ring: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
     }
     body {
-      background-color: #05060b;
+      background-color: #05060a;
       background-image:
-        radial-gradient(circle at 15% 5%, rgba(225, 29, 72, 0.2), transparent 40%),
-        radial-gradient(circle at 85% 12%, rgba(99, 102, 241, 0.2), transparent 42%),
-        radial-gradient(circle at 50% 95%, rgba(236, 72, 153, 0.12), transparent 48%);
-      background-attachment: fixed;
+        radial-gradient(circle at 12% 0%, rgba(225, 29, 72, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(99, 102, 241, 0.13), transparent 38%);
       color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
-    }
-    .glass-surface {
-      background: rgba(16, 20, 34, 0.58);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    }
-    .glass-chip {
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .ig-avatar-ring {
-      background: var(--ig-ring);
-      padding: 2.5px;
-      border-radius: 9999px;
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -50,26 +29,26 @@
   </style>
 </head>
 <body class="min-h-dvh text-slate-100 selection:bg-rose-500/35 selection:text-white">
-  <!-- Top Studio Glass Header -->
-  <header class="sticky top-0 z-30 border-b border-white/[0.1] bg-[#070912]/72 backdrop-blur-2xl">
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-[#070911]/80 backdrop-blur-2xl">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-3 sm:px-6">
       <div class="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onclick="navigateTo('home')"
           title="Back to Home Hub"
-          class="flex items-center gap-2 rounded-2xl border border-rose-400/35 bg-gradient-to-r from-rose-500/20 via-pink-500/15 to-indigo-500/20 px-3 py-1.5 backdrop-blur-xl shadow-inner hover:border-rose-400/60 transition cursor-pointer"
+          class="flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-600/20 via-pink-600/15 to-indigo-600/20 px-3 py-1.5 shadow-inner hover:border-rose-400/50 transition cursor-pointer"
         >
-          <span class="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.95)]"></span>
+          <span class="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.9)]"></span>
           <span class="text-xs sm:text-sm font-black tracking-[0.2em] text-white">REELFLIX</span>
         </button>
 
-        <nav class="hidden md:flex items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1 backdrop-blur-xl">
+        <nav class="hidden md:flex items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
           <button
             id="navHomeBtn"
             type="button"
             onclick="navigateTo('home')"
-            class="rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.14] transition cursor-pointer"
+            class="rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
           >
             Home Hub
           </button>
@@ -91,7 +70,7 @@
           </button>
         </nav>
 
-        <span class="hidden lg:inline-block rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+        <span class="hidden lg:inline-block rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
           Vertical OTT Vault
         </span>
       </div>
@@ -99,7 +78,7 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span
           id="totalReelsBadge"
-          class="hidden xl:inline-block rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200"
+          class="hidden xl:inline-block rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300"
         >
           0 Reels
         </span>
@@ -108,14 +87,14 @@
           id="authUserBadge"
           type="button"
           onclick="navigateTo('profile')"
-          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25 transition cursor-pointer"
+          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20 transition cursor-pointer"
         ></button>
 
         <button
           id="loginOpenBtn"
           type="button"
           onclick="openAuthModal('login')"
-          class="min-h-[36px] rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:border-rose-400/55 hover:bg-rose-500/25 active:scale-[0.98] transition cursor-pointer"
+          class="min-h-[36px] rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:border-rose-400/50 hover:bg-rose-500/25 active:scale-[0.98] transition cursor-pointer"
         >
           Login
         </button>
@@ -124,7 +103,7 @@
           id="logoutBtn"
           type="button"
           onclick="handleLogout()"
-          class="hidden min-h-[36px] rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400/50 hover:bg-red-500/25 active:scale-[0.98] transition cursor-pointer"
+          class="hidden min-h-[36px] rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
         >
           Logout
         </button>
@@ -132,7 +111,7 @@
         <button
           type="button"
           onclick="exportJsonBackup()"
-          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.05] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] transition cursor-pointer"
+          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
           title="Download JSON Backup"
         >
           Export
@@ -141,7 +120,7 @@
         <button
           type="button"
           onclick="triggerJsonImport()"
-          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.05] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] transition cursor-pointer"
+          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
           title="Import JSON Backup"
         >
           Import
@@ -158,20 +137,20 @@
           id="refreshBtn"
           type="button"
           onclick="fetchReels()"
-          class="min-h-[36px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:border-indigo-400/50 hover:bg-indigo-500/25 active:scale-[0.98] transition cursor-pointer"
+          class="min-h-[36px] rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:border-indigo-400/45 hover:bg-indigo-500/20 active:scale-[0.98] transition cursor-pointer"
         >
           ↻ Sync
         </button>
       </div>
     </div>
 
-    <!-- Mobile Glass Sub-Nav -->
-    <div class="flex md:hidden items-center gap-1.5 border-t border-white/[0.08] bg-[#060810]/80 backdrop-blur-xl px-3.5 py-2">
+    <!-- Mobile Sub-Nav -->
+    <div class="flex md:hidden items-center gap-1.5 border-t border-white/[0.06] bg-[#06080f] px-3.5 py-2">
       <button
         id="mobNavHomeBtn"
         type="button"
         onclick="navigateTo('home')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.14] transition cursor-pointer"
+        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
       >
         Home
       </button>
@@ -195,44 +174,28 @@
   </header>
 
   <main class="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-7 space-y-6">
-    <!-- ==================== PRIMARY PAGE: HOME HUB (IG STYLE) ==================== -->
+    <!-- ==================== PRIMARY PAGE: HOME HUB ==================== -->
     <section id="homeHubView" class="space-y-6">
-      <!-- Instagram-Style Category Highlights Strip -->
-      <div class="glass-surface rounded-3xl p-4 sm:p-5">
-        <div class="mb-3 flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Category Highlights</span>
-          <button
-            type="button"
-            onclick="navigateTo('saver')"
-            class="text-xs font-semibold text-rose-300 hover:text-rose-200 transition cursor-pointer"
-          >
-            View All →
-          </button>
-        </div>
-        <div id="homeHighlightsStrip" class="flex items-start gap-4 overflow-x-auto no-scrollbar pb-1"></div>
-      </div>
-
-      <!-- Glass Hero Banner -->
-      <div class="glass-surface relative overflow-hidden rounded-3xl p-5 sm:p-7">
+      <div class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div class="space-y-1.5">
-            <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-200">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
               REELFLIX Workspace
             </span>
             <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">
               Apna Workspace Chunein
             </h1>
-            <p class="text-xs sm:text-sm text-slate-300/80">
-              Instagram Reel Saver vault kholein, apni Profile manage karein, ya recent reels turant play karein.
+            <p class="text-xs sm:text-sm text-slate-400">
+              Instagram Reel Saver vault kholein, apni Profile manage karein, ya baaki tools use karein.
             </p>
           </div>
 
           <div class="flex items-center gap-2.5">
-            <div class="glass-chip rounded-2xl px-4 py-2.5 text-right">
+            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
               <div id="hubReelCount" class="text-base sm:text-lg font-extrabold text-white">0</div>
               <div class="text-[10px] uppercase tracking-wider text-slate-400">Saved Reels</div>
             </div>
-            <div class="glass-chip rounded-2xl px-4 py-2.5 text-right">
+            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
               <div id="hubCategoryCount" class="text-base sm:text-lg font-extrabold text-rose-300">4</div>
               <div class="text-[10px] uppercase tracking-wider text-slate-400">Categories</div>
             </div>
@@ -242,32 +205,32 @@
 
       <!-- Main Option Cards -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <!-- Option 1: Instagram Reel Saver -->
+        <!-- Option 1: Instagram Reel Saver (Secondary Page) -->
         <button
           type="button"
           onclick="navigateTo('saver')"
-          class="glass-surface group flex flex-col justify-between rounded-3xl p-5 text-left hover:border-rose-400/50 hover:-translate-y-0.5 transition cursor-pointer"
+          class="group flex flex-col justify-between rounded-3xl border border-rose-500/25 bg-gradient-to-br from-[#12101d] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-rose-400/50 hover:-translate-y-0.5 transition cursor-pointer"
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-lg font-black text-rose-200">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-400/30 bg-rose-500/15 text-lg font-black text-rose-200">
                 ⬆
               </span>
-              <span class="rounded-full border border-rose-400/30 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-200">
-                Reel Vault
+              <span class="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                Secondary Page
               </span>
             </div>
             <div>
               <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-rose-200 transition">
                 Instagram Reel Saver
               </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-300/75">
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
                 Reel links import karein, category filter lagayein, creator wise search karein, aur full-screen OTT player mein dekhein.
               </p>
             </div>
           </div>
 
-          <div class="mt-5 flex items-center justify-between border-t border-white/[0.09] pt-3 text-xs font-semibold text-rose-300">
+          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-rose-300">
             <span>Open Reel Saver</span>
             <span class="transition group-hover:translate-x-1">→</span>
           </div>
@@ -277,14 +240,14 @@
         <button
           type="button"
           onclick="navigateTo('profile')"
-          class="glass-surface group flex flex-col justify-between rounded-3xl p-5 text-left hover:border-indigo-400/50 hover:-translate-y-0.5 transition cursor-pointer"
+          class="group flex flex-col justify-between rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-[#101424] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-indigo-400/50 hover:-translate-y-0.5 transition cursor-pointer"
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/35 bg-indigo-500/15 text-base font-black text-indigo-200">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/30 bg-indigo-500/15 text-base font-black text-indigo-200">
                 ID
               </span>
-              <span id="hubAuthStatusPill" class="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200">
+              <span id="hubAuthStatusPill" class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
                 Guest / Default
               </span>
             </div>
@@ -292,26 +255,26 @@
               <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-200 transition">
                 Profile & Settings
               </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-300/75">
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
                 Account login/logout, user ID details, custom categories, aur JSON backup export/import manage karein.
               </p>
             </div>
           </div>
 
-          <div class="mt-5 flex items-center justify-between border-t border-white/[0.09] pt-3 text-xs font-semibold text-indigo-300">
+          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-indigo-300">
             <span>Open Profile</span>
             <span class="transition group-hover:translate-x-1">→</span>
           </div>
         </button>
 
-        <!-- Option 3: Quick Vault Actions -->
-        <div class="glass-surface flex flex-col justify-between rounded-3xl p-5">
+        <!-- Option 3: Quick Vault Actions & Extension -->
+        <div class="flex flex-col justify-between rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 shadow-xl">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-base font-black text-emerald-200">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-base font-black text-emerald-200">
                 ⚡
               </span>
-              <span class="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+              <span class="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                 Utilities
               </span>
             </div>
@@ -319,13 +282,13 @@
               <h2 class="text-base sm:text-lg font-bold text-white">
                 Quick Actions
               </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-300/75">
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
                 Cloud reels sync karein ya apni library ka JSON backup turant download/restore karein.
               </p>
             </div>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.09] pt-3">
+          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-3">
             <button
               type="button"
               onclick="fetchReels(); navigateTo('saver');"
@@ -336,37 +299,19 @@
             <button
               type="button"
               onclick="exportJsonBackup()"
-              class="min-h-[34px] rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.12] transition cursor-pointer"
+              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
             >
               Export JSON
             </button>
             <button
               type="button"
               onclick="triggerJsonImport()"
-              class="min-h-[34px] rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.12] transition cursor-pointer"
+              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
             >
               Import JSON
             </button>
           </div>
         </div>
-      </div>
-
-      <!-- Instagram-Style Recent Reels Feed Preview -->
-      <div class="glass-surface rounded-3xl p-4 sm:p-5 space-y-3.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm sm:text-base font-bold text-white">Recent Reels Feed</h2>
-            <p class="text-[11px] text-slate-400">Kisi bhi reel par tap karke full-screen OTT player kholein</p>
-          </div>
-          <button
-            type="button"
-            onclick="navigateTo('saver')"
-            class="rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
-          >
-            All Reels →
-          </button>
-        </div>
-        <div id="homeRecentGrid" class="grid grid-cols-3 gap-2.5 sm:grid-cols-5"></div>
       </div>
     </section>
 
@@ -376,7 +321,7 @@
         <button
           type="button"
           onclick="navigateTo('home')"
-          class="glass-chip inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.1] transition cursor-pointer"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
         >
           <span>←</span>
           <span>Back to Home</span>
@@ -385,27 +330,27 @@
         <button
           type="button"
           onclick="navigateTo('profile')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
         >
           <span>Profile & Backup</span>
         </button>
       </div>
 
-      <!-- Add Reel Studio Glass Dock -->
-      <section class="glass-surface relative overflow-hidden rounded-3xl p-4 sm:p-6">
+      <!-- Add Reel Studio Dock -->
+      <section class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
-            <p class="text-[11px] sm:text-xs text-slate-300/75">Link paste karein, category chunein aur turant library mein save karein.</p>
+            <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
           </div>
-          <span class="rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-200">
+          <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
             IG Direct
           </span>
         </div>
 
         <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
           <div class="md:col-span-5">
-            <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Instagram Reel URL
             </label>
             <input
@@ -414,30 +359,30 @@
               required
               oninput="clearDuplicateWarning()"
               placeholder="https://www.instagram.com/reel/..."
-              class="min-h-[44px] w-full rounded-2xl border border-white/15 bg-black/45 px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 backdrop-blur focus:border-rose-400/80 focus:outline-none transition"
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
             />
           </div>
 
           <div class="md:col-span-3">
-            <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Title (Optional)
             </label>
             <input
               id="reelTitleInput"
               type="text"
               placeholder="Reel title..."
-              class="min-h-[44px] w-full rounded-2xl border border-white/15 bg-black/45 px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 backdrop-blur focus:border-indigo-400/80 focus:outline-none transition"
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none transition"
             />
           </div>
 
           <div class="md:col-span-2">
-            <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Category
             </label>
             <select
               id="reelCategorySelect"
               onchange="handleCategorySelectChange()"
-              class="min-h-[44px] w-full rounded-2xl border border-white/15 bg-[#090d18]/90 px-3.5 py-2 text-base sm:text-sm text-white focus:border-rose-400/80 focus:outline-none transition"
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white focus:border-rose-500/80 focus:outline-none transition"
             >
               <option value="Bikini">Bikini</option>
               <option value="Romance">Romance</option>
@@ -451,7 +396,7 @@
             <button
               id="submitReelBtn"
               type="submit"
-              class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/30 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+              class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
             >
               + Add Reel
             </button>
@@ -465,7 +410,7 @@
               id="customCategoryInput"
               type="text"
               placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
-              class="min-h-[44px] w-full rounded-2xl border border-pink-400/40 bg-black/45 px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
+              class="min-h-[44px] w-full rounded-2xl border border-pink-500/40 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
             />
           </div>
         </form>
@@ -473,7 +418,7 @@
         <!-- Duplicate Link Warning Box -->
         <div
           id="duplicateWarningBox"
-          class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between"
+          class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
         >
           <div class="space-y-0.5 text-amber-200">
             <p class="font-bold">Duplicate Reel Detected!</p>
@@ -483,25 +428,25 @@
             <button
               type="button"
               onclick="confirmAddDuplicateReel()"
-              class="min-h-[34px] rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 transition cursor-pointer"
+              class="min-h-[34px] rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
             >
               Add Anyway
             </button>
             <button
               type="button"
               onclick="clearDuplicateWarning()"
-              class="min-h-[34px] rounded-xl border border-white/15 bg-black/35 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-black/55 transition cursor-pointer"
+              class="min-h-[34px] rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-black/50 transition cursor-pointer"
             >
               Cancel
             </button>
           </div>
         </div>
 
-        <p id="formFeedback" class="mt-3 text-xs text-slate-300/80"></p>
+        <p id="formFeedback" class="mt-3 text-xs text-slate-400"></p>
       </section>
 
-      <!-- Glass Filter & Search Bar -->
-      <section class="glass-surface space-y-2.5 rounded-2xl p-3">
+      <!-- Filter & Search Bar -->
+      <section class="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#0a0d16]/80 p-3">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
 
@@ -511,24 +456,24 @@
               type="text"
               oninput="renderReels()"
               placeholder="Search title or @creator..."
-              class="min-h-[40px] w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/70 focus:outline-none transition"
+              class="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/60 focus:outline-none transition"
             />
           </div>
         </div>
 
         <!-- Active Creator Filter Pill -->
-        <div id="activeCreatorBar" class="hidden items-center justify-between gap-2 border-t border-white/[0.08] pt-2 text-xs">
+        <div id="activeCreatorBar" class="hidden items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-xs">
           <div class="flex items-center gap-2 text-slate-300">
             <span class="text-slate-400">Filtered by Creator:</span>
             <span
               id="activeCreatorLabel"
-              class="rounded-full border border-indigo-400/40 bg-indigo-500/20 px-3 py-0.5 font-bold text-indigo-200"
+              class="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-0.5 font-bold text-indigo-200"
             ></span>
           </div>
           <button
             type="button"
             onclick="clearCreatorFilter()"
-            class="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/[0.12] hover:text-white transition cursor-pointer"
+            class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/[0.1] hover:text-white transition cursor-pointer"
           >
             ✕ Clear Creator
           </button>
@@ -538,19 +483,19 @@
       <!-- Vertical Reels Grid -->
       <section>
         <div id="reelsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
-        <div id="emptyState" class="glass-surface hidden rounded-3xl border-dashed py-16 text-center text-sm text-slate-400">
+        <div id="emptyState" class="hidden rounded-3xl border border-dashed border-white/10 bg-[#0b0e18]/60 py-16 text-center text-sm text-slate-400">
           Is filter mein koi reel nahi mili.
         </div>
       </section>
     </section>
 
-    <!-- ==================== PROFILE PAGE (IG STYLE) ==================== -->
+    <!-- ==================== PROFILE PAGE ==================== -->
     <section id="profileView" class="hidden space-y-5">
       <div class="flex items-center justify-between gap-2">
         <button
           type="button"
           onclick="navigateTo('home')"
-          class="glass-chip inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.1] transition cursor-pointer"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
         >
           <span>←</span>
           <span>Back to Home</span>
@@ -559,49 +504,42 @@
         <button
           type="button"
           onclick="navigateTo('saver')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 transition cursor-pointer"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
         >
           <span>Open Reel Saver →</span>
         </button>
       </div>
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <!-- Account Glass Card -->
-        <div class="glass-surface lg:col-span-6 rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-center gap-4 border-b border-white/10 pb-4">
-            <div class="ig-avatar-ring shrink-0">
-              <div id="profileAvatarInitial" class="flex h-14 w-14 items-center justify-center rounded-full bg-[#090d18] text-xl font-black text-white">
-                R
-              </div>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="truncate text-base sm:text-lg font-bold text-white">Profile & Account</h2>
-                <span id="profileSessionBadge" class="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-semibold text-slate-200">
-                  Not Signed In
-                </span>
-              </div>
+        <!-- Account Card -->
+        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Profile & Account</h2>
               <p class="text-xs text-slate-400">Session aur user details</p>
             </div>
+            <span id="profileSessionBadge" class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300">
+              Not Signed In
+            </span>
           </div>
 
           <div class="space-y-3 text-xs">
-            <div class="glass-chip rounded-2xl p-3.5">
+            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
               <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Email</div>
               <div id="profileEmailText" class="mt-1 font-semibold text-white">Guest Session</div>
             </div>
 
-            <div class="glass-chip rounded-2xl p-3.5">
+            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
               <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active User ID</div>
               <div id="profileUserIdText" class="mt-1 break-all font-mono text-[11px] text-indigo-300">default-user</div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              <div class="glass-chip rounded-2xl p-3.5">
+              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reels</div>
                 <div id="profileReelsTotal" class="mt-1 text-base font-extrabold text-white">0</div>
               </div>
-              <div class="glass-chip rounded-2xl p-3.5">
+              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Custom Categories</div>
                 <div id="profileCustomCatsCount" class="mt-1 text-base font-extrabold text-rose-300">0</div>
               </div>
@@ -613,7 +551,7 @@
               id="profileAuthActionBtn"
               type="button"
               onclick="openAuthModal('login')"
-              class="min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 transition cursor-pointer"
+              class="min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition cursor-pointer"
             >
               Login / Sign Up
             </button>
@@ -621,15 +559,15 @@
               id="profileLogoutActionBtn"
               type="button"
               onclick="handleLogout()"
-              class="hidden min-h-[38px] rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/25 transition cursor-pointer"
+              class="hidden min-h-[38px] rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 transition cursor-pointer"
             >
               Logout
             </button>
           </div>
         </div>
 
-        <!-- Custom Categories & Backup Glass Card -->
-        <div class="glass-surface lg:col-span-6 rounded-3xl p-5 sm:p-6 space-y-4">
+        <!-- Custom Categories & Backup Card -->
+        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
           <div class="border-b border-white/10 pb-3.5">
             <h2 class="text-base sm:text-lg font-bold text-white">Categories & Data Backup</h2>
             <p class="text-xs text-slate-400">Saved categories aur JSON backup controls</p>
@@ -640,30 +578,30 @@
             <div id="profileCategoriesList" class="flex flex-wrap gap-2"></div>
           </div>
 
-          <div class="glass-chip rounded-2xl p-4 space-y-3">
+          <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-4 space-y-3">
             <div class="text-xs font-semibold text-white">Library Backup & Sync</div>
-            <p class="text-[11px] text-slate-300/75">
+            <p class="text-[11px] text-slate-400">
               Apni reels aur custom categories ko JSON file mein export karein ya pehle saved backup import karein.
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onclick="exportJsonBackup()"
-                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.14] transition cursor-pointer"
+                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
               >
                 Export JSON
               </button>
               <button
                 type="button"
                 onclick="triggerJsonImport()"
-                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.14] transition cursor-pointer"
+                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
               >
                 Import JSON
               </button>
               <button
                 type="button"
                 onclick="fetchReels()"
-                class="min-h-[36px] rounded-xl border border-indigo-400/35 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+                class="min-h-[36px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
               >
                 ↻ Sync Now
               </button>
@@ -674,15 +612,15 @@
     </section>
   </main>
 
-  <!-- Login / Signup Glass Modal -->
+  <!-- Login / Signup Modal -->
   <div
     id="authModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-xl"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xl"
     onclick="closeAuthOnBackdrop(event)"
   >
     <div
       onclick="event.stopPropagation()"
-      class="glass-surface w-full max-w-sm rounded-3xl p-5 sm:p-6 space-y-4"
+      class="w-full max-w-sm rounded-3xl border border-white/15 bg-[#0a0d17] p-5 sm:p-6 shadow-2xl space-y-4"
     >
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
@@ -692,7 +630,7 @@
         <button
           type="button"
           onclick="closeAuthModal()"
-          class="glass-chip min-h-[34px] min-w-[34px] rounded-xl text-xs font-semibold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+          class="min-h-[34px] min-w-[34px] rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
         >
           ✕
         </button>
@@ -700,7 +638,7 @@
 
       <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
         <div>
-          <label for="authEmailInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+          <label for="authEmailInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Email
           </label>
           <input
@@ -708,12 +646,12 @@
             type="email"
             required
             placeholder="you@example.com"
-            class="min-h-[42px] w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-rose-400/80 focus:outline-none"
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none"
           />
         </div>
 
         <div>
-          <label for="authPasswordInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+          <label for="authPasswordInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Password
           </label>
           <input
@@ -722,7 +660,7 @@
             required
             minlength="6"
             placeholder="••••••••"
-            class="min-h-[42px] w-full rounded-xl border border-white/15 bg-black/45 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none"
+            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none"
           />
         </div>
 
@@ -747,23 +685,23 @@
         </button>
       </div>
 
-      <p id="authStatusMsg" class="hidden rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs"></p>
+      <p id="authStatusMsg" class="hidden rounded-xl border border-white/10 bg-[#05070d] px-3 py-2 text-xs"></p>
     </div>
   </div>
 
-  <!-- Full Player Glass Modal + Similar Reels Suggestions -->
+  <!-- Full Player Modal + Similar Reels Suggestions -->
   <div
     id="playerModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-2.5 sm:p-4 backdrop-blur-xl overflow-y-auto"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-2.5 sm:p-4 backdrop-blur-xl overflow-y-auto"
     onclick="closePlayerOnBackdrop(event)"
   >
     <div
       id="playerModalCard"
       onclick="event.stopPropagation()"
-      class="glass-surface relative my-auto flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border-white/15"
+      class="relative my-auto flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a0d17] shadow-[0_30px_90px_rgba(0,0,0,0.9)]"
     >
-      <!-- Top Glass Header -->
-      <div class="flex shrink-0 items-center justify-between gap-2.5 border-b border-white/10 bg-white/[0.04] backdrop-blur-2xl px-4 py-3.5">
+      <!-- Top Header -->
+      <div class="flex shrink-0 items-center justify-between gap-2.5 border-b border-white/10 bg-[#101524]/95 px-4 py-3.5">
         <div class="min-w-0 flex-1">
           <h3 id="modalTitle" class="truncate text-sm font-bold tracking-tight text-white">Reel Title</h3>
           <div class="mt-1 flex items-center gap-1.5 text-xs text-slate-400 truncate">
@@ -789,14 +727,14 @@
             href="#"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-pink-400/35 bg-pink-500/20 px-3 py-1 text-xs font-semibold text-pink-200 hover:bg-pink-500/30 transition"
+            class="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-pink-500/30 bg-pink-500/15 px-3 py-1 text-xs font-semibold text-pink-200 hover:bg-pink-500/25 transition"
           >
             IG ↗
           </a>
           <button
             type="button"
             onclick="closePlayer()"
-            class="glass-chip inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl text-xs font-semibold text-slate-200 hover:bg-white/[0.12] transition cursor-pointer"
+            class="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] transition cursor-pointer"
             aria-label="Close modal"
           >
             ✕
@@ -817,8 +755,8 @@
           ></video>
         </div>
 
-        <!-- Category & Delete Glass Controls -->
-        <div class="relative space-y-2.5 bg-white/[0.03] backdrop-blur-xl px-4 py-3.5 text-xs">
+        <!-- Category & Delete Controls -->
+        <div class="relative space-y-2.5 bg-[#101524]/95 px-4 py-3.5 text-xs">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="relative flex flex-1 items-center gap-1.5">
               <div class="relative flex-1">
@@ -826,7 +764,7 @@
                   id="modalCatDropdownBtn"
                   type="button"
                   onclick="toggleModalCategoryMenu(event)"
-                  class="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/45 px-3 py-1.5 text-left text-xs font-semibold text-white hover:border-white/25 focus:border-pink-400/70 focus:outline-none transition cursor-pointer"
+                  class="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#060810] px-3 py-1.5 text-left text-xs font-semibold text-white hover:border-white/25 focus:border-pink-500/70 focus:outline-none transition cursor-pointer"
                 >
                   <span class="truncate">
                     <span class="text-slate-400 font-normal mr-1">Category:</span>
@@ -838,7 +776,7 @@
                 <div
                   id="modalCatDropdownMenu"
                   onclick="event.stopPropagation()"
-                  class="hidden absolute bottom-full left-0 right-0 z-40 mb-1.5 max-h-52 overflow-y-auto rounded-2xl border border-white/15 bg-[#121728]/95 p-1.5 shadow-2xl backdrop-blur-2xl"
+                  class="hidden absolute bottom-full left-0 right-0 z-40 mb-1.5 max-h-52 overflow-y-auto rounded-2xl border border-white/15 bg-[#13192c] p-1.5 shadow-2xl backdrop-blur-xl"
                 ></div>
               </div>
 
@@ -846,7 +784,7 @@
                 id="modalSaveCategoryBtn"
                 type="button"
                 onclick="saveModifiedCategory()"
-                class="min-h-[38px] shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+                class="min-h-[38px] shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-rose-600/20 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
               >
                 Save
               </button>
@@ -855,7 +793,7 @@
             <button
               id="modalDeleteBtn"
               type="button"
-              class="min-h-[38px] w-full sm:w-auto shrink-0 rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400/50 hover:bg-red-500/25 active:scale-[0.98] transition cursor-pointer"
+              class="min-h-[38px] w-full sm:w-auto shrink-0 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-300 hover:border-red-500/40 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
             >
               Delete Reel
             </button>
@@ -866,15 +804,15 @@
               id="modalCustomCategoryInput"
               type="text"
               placeholder="Nayi category ka naam likhein (e.g. Dance, Gym)..."
-              class="min-h-[38px] w-full rounded-xl border border-pink-400/40 bg-black/45 px-3 py-1.5 text-sm sm:text-xs text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
+              class="min-h-[38px] w-full rounded-xl border border-pink-500/40 bg-[#060810] px-3 py-1.5 text-sm sm:text-xs text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
             />
           </div>
 
-          <p id="modalCategoryStatus" class="hidden rounded-xl border border-white/10 bg-black/50 px-3 py-1.5 text-[11px]"></p>
+          <p id="modalCategoryStatus" class="hidden rounded-xl border border-white/10 bg-[#060810]/90 px-3 py-1.5 text-[11px]"></p>
         </div>
 
         <!-- Similar Reels Section -->
-        <div class="bg-black/40 px-4 py-3.5 space-y-2.5">
+        <div class="bg-[#080b14] px-4 py-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <h4 id="similarReelsHeading" class="text-xs font-bold uppercase tracking-wider text-slate-200">
               Similar Reels
@@ -955,7 +893,7 @@
         if (!btn) return;
         btn.className =
           key === page
-            ? "rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.14] transition cursor-pointer"
+            ? "rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
             : "rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
       });
 
@@ -968,7 +906,7 @@
         if (!btn) return;
         btn.className =
           key === page
-            ? "flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.14] transition cursor-pointer"
+            ? "flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
             : "flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
       });
     }
@@ -995,83 +933,6 @@
       }
     });
 
-    function renderHomeHighlights() {
-      const strip = document.getElementById("homeHighlightsStrip");
-      if (!strip) return;
-      const cats = getAllCategories().filter((c) => c !== "All");
-      const icons = { Bikini: "✨", Romance: "♥", General: "🎬", Saree: "🪷" };
-
-      strip.innerHTML = cats
-        .map((cat) => {
-          const glyph = icons[cat] || cat.charAt(0).toUpperCase();
-          return `
-            <button
-              type="button"
-              onclick="selectCategory('${escapeAttr(cat)}'); navigateTo('saver');"
-              class="group flex w-16 shrink-0 flex-col items-center gap-1.5 text-center cursor-pointer"
-            >
-              <div class="ig-avatar-ring transition duration-200 group-hover:scale-105">
-                <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#090d18] text-lg font-bold text-white">
-                  ${escapeHtml(glyph)}
-                </div>
-              </div>
-              <span class="w-full truncate text-[11px] font-medium text-slate-200 group-hover:text-white">
-                ${escapeHtml(cat)}
-              </span>
-            </button>
-          `;
-        })
-        .join("");
-    }
-
-    function renderHomeRecentFeed() {
-      const grid = document.getElementById("homeRecentGrid");
-      if (!grid) return;
-
-      const recent = allReels.slice(0, 5);
-      if (!recent.length) {
-        grid.innerHTML = `
-          <div class="col-span-3 sm:col-span-5 rounded-2xl border border-white/10 bg-black/30 py-8 text-center text-xs text-slate-400">
-            Abhi koi reel saved nahi hai. Reel Saver mein link add karein.
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = recent
-        .map((reel) => {
-          const title = reel.ai_title || "Untitled Reel";
-          const cat = reel.category || "General";
-          const thumb =
-            reel.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
-          return `
-            <article
-              onclick="openPlayer('${escapeAttr(reel.id)}')"
-              class="group cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-black/40 transition hover:border-rose-400/45"
-            >
-              <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
-                <img
-                  src="${escapeAttr(thumb)}"
-                  alt="${escapeAttr(title)}"
-                  loading="lazy"
-                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
-                <span class="absolute left-1.5 top-1.5 rounded-full border px-2 py-0.5 text-[9px] font-bold backdrop-blur ${getCategoryBadgeClass(cat)}">
-                  ${escapeHtml(cat)}
-                </span>
-                <span class="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-black/65 text-[9px] text-white backdrop-blur">
-                  ▶
-                </span>
-              </div>
-              <div class="p-2">
-                <div class="line-clamp-1 text-[11px] font-semibold text-white">${escapeHtml(title)}</div>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-    }
-
     function syncProfileUi() {
       const customCats = loadSavedCustomCategories();
       const allCats = getAllCategories().filter((c) => c !== "All");
@@ -1094,12 +955,6 @@
       const catsListEl = document.getElementById("profileCategoriesList");
       const authActionBtn = document.getElementById("profileAuthActionBtn");
       const logoutActionBtn = document.getElementById("profileLogoutActionBtn");
-      const avatarInitial = document.getElementById("profileAvatarInitial");
-
-      const labelSource = currentSessionUser?.email || currentSessionUser?.id || DEFAULT_USER_ID || "R";
-      if (avatarInitial) {
-        avatarInitial.textContent = String(labelSource).trim().charAt(0).toUpperCase() || "R";
-      }
 
       if (sessionBadge) {
         sessionBadge.textContent = currentSessionUser ? "Active Session" : "Guest Mode";
@@ -1130,9 +985,6 @@
           )
           .join("");
       }
-
-      renderHomeHighlights();
-      renderHomeRecentFeed();
     }
 
     function syncAuthUi(user) {
@@ -1653,7 +1505,7 @@
               class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition cursor-pointer ${
                 isSelected
                   ? "bg-pink-600/25 text-pink-200 font-semibold"
-                  : "text-slate-200 hover:bg-white/[0.08]"
+                  : "text-slate-200 hover:bg-white/[0.07]"
               }"
             >
               <span class="flex items-center gap-2">
@@ -1724,10 +1576,10 @@
           const active = selectedCategory.toLowerCase() === cat.toLowerCase();
           const activeStyle =
             cat.toLowerCase() === "all"
-              ? "bg-gradient-to-r from-rose-600 to-indigo-600 text-white border-white/25 shadow-md shadow-rose-600/25"
+              ? "bg-gradient-to-r from-rose-600 to-indigo-600 text-white border-white/25 shadow-md shadow-rose-600/20"
               : `${getCategoryBadgeClass(cat)} ring-2 ring-white/40 scale-[1.02]`;
           const inactiveStyle =
-            "bg-white/[0.05] text-slate-300 border-white/10 hover:border-white/25 hover:text-white";
+            "bg-[#0b0e18] text-slate-300 border-white/10 hover:border-white/25 hover:text-white";
 
           return `
             <button
@@ -1842,7 +1694,7 @@
           return `
             <article
               onclick="openPlayer('${escapeAttr(id)}')"
-              class="glass-surface group cursor-pointer overflow-hidden rounded-3xl transition duration-200 hover:-translate-y-1 hover:border-indigo-400/45"
+              class="group cursor-pointer overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0b0e18] shadow-xl transition duration-200 hover:-translate-y-1 hover:border-indigo-400/35"
             >
               <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
                 <img
@@ -1851,11 +1703,11 @@
                   loading="lazy"
                   class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080b14]/90 via-transparent to-transparent opacity-85"></div>
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0e18] via-transparent to-transparent opacity-80"></div>
                 <span class="absolute left-2.5 top-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
                   ${escapeHtml(category)}
                 </span>
-                <span class="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/55 text-[11px] text-white backdrop-blur-md transition group-hover:scale-110 group-hover:bg-rose-600">
+                <span class="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-[11px] text-white backdrop-blur transition group-hover:scale-110 group-hover:bg-rose-600">
                   ▶
                 </span>
               </div>
@@ -1918,7 +1770,7 @@
       if (!similar.length) {
         countEl.textContent = "";
         listEl.innerHTML = `
-          <div class="col-span-2 rounded-xl border border-white/10 bg-black/40 py-4 text-center text-xs text-slate-400">
+          <div class="col-span-2 rounded-xl border border-white/10 bg-[#05070d] py-4 text-center text-xs text-slate-400">
             Abhi aur koi reel available nahi hai.
           </div>
         `;
@@ -1946,9 +1798,9 @@
             <button
               type="button"
               onclick="openPlayer('${escapeAttr(item.id)}')"
-              class="glass-chip group flex flex-col overflow-hidden rounded-2xl border ${
-                isNameMatch ? "border-rose-400/50" : "border-white/10"
-              } text-left transition hover:border-indigo-400/50 hover:bg-white/[0.09] cursor-pointer"
+              class="group flex flex-col overflow-hidden rounded-2xl border ${
+                isNameMatch ? "border-rose-500/50" : "border-white/10"
+              } bg-[#0b0e18] text-left transition hover:border-indigo-400/50 hover:bg-[#111626] cursor-pointer"
             >
               <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
                 <img
@@ -2291,6 +2143,3 @@
   </script>
 </body>
 </html>
-```[cite: 9]
-
-Is `index.html` ko replace karke deploy karein — agar glass blur intensity ya kisi section ke layout mein aur tweak chahiye toh bataiyega.
