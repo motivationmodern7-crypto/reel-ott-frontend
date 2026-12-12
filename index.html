@@ -3,24 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Reelgram — Reel Saver</title>
+  <title>Reelgram — Modern Reel Vault</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
-      background-color: #f3f4f6;
+      background: radial-gradient(circle at 0% 0%, #fff1f2 0%, #f8fafc 45%, #eef2ff 100%);
     }
     .ig-wordmark {
       font-family: "Grand Hotel", cursive;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.015em;
     }
     .ig-story-ring {
       background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .glass-dark {
+      background: rgba(15, 17, 23, 0.62);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -29,41 +43,29 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    .safe-bottom {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
+    .safe-bottom-float {
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     }
   </style>
 </head>
-<body class="min-h-dvh bg-[#f3f4f6] text-neutral-900 selection:bg-rose-500/20">
+<body class="min-h-dvh text-neutral-900 selection:bg-rose-500/20">
 
   <!-- Hidden File Inputs -->
-  <input
-    id="importJsonInput"
-    type="file"
-    accept="application/json,.json"
-    onchange="handleJsonImportFile(event)"
-    class="hidden"
-  />
-  <input
-    id="profileDpInput"
-    type="file"
-    accept="image/*"
-    onchange="handleProfileDpUpload(event)"
-    class="hidden"
-  />
+  <input id="importJsonInput" type="file" accept="application/json,.json" onchange="handleJsonImportFile(event)" class="hidden" />
+  <input id="profileDpInput" type="file" accept="image/*" onchange="handleProfileDpUpload(event)" class="hidden" />
 
   <!-- ==================== FULL REELGRAM MOBILE APP SHELL ==================== -->
-  <div id="appShell" class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] sm:border-x sm:border-neutral-200 sm:shadow-sm">
+  <div id="appShell" class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-gradient-to-b from-white/70 via-[#f8fafc]/90 to-[#f1f5f9] sm:border-x sm:border-white/80 sm:shadow-[0_20px_70px_rgba(15,23,42,0.08)]">
 
-    <!-- Top Reelgram App Bar (Hidden in Full-Screen Reels Tab) -->
-    <header id="mainTopHeader" class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/80 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+    <!-- Frosted Glass Top Header (Hidden in Full-Screen Reels Tab) -->
+    <header id="mainTopHeader" class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/60 bg-white/75 px-4 py-2.5 backdrop-blur-xl">
       <button
         type="button"
         onclick="openAddReelModal()"
         title="Add Reel"
-        class="text-neutral-900 hover:opacity-70 active:scale-95 transition cursor-pointer"
+        class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
       >
-        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
           <circle cx="12" cy="13" r="4"></circle>
         </svg>
@@ -72,22 +74,22 @@
       <button
         type="button"
         onclick="goHomeAndReset()"
-        class="ig-wordmark text-[30px] leading-none text-neutral-900 select-none cursor-pointer"
+        class="ig-wordmark bg-gradient-to-r from-neutral-900 via-rose-600 to-indigo-600 bg-clip-text text-[32px] leading-none text-transparent select-none cursor-pointer"
       >
         Reelgram
       </button>
 
-      <div class="flex items-center gap-3.5 text-neutral-900">
+      <div class="flex items-center gap-2">
         <button
           type="button"
           onclick="fetchReels()"
           title="Sync Reels"
-          class="hover:opacity-70 active:scale-95 transition cursor-pointer"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
         >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <polyline points="17 2 12 7 7 2"></polyline>
-            <path d="M8 14l2.5-2 2 2 3.5-3"></path>
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
         </button>
 
@@ -95,9 +97,9 @@
           type="button"
           onclick="exportJsonBackup()"
           title="Export JSON Backup"
-          class="hover:opacity-70 active:scale-95 transition cursor-pointer"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
         >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"></line>
             <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
@@ -105,40 +107,40 @@
       </div>
     </header>
 
-    <!-- Status Toast -->
-    <div id="igToast" class="hidden fixed top-14 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/95 px-4 py-1.5 text-center text-xs font-medium text-white shadow-lg"></div>
+    <!-- Floating Glass Toast -->
+    <div id="igToast" class="hidden fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/90 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"></div>
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED) ==================== -->
-    <main id="tabHome" class="flex-1 pb-20">
+    <main id="tabHome" class="flex-1 pb-24">
       <!-- Stories-style Category Strip -->
-      <div class="border-b border-neutral-200/80 bg-white px-3 py-2.5">
+      <div class="border-b border-neutral-200/60 bg-white/60 px-3 py-3 backdrop-blur-md">
         <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
       <!-- Active Creator Filter Banner -->
-      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200 bg-white px-4 py-2 text-xs">
+      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200/70 bg-white/80 px-4 py-2 text-xs backdrop-blur-md">
         <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
         <button
           type="button"
           onclick="clearCreatorFilter()"
-          class="rounded-md bg-neutral-200 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-300 cursor-pointer"
+          class="rounded-full bg-neutral-900 px-3 py-0.5 text-[11px] font-semibold text-white hover:bg-black cursor-pointer"
         >
           Clear
         </button>
       </div>
 
       <!-- Modern Reelgram Card Feed -->
-      <div id="homeReelsFeed" class="space-y-3.5 p-3"></div>
-      <div id="homeEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
+      <div id="homeReelsFeed" class="space-y-4 p-3.5"></div>
+      <div id="homeEmptyState" class="hidden px-6 py-24 text-center text-sm text-neutral-400">
         Koi reel nahi mili. Neeche <span class="font-bold text-neutral-700">+</span> button dabakar nayi reel add karein.
       </div>
     </main>
 
     <!-- ==================== TAB 2: SEARCH / EXPLORE ==================== -->
-    <main id="tabSearch" class="hidden flex-1 bg-white pb-20">
-      <div class="sticky top-[53px] z-20 space-y-2.5 border-b border-neutral-200 bg-white px-3.5 py-3">
+    <main id="tabSearch" class="hidden flex-1 bg-white/80 pb-24">
+      <div class="sticky top-[57px] z-20 space-y-2.5 border-b border-neutral-200/70 bg-white/80 px-3.5 py-3 backdrop-blur-xl">
         <div class="relative">
-          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
@@ -147,28 +149,28 @@
             type="text"
             oninput="renderExploreGrid()"
             placeholder="Search title or @creator..."
-            class="w-full rounded-xl bg-neutral-100 py-2 pl-9 pr-3.5 text-sm text-neutral-900 placeholder-neutral-500 focus:bg-neutral-50 focus:outline-none focus:ring-1 focus:ring-neutral-300"
+            class="w-full rounded-2xl border border-neutral-200/80 bg-neutral-100/80 py-2.5 pl-10 pr-3.5 text-sm text-neutral-900 placeholder-neutral-500 focus:border-neutral-400 focus:bg-white focus:outline-none transition"
           />
         </div>
         <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <div id="exploreGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
+      <div id="exploreGrid" class="grid grid-cols-3 gap-[3px] p-[3px]"></div>
       <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
         Is search mein koi reel nahi mili.
       </div>
     </main>
 
     <!-- ==================== TAB 3: FULL-SCREEN AUTOPLAY REELS ==================== -->
-    <main id="tabReels" class="hidden relative h-[calc(100dvh-52px)] w-full overflow-hidden bg-black">
+    <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
       <!-- Floating Top Reels Header -->
-      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-4 py-3.5 text-white">
-        <span class="text-lg font-bold tracking-tight">Reels</span>
+      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/75 via-black/30 to-transparent px-4 py-4 text-white">
+        <span class="text-lg font-extrabold tracking-tight drop-shadow">Reels</span>
         <button
           id="reelsGlobalMuteBtn"
           type="button"
           onclick="toggleReelsMute()"
-          class="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/65 transition cursor-pointer"
+          class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xl hover:bg-black/60 active:scale-95 transition cursor-pointer"
         >
           <span id="reelsMuteIcon">🔊</span>
           <span id="reelsMuteLabel">Sound On</span>
@@ -187,54 +189,49 @@
     </main>
 
     <!-- ==================== TAB 4: REELGRAM PROFILE ==================== -->
-    <main id="tabProfile" class="hidden flex-1 bg-white pb-20">
-      <div class="px-4 py-4 space-y-4">
-        <div class="flex items-center justify-between gap-4">
+    <main id="tabProfile" class="hidden flex-1 bg-white/80 pb-24">
+      <div class="px-4 py-5 space-y-4">
+        <div class="flex items-center justify-between gap-4 rounded-3xl border border-neutral-200/70 bg-white/90 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           <button
             type="button"
             onclick="triggerProfileDpUpload()"
             title="Tap to change profile photo"
             class="relative shrink-0 cursor-pointer group"
           >
-            <div class="ig-story-ring h-20 w-20 rounded-full p-[3px]">
+            <div class="ig-story-ring h-20 w-20 rounded-full p-[3px] shadow-md">
               <div class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-200">
-                <img
-                  id="profileAvatarImg"
-                  src=""
-                  alt="Profile DP"
-                  class="hidden h-full w-full object-cover"
-                />
+                <img id="profileAvatarImg" src="" alt="Profile DP" class="hidden h-full w-full object-cover" />
                 <span id="profileAvatarLetter" class="text-2xl font-bold text-neutral-700">G</span>
               </div>
             </div>
-            <span class="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-xs font-bold text-white shadow group-hover:bg-sky-600">
+            <span class="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-gradient-to-tr from-rose-500 to-indigo-600 text-xs font-bold text-white shadow group-hover:scale-105 transition">
               +
             </span>
           </button>
 
           <div class="flex flex-1 justify-around text-center">
             <div>
-              <div id="profilePostsCount" class="text-base font-bold text-neutral-900">0</div>
-              <div class="text-[11px] text-neutral-500">Reels</div>
+              <div id="profilePostsCount" class="text-lg font-extrabold text-neutral-900">0</div>
+              <div class="text-[11px] font-medium text-neutral-500">Reels</div>
             </div>
             <div>
-              <div id="profileCatsCount" class="text-base font-bold text-neutral-900">4</div>
-              <div class="text-[11px] text-neutral-500">Categories</div>
+              <div id="profileCatsCount" class="text-lg font-extrabold text-neutral-900">4</div>
+              <div class="text-[11px] font-medium text-neutral-500">Categories</div>
             </div>
           </div>
         </div>
 
-        <div class="space-y-0.5">
+        <div class="px-1 space-y-0.5">
           <div id="profileDisplayName" class="text-sm font-bold text-neutral-900">Guest Workspace</div>
           <div id="profileEmailText" class="text-xs text-neutral-500">Not signed in (default workspace)</div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2.5">
           <button
             id="profileLoginBtn"
             type="button"
             onclick="openAuthModal('login')"
-            class="rounded-lg bg-neutral-900 py-1.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
+            class="rounded-2xl bg-neutral-900 py-2 text-xs font-bold text-white shadow-sm hover:bg-black active:scale-[0.98] transition cursor-pointer"
           >
             Login / Sign Up
           </button>
@@ -242,14 +239,14 @@
             id="profileLogoutBtn"
             type="button"
             onclick="handleLogout()"
-            class="hidden rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
+            class="hidden rounded-2xl border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-600 hover:bg-red-100 active:scale-[0.98] transition cursor-pointer"
           >
             Logout
           </button>
           <button
             type="button"
             onclick="triggerProfileDpUpload()"
-            class="rounded-lg bg-neutral-100 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-200 cursor-pointer"
+            class="rounded-2xl border border-neutral-200 bg-white py-2 text-xs font-bold text-neutral-800 hover:bg-neutral-50 active:scale-[0.98] transition cursor-pointer"
           >
             Change DP
           </button>
@@ -259,28 +256,28 @@
           <button
             type="button"
             onclick="fetchReels()"
-            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+            class="rounded-xl border border-neutral-200/80 bg-white/90 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
           >
             ↻ Sync
           </button>
           <button
             type="button"
             onclick="exportJsonBackup()"
-            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+            class="rounded-xl border border-neutral-200/80 bg-white/90 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
           >
             Export
           </button>
           <button
             type="button"
             onclick="triggerJsonImport()"
-            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+            class="rounded-xl border border-neutral-200/80 bg-white/90 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
           >
             Import
           </button>
         </div>
       </div>
 
-      <div class="flex items-center justify-center border-y border-neutral-200 py-2.5 text-neutral-900">
+      <div class="flex items-center justify-center border-y border-neutral-200/70 py-2.5 text-neutral-900">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7"></rect>
           <rect x="14" y="3" width="7" height="7"></rect>
@@ -289,18 +286,21 @@
         </svg>
       </div>
 
-      <div id="profileReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
+      <div id="profileReelsGrid" class="grid grid-cols-3 gap-[3px] p-[3px]"></div>
     </main>
 
-    <!-- ==================== FIXED BOTTOM NAVIGATION BAR (5 ICONS) ==================== -->
-    <nav id="bottomNavBar" class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900 transition-colors">
+    <!-- ==================== FLOATING GLASS BOTTOM NAVIGATION DOCK ==================== -->
+    <nav
+      id="bottomNavBar"
+      class="safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-neutral-900 transition-all duration-300"
+    >
       <!-- 1. Home -->
       <button
         id="navBtnHome"
         type="button"
         onclick="switchTab('home')"
         title="Home"
-        class="flex justify-center py-0.5 cursor-pointer"
+        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconHome" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
           <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
@@ -313,7 +313,7 @@
         type="button"
         onclick="switchTab('search')"
         title="Search"
-        class="flex justify-center py-0.5 cursor-pointer"
+        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconSearch" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
@@ -321,19 +321,20 @@
         </svg>
       </button>
 
-      <!-- 3. Add (+) -->
+      <!-- 3. Elevated Gradient Add (+) Button -->
       <button
         id="navBtnAdd"
         type="button"
         onclick="openAddReelModal()"
         title="Add Reel URL"
-        class="flex justify-center py-0.5 cursor-pointer"
+        class="flex items-center justify-center active:scale-90 transition cursor-pointer"
       >
-        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-          <line x1="12" y1="8" x2="12" y2="16"></line>
-          <line x1="8" y1="12" x2="16" y2="12"></line>
-        </svg>
+        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-600 text-white shadow-[0_6px_18px_rgba(244,63,94,0.38)]">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
       </button>
 
       <!-- 4. Reels (Autoplay Scroll) -->
@@ -342,7 +343,7 @@
         type="button"
         onclick="switchTab('reels')"
         title="Reels"
-        class="flex justify-center py-0.5 cursor-pointer"
+        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconReels" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
@@ -359,9 +360,9 @@
         type="button"
         onclick="switchTab('profile')"
         title="Profile"
-        class="flex justify-center py-0.5 cursor-pointer"
+        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
       >
-        <span id="navIconProfile" class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300">
+        <span id="navIconProfile" class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300 shadow-xs">
           <img id="navIconProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
           <span id="navIconProfileFallback" class="text-[10px] font-bold text-neutral-700">G</span>
         </span>
@@ -372,35 +373,35 @@
   <!-- ==================== POST OPTIONS BOTTOM SHEET (THREE DOTS MENU) ==================== -->
   <div
     id="postOptionsModal"
-    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='postOptionsModal') closePostOptions()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
-      <div class="mx-auto h-1 w-10 rounded-full bg-neutral-300 sm:hidden"></div>
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-[30px] sm:rounded-3xl border border-white/60 bg-white/95 p-5 text-neutral-900 shadow-2xl backdrop-blur-2xl space-y-4">
+      <div class="mx-auto h-1.5 w-11 rounded-full bg-neutral-300 sm:hidden"></div>
 
-      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+      <div class="flex items-center justify-between border-b border-neutral-200/80 pb-3">
         <div class="min-w-0">
           <h3 class="text-sm font-bold text-neutral-900">Reel Options</h3>
           <p id="optionsReelTitle" class="truncate text-[11px] text-neutral-500">Untitled Reel</p>
         </div>
-        <button type="button" onclick="closePostOptions()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
+        <button type="button" onclick="closePostOptions()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
       </div>
 
       <div class="space-y-2">
-        <label for="optionsCategorySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+        <label for="optionsCategorySelect" class="block text-[11px] font-bold uppercase tracking-wider text-neutral-500">
           Update Category
         </label>
         <div class="flex items-center gap-2">
           <select
             id="optionsCategorySelect"
             onchange="handleOptionsCategoryChange()"
-            class="flex-1 rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            class="flex-1 rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm font-semibold text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           ></select>
           <button
             id="optionsSaveCatBtn"
             type="button"
             onclick="saveOptionsCategory()"
-            class="rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-black disabled:opacity-50 transition cursor-pointer"
+            class="rounded-2xl bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-black disabled:opacity-50 transition cursor-pointer"
           >
             Update
           </button>
@@ -411,19 +412,19 @@
             id="optionsCustomCatInput"
             type="text"
             placeholder="Nayi category ka naam likhein..."
-            class="w-full rounded-xl border border-rose-400 bg-white px-3.5 py-2 text-sm text-neutral-900 focus:outline-none"
+            class="w-full rounded-2xl border border-rose-400 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:outline-none"
           />
         </div>
         <p id="optionsStatusMsg" class="hidden text-xs font-medium"></p>
       </div>
 
-      <div class="space-y-2 border-t border-neutral-200 pt-3">
+      <div class="space-y-2 border-t border-neutral-200/80 pt-3">
         <a
           id="optionsIgLink"
           href="#"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex w-full items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 transition"
+          class="flex w-full items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50 py-2.5 text-xs font-bold text-neutral-800 hover:bg-neutral-100 transition"
         >
           Open Original Link ↗
         </a>
@@ -432,7 +433,7 @@
           id="optionsDeleteBtn"
           type="button"
           onclick="confirmDeleteFromOptions()"
-          class="flex w-full items-center justify-center rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100 transition cursor-pointer"
+          class="flex w-full items-center justify-center rounded-2xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100 transition cursor-pointer"
         >
           Delete Reel
         </button>
@@ -443,44 +444,45 @@
   <!-- ==================== ADD REEL MODAL (+ BUTTON) ==================== -->
   <div
     id="addReelModal"
-    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-[30px] sm:rounded-3xl border border-white/60 bg-white/95 p-5 text-neutral-900 shadow-2xl backdrop-blur-2xl space-y-4">
+      <div class="mx-auto h-1.5 w-11 rounded-full bg-neutral-300 sm:hidden"></div>
+      <div class="flex items-center justify-between border-b border-neutral-200/80 pb-3">
         <h3 class="text-sm font-bold text-neutral-900">Add Reel to Reelgram</h3>
-        <button type="button" onclick="closeAddReelModal()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
+        <button type="button" onclick="closeAddReelModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
       </div>
 
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
         <div>
-          <label for="reelUrlInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Reel URL</label>
+          <label for="reelUrlInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Reel URL</label>
           <input
             id="reelUrlInput"
             type="url"
             required
             oninput="clearDuplicateWarning()"
             placeholder="https://www.instagram.com/reel/..."
-            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
-          <label for="reelTitleInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Title / Caption (Optional)</label>
+          <label for="reelTitleInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Title / Caption (Optional)</label>
           <input
             id="reelTitleInput"
             type="text"
             placeholder="Reel title..."
-            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
-          <label for="reelCategorySelect" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Category</label>
+          <label for="reelCategorySelect" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Category</label>
           <select
             id="reelCategorySelect"
             onchange="handleCategorySelectChange()"
-            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm font-semibold text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           >
             <option value="Bikini">Bikini</option>
             <option value="Romance">Romance</option>
@@ -495,23 +497,23 @@
             id="customCategoryInput"
             type="text"
             placeholder="Nayi category ka naam (e.g. Gym, Dance)..."
-            class="w-full rounded-xl border border-rose-400 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:outline-none"
+            class="w-full rounded-2xl border border-rose-400 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:outline-none"
           />
         </div>
 
-        <div id="duplicateWarningBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-2">
+        <div id="duplicateWarningBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-2">
           <p class="font-bold text-amber-800">Duplicate Reel Detected!</p>
           <p id="duplicateWarningText" class="text-amber-700"></p>
           <div class="flex gap-2">
-            <button type="button" onclick="confirmAddDuplicateReel()" class="rounded-lg bg-amber-500 px-3 py-1 font-bold text-white cursor-pointer">Add Anyway</button>
-            <button type="button" onclick="clearDuplicateWarning()" class="rounded-lg border border-neutral-300 bg-white px-3 py-1 font-semibold text-neutral-700 cursor-pointer">Cancel</button>
+            <button type="button" onclick="confirmAddDuplicateReel()" class="rounded-xl bg-amber-500 px-3 py-1 font-bold text-white cursor-pointer">Add Anyway</button>
+            <button type="button" onclick="clearDuplicateWarning()" class="rounded-xl border border-neutral-300 bg-white px-3 py-1 font-semibold text-neutral-700 cursor-pointer">Cancel</button>
           </div>
         </div>
 
         <button
           id="submitReelBtn"
           type="submit"
-          class="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white hover:bg-black disabled:opacity-50 transition cursor-pointer"
+          class="w-full rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 hover:brightness-105 active:scale-[0.98] disabled:opacity-50 transition cursor-pointer"
         >
           Save Reel
         </button>
@@ -524,46 +526,46 @@
   <!-- ==================== LOGIN / SIGNUP MODAL ==================== -->
   <div
     id="authModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4 backdrop-blur-md"
     onclick="if(event.target.id==='authModal') closeAuthModal()"
   >
-    <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-2xl bg-white p-5 text-neutral-900 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+    <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-3xl border border-white/60 bg-white/95 p-5 text-neutral-900 shadow-2xl backdrop-blur-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-200/80 pb-3">
         <h3 id="authModalTitle" class="text-sm font-bold text-neutral-900">Login to Reelgram</h3>
-        <button type="button" onclick="closeAuthModal()" class="text-sm font-bold text-neutral-500 cursor-pointer">✕</button>
+        <button type="button" onclick="closeAuthModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 cursor-pointer">✕</button>
       </div>
 
       <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
-        <input id="authEmailInput" type="email" required placeholder="Email" class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
-        <input id="authPasswordInput" type="password" required minlength="6" placeholder="Password" class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
-        <button id="authSubmitBtn" type="submit" class="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white hover:bg-black cursor-pointer">Login</button>
+        <input id="authEmailInput" type="email" required placeholder="Email" class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none" />
+        <input id="authPasswordInput" type="password" required minlength="6" placeholder="Password" class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none" />
+        <button id="authSubmitBtn" type="submit" class="w-full rounded-2xl bg-neutral-900 py-2.5 text-sm font-bold text-white hover:bg-black cursor-pointer">Login</button>
       </form>
 
       <div class="flex items-center justify-between text-xs">
         <span id="authSwitchHint" class="text-neutral-500">Naya account banana hai?</span>
-        <button id="authSwitchBtn" type="button" onclick="toggleAuthMode()" class="font-semibold text-neutral-900 hover:underline cursor-pointer">Sign Up</button>
+        <button id="authSwitchBtn" type="button" onclick="toggleAuthMode()" class="font-bold text-neutral-900 hover:underline cursor-pointer">Sign Up</button>
       </div>
-      <p id="authStatusMsg" class="hidden rounded-lg bg-neutral-100 px-3 py-2 text-xs"></p>
+      <p id="authStatusMsg" class="hidden rounded-xl bg-neutral-100 px-3 py-2 text-xs"></p>
     </div>
   </div>
 
   <!-- ==================== REELGRAM PLAYER MODAL ==================== -->
   <div
     id="playerModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='playerModal') closePlayer()"
   >
     <div
       onclick="event.stopPropagation()"
-      class="relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-3xl bg-white text-neutral-900 shadow-2xl"
+      class="relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-[30px] bg-white text-neutral-900 shadow-2xl"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2.5">
-        <button type="button" onclick="closePlayer()" class="text-sm font-semibold text-neutral-700 hover:text-black cursor-pointer">← Back</button>
-        <span class="ig-wordmark text-[26px] leading-none text-neutral-900">Reelgram</span>
+      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-xl">
+        <button type="button" onclick="closePlayer()" class="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 hover:bg-neutral-200 cursor-pointer">← Back</button>
+        <span class="ig-wordmark bg-gradient-to-r from-neutral-900 via-rose-600 to-indigo-600 bg-clip-text text-[26px] leading-none text-transparent">Reelgram</span>
         <button
           type="button"
           onclick="openPostOptions(activePlayerReelId, event)"
-          class="rounded-full p-1 text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+          class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200 cursor-pointer"
           title="Category / Delete"
         >
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
@@ -583,7 +585,7 @@
                 <span id="modalAvatarInitial" class="text-xs font-bold text-neutral-700">R</span>
               </div>
             </div>
-            <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer">username</button>
+            <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-bold text-neutral-900 hover:underline cursor-pointer">username</button>
           </div>
           <span id="modalCategoryPill" class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold">General</span>
         </div>
@@ -592,14 +594,14 @@
           <video id="modalVideo" controls playsinline preload="metadata" class="h-full w-full object-contain bg-black"></video>
         </div>
 
-        <div class="px-3.5 py-3 text-[13px]">
+        <div class="px-4 py-3 text-[13px]">
           <p class="leading-snug text-neutral-800">
-            <span id="modalCaptionUser" class="font-semibold text-neutral-900 mr-1.5">creator</span>
+            <span id="modalCaptionUser" class="font-bold text-neutral-900 mr-1.5">creator</span>
             <span id="modalTitle">Reel Title</span>
           </p>
         </div>
 
-        <div id="similarReelsSection" class="border-t border-neutral-200 bg-neutral-50 px-3.5 py-3 space-y-2">
+        <div id="similarReelsSection" class="border-t border-neutral-200/80 bg-neutral-50/80 px-3.5 py-3 space-y-2">
           <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Similar Reels</h4>
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
@@ -618,17 +620,17 @@
     const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
 
     const CATEGORY_COLOR_MAP = {
-      bikini: "bg-pink-50 text-pink-700 border-pink-200",
-      romance: "bg-rose-50 text-rose-700 border-rose-200",
-      general: "bg-sky-50 text-sky-700 border-sky-200",
-      saree: "bg-amber-50 text-amber-800 border-amber-200",
+      bikini: "bg-pink-50 text-pink-700 border-pink-200/80",
+      romance: "bg-rose-50 text-rose-700 border-rose-200/80",
+      general: "bg-sky-50 text-sky-700 border-sky-200/80",
+      saree: "bg-amber-50 text-amber-800 border-amber-200/80",
     };
 
     const EXTRA_CATEGORY_PALETTE = [
-      "bg-violet-50 text-violet-700 border-violet-200",
-      "bg-emerald-50 text-emerald-700 border-emerald-200",
-      "bg-indigo-50 text-indigo-700 border-indigo-200",
-      "bg-orange-50 text-orange-700 border-orange-200",
+      "bg-violet-50 text-violet-700 border-violet-200/80",
+      "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+      "bg-orange-50 text-orange-700 border-orange-200/80",
     ];
 
     let activeTab = "home";
@@ -784,7 +786,6 @@
               const playPromise = video.play();
               if (playPromise && typeof playPromise.catch === "function") {
                 playPromise.catch(() => {
-                  // Autoplay fallback if browser blocks unmuted playback
                   reelsMuted = true;
                   video.muted = true;
                   syncReelsMuteUi();
@@ -846,16 +847,16 @@
               <!-- Center Pause Indicator -->
               <div
                 id="${indId}"
-                class="reel-pause-indicator pointer-events-none opacity-0 absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/50 text-2xl text-white backdrop-blur-md transition-opacity duration-200"
+                class="reel-pause-indicator pointer-events-none opacity-0 absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-black/45 text-2xl text-white backdrop-blur-xl transition-opacity duration-200"
               >
                 ▶
               </div>
 
               <!-- Bottom Gradient Overlay -->
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
 
-              <!-- Bottom-Left Creator & Caption -->
-              <div class="absolute bottom-5 left-3.5 right-16 z-10 space-y-2 text-white">
+              <!-- Bottom-Left Creator & Caption (Cleared above floating glass dock) -->
+              <div class="absolute bottom-24 left-4 right-16 z-10 space-y-2 text-white">
                 <div class="flex items-center gap-2.5">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[1.5px]">
                     <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
@@ -873,7 +874,7 @@
                   >
                     ${escapeHtml(cleanUser)}
                   </button>
-                  <span class="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
+                  <span class="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-md">
                     ${escapeHtml(category)}
                   </span>
                 </div>
@@ -883,13 +884,13 @@
                 </p>
               </div>
 
-              <!-- Right-Side Action Buttons -->
-              <div class="absolute bottom-6 right-3 z-10 flex flex-col items-center gap-4 text-white">
+              <!-- Right-Side Glass Action Button -->
+              <div class="absolute bottom-24 right-3.5 z-10 flex flex-col items-center gap-3 text-white">
                 <button
                   type="button"
                   onclick="openPostOptions('${escapeAttr(id)}', event)"
                   title="Update Category / Delete"
-                  class="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-md hover:bg-black/65 transition cursor-pointer"
+                  class="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/40 backdrop-blur-xl hover:bg-black/65 active:scale-90 transition cursor-pointer"
                 >
                   <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="5" cy="12" r="1.8"></circle>
@@ -922,11 +923,11 @@
       document.getElementById("tabReels").classList.toggle("hidden", !isReels);
       document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
 
-      // Dark bottom nav in Reels tab, white in other tabs
+      // Switch between Light Glass Dock and Dark Glass Dock
       const bottomNav = document.getElementById("bottomNavBar");
       bottomNav.className = isReels
-        ? "safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-800 bg-black py-2.5 text-white transition-colors"
-        : "safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900 transition-colors";
+        ? "safe-bottom-float glass-dark fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-white transition-all duration-300"
+        : "safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-neutral-900 transition-all duration-300";
 
       const homeIcon = document.getElementById("navIconHome");
       const searchIcon = document.getElementById("navIconSearch");
@@ -942,8 +943,8 @@
 
       profileIcon.className =
         valid === "profile"
-          ? "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-neutral-900 bg-neutral-300"
-          : "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300";
+          ? "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-neutral-900 bg-neutral-300 shadow-xs"
+          : "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300 shadow-xs";
 
       if (valid === "home") renderHomeFeed();
       if (valid === "search") {
@@ -1287,9 +1288,9 @@
             <button
               type="button"
               onclick="selectCategory('${escapeAttr(cat)}')"
-              class="flex shrink-0 flex-col items-center gap-1 cursor-pointer"
+              class="flex shrink-0 flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
             >
-              <div class="${active ? "ig-story-ring" : "bg-neutral-300"} h-14 w-14 rounded-full p-[2.5px] transition">
+              <div class="${active ? "ig-story-ring shadow-md shadow-rose-500/20" : "bg-neutral-200"} h-[60px] w-[60px] rounded-full p-[2.5px] transition">
                 <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-800"} text-xs font-bold">
                   ${
                     cover
@@ -1298,7 +1299,7 @@
                   }
                 </div>
               </div>
-              <span class="max-w-[60px] truncate text-[11px] ${active ? "font-bold text-neutral-900" : "text-neutral-600"}">
+              <span class="max-w-[64px] truncate text-[11px] ${active ? "font-bold text-neutral-900" : "font-medium text-neutral-500"}">
                 ${escapeHtml(cat)}
               </span>
             </button>
@@ -1313,7 +1314,7 @@
       el.innerHTML = getAllCategories()
         .map((cat) => {
           const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-          return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}">${escapeHtml(cat)}</button>`;
+          return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-full px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${active ? "bg-neutral-900 text-white shadow-sm" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}">${escapeHtml(cat)}</button>`;
         })
         .join("");
     }
@@ -1359,7 +1360,7 @@
 
     async function fetchReels() {
       const feed = document.getElementById("homeReelsFeed");
-      feed.innerHTML = `<div class="py-16 text-center text-xs text-neutral-400">Loading reels...</div>`;
+      feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-neutral-400">Syncing Reelgram...</div>`;
       try {
         if (sbClient) {
           const { data, error } = await sbClient.from("user_reels").select("*").order("created_at", { ascending: false });
@@ -1411,8 +1412,9 @@
           const badgeClass = getCategoryBadgeClass(category);
 
           return `
-            <article class="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-              <div class="flex items-center justify-between px-3.5 py-2.5">
+            <article class="overflow-hidden rounded-[26px] border border-white/90 bg-white/90 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur-sm">
+              <!-- Card Header -->
+              <div class="flex items-center justify-between px-3.5 py-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
                     <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-100 text-xs font-bold text-neutral-700">
@@ -1423,18 +1425,16 @@
                       }
                     </div>
                   </div>
-                  <div class="min-w-0">
-                    <button
-                      type="button"
-                      onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                      class="block truncate text-left text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
-                    >
-                      ${escapeHtml(cleanUser)}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                    class="truncate text-left text-[13px] font-bold text-neutral-900 hover:underline cursor-pointer"
+                  >
+                    ${escapeHtml(cleanUser)}
+                  </button>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onclick="selectCategory('${escapeAttr(category)}')"
@@ -1446,7 +1446,7 @@
                     type="button"
                     onclick="openPostOptions('${escapeAttr(id)}', event)"
                     title="Update Category / Delete"
-                    class="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-black transition cursor-pointer"
+                    class="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition cursor-pointer"
                   >
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                       <circle cx="5" cy="12" r="1.7"></circle>
@@ -1457,20 +1457,24 @@
                 </div>
               </div>
 
-              <div
-                onclick="openPlayer('${escapeAttr(id)}')"
-                class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
-              >
-                ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />` : ""}
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"></div>
-                <span class="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/55 text-xs text-white backdrop-blur-md transition group-hover:scale-110 group-hover:bg-rose-600">
-                  ▶
-                </span>
+              <!-- Card Media (4:5) -->
+              <div class="px-2.5">
+                <div
+                  onclick="openPlayer('${escapeAttr(id)}')"
+                  class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[20px] bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400 shadow-inner"
+                >
+                  ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />` : ""}
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+                  <span class="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/35 bg-black/40 text-xs text-white backdrop-blur-xl shadow-lg transition group-hover:scale-110 group-hover:bg-rose-600">
+                    ▶
+                  </span>
+                </div>
               </div>
 
-              <div class="px-3.5 py-3">
-                <p class="line-clamp-2 text-[13px] leading-snug text-neutral-800">
-                  <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
+              <!-- Clean Footer -->
+              <div class="px-4 py-3.5">
+                <p class="line-clamp-2 text-[13px] leading-snug text-neutral-700">
+                  <span class="font-bold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
                   ${escapeHtml(title)}
                 </p>
               </div>
@@ -1487,10 +1491,10 @@
         <button
           type="button"
           onclick="openPlayer('${escapeAttr(reel.id)}')"
-          class="group relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 cursor-pointer"
+          class="group relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-neutral-200 cursor-pointer"
         >
-          ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />` : ""}
-          <span class="absolute right-1.5 top-1.5 rounded bg-black/50 px-1 py-0.5 text-[9px] font-bold text-white">▶</span>
+          ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
+          <span class="absolute right-1.5 top-1.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>
         </button>
       `;
     }
