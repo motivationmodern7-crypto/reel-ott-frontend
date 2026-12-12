@@ -1,30 +1,23 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>REELFLIX — Next-Gen Reels Studio</title>
+  <title>Instagram — Reel Saver</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      color-scheme: dark;
-    }
     body {
-      background-color: #05060a;
-      background-image:
-        radial-gradient(circle at 12% 0%, rgba(225, 29, 72, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 8%, rgba(99, 102, 241, 0.13), transparent 38%);
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      background-color: #fafafa;
     }
     .ig-wordmark {
       font-family: "Grand Hotel", cursive;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
     }
     .ig-story-ring {
       background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
@@ -36,777 +29,442 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
   </style>
 </head>
-<body class="min-h-dvh text-slate-100 selection:bg-rose-500/35 selection:text-white">
-  <!-- Top Studio Header -->
-  <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-[#070911]/80 backdrop-blur-2xl">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-3 sm:px-6">
-      <div class="flex items-center gap-2.5 min-w-0">
+<body class="min-h-dvh bg-[#fafafa] text-neutral-900 selection:bg-rose-500/20">
+
+  <!-- Hidden File Input for JSON Import -->
+  <input
+    id="importJsonInput"
+    type="file"
+    accept="application/json,.json"
+    onchange="handleJsonImportFile(event)"
+    class="hidden"
+  />
+
+  <!-- ==================== FULL INSTAGRAM MOBILE APP SHELL ==================== -->
+  <div class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-white sm:border-x sm:border-neutral-200 sm:shadow-sm">
+
+    <!-- Top Instagram App Bar -->
+    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+      <button
+        type="button"
+        onclick="openAddReelModal()"
+        title="Add Reel"
+        class="text-neutral-900 hover:opacity-70 active:scale-95 transition cursor-pointer"
+      >
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        onclick="goHomeAndReset()"
+        class="ig-wordmark text-[30px] leading-none text-neutral-900 select-none cursor-pointer"
+      >
+        Instagram
+      </button>
+
+      <div class="flex items-center gap-3.5 text-neutral-900">
         <button
           type="button"
-          onclick="navigateTo('home')"
-          title="Back to Home Hub"
-          class="flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-600/20 via-pink-600/15 to-indigo-600/20 px-3 py-1.5 shadow-inner hover:border-rose-400/50 transition cursor-pointer"
+          onclick="fetchReels()"
+          title="Sync Reels"
+          class="hover:opacity-70 active:scale-95 transition cursor-pointer"
         >
-          <span class="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.9)]"></span>
-          <span class="text-xs sm:text-sm font-black tracking-[0.2em] text-white">REELFLIX</span>
-        </button>
-
-        <nav class="hidden md:flex items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-          <button
-            id="navHomeBtn"
-            type="button"
-            onclick="navigateTo('home')"
-            class="rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
-          >
-            Home Hub
-          </button>
-          <button
-            id="navSaverBtn"
-            type="button"
-            onclick="navigateTo('saver')"
-            class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
-          >
-            Reel Saver
-          </button>
-          <button
-            id="navProfileBtn"
-            type="button"
-            onclick="navigateTo('profile')"
-            class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
-          >
-            Profile
-          </button>
-        </nav>
-
-        <span class="hidden lg:inline-block rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
-          Vertical OTT Vault
-        </span>
-      </div>
-
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <span
-          id="totalReelsBadge"
-          class="hidden xl:inline-block rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300"
-        >
-          0 Reels
-        </span>
-
-        <button
-          id="authUserBadge"
-          type="button"
-          onclick="navigateTo('profile')"
-          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20 transition cursor-pointer"
-        ></button>
-
-        <button
-          id="loginOpenBtn"
-          type="button"
-          onclick="openAuthModal('login')"
-          class="min-h-[36px] rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:border-rose-400/50 hover:bg-rose-500/25 active:scale-[0.98] transition cursor-pointer"
-        >
-          Login
-        </button>
-
-        <button
-          id="logoutBtn"
-          type="button"
-          onclick="handleLogout()"
-          class="hidden min-h-[36px] rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.98] transition cursor-pointer"
-        >
-          Logout
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <polyline points="17 2 12 7 7 2"></polyline>
+            <path d="M8 14l2.5-2 2 2 3.5-3"></path>
+          </svg>
         </button>
 
         <button
           type="button"
           onclick="exportJsonBackup()"
-          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
-          title="Download JSON Backup"
+          title="Export JSON Backup"
+          class="hover:opacity-70 active:scale-95 transition cursor-pointer"
         >
-          Export
-        </button>
-
-        <button
-          type="button"
-          onclick="triggerJsonImport()"
-          class="hidden sm:inline-block min-h-[36px] rounded-xl border border-white/10 bg-white/[0.04] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer"
-          title="Import JSON Backup"
-        >
-          Import
-        </button>
-        <input
-          id="importJsonInput"
-          type="file"
-          accept="application/json,.json"
-          onchange="handleJsonImportFile(event)"
-          class="hidden"
-        />
-
-        <button
-          id="refreshBtn"
-          type="button"
-          onclick="fetchReels()"
-          class="min-h-[36px] rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:border-indigo-400/45 hover:bg-indigo-500/20 active:scale-[0.98] transition cursor-pointer"
-        >
-          ↻ Sync
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- Mobile Sub-Nav -->
-    <div class="flex md:hidden items-center gap-1.5 border-t border-white/[0.06] bg-[#06080f] px-3.5 py-2">
-      <button
-        id="mobNavHomeBtn"
-        type="button"
-        onclick="navigateTo('home')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
-      >
-        Home
-      </button>
-      <button
-        id="mobNavSaverBtn"
-        type="button"
-        onclick="navigateTo('saver')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-      >
-        Reel Saver
-      </button>
-      <button
-        id="mobNavProfileBtn"
-        type="button"
-        onclick="navigateTo('profile')"
-        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-      >
-        Profile
-      </button>
-    </div>
-  </header>
+    <!-- Status Toast -->
+    <div id="igToast" class="hidden border-b border-neutral-200 bg-neutral-900 px-4 py-2 text-center text-xs font-medium text-white"></div>
 
-  <main class="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-7 space-y-6">
-    <!-- ==================== PRIMARY PAGE: HOME HUB ==================== -->
-    <section id="homeHubView" class="space-y-6">
-      <div class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div class="space-y-1.5">
-            <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-              REELFLIX Workspace
-            </span>
-            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">
-              Apna Workspace Chunein
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-400">
-              Instagram Reel Saver vault kholein, apni Profile manage karein, ya baaki tools use karein.
-            </p>
-          </div>
+    <!-- ==================== TAB 1: HOME (ALL REELS FEED) ==================== -->
+    <main id="tabHome" class="flex-1 pb-20">
+      <!-- Stories-style Category Strip -->
+      <div class="border-b border-neutral-200 bg-white px-3 py-2.5">
+        <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
+      </div>
 
-          <div class="flex items-center gap-2.5">
-            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
-              <div id="hubReelCount" class="text-base sm:text-lg font-extrabold text-white">0</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Saved Reels</div>
-            </div>
-            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
-              <div id="hubCategoryCount" class="text-base sm:text-lg font-extrabold text-rose-300">4</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Categories</div>
-            </div>
-          </div>
+      <!-- Active Creator Filter Banner -->
+      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-xs">
+        <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
+        <button
+          type="button"
+          onclick="clearCreatorFilter()"
+          class="rounded-md bg-neutral-200 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-300 cursor-pointer"
+        >
+          Clear
+        </button>
+      </div>
+
+      <!-- Instagram Vertical Feed -->
+      <div id="homeReelsFeed" class="divide-y divide-neutral-200"></div>
+      <div id="homeEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
+        Koi reel nahi mili. Neeche <span class="font-bold text-neutral-700">+</span> button dabakar nayi reel add karein.
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: SEARCH / EXPLORE ==================== -->
+    <main id="tabSearch" class="hidden flex-1 pb-20">
+      <div class="sticky top-[53px] z-20 space-y-2.5 border-b border-neutral-200 bg-white px-3.5 py-3">
+        <div class="relative">
+          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="renderExploreGrid()"
+            placeholder="Search title or @creator..."
+            class="w-full rounded-xl bg-neutral-100 py-2 pl-9 pr-3.5 text-sm text-neutral-900 placeholder-neutral-500 focus:bg-neutral-50 focus:outline-none focus:ring-1 focus:ring-neutral-300"
+          />
         </div>
+        <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- Main Option Cards -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <button
-          type="button"
-          onclick="navigateTo('saver')"
-          class="group flex flex-col justify-between rounded-3xl border border-rose-500/25 bg-gradient-to-br from-[#12101d] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-rose-400/50 hover:-translate-y-0.5 transition cursor-pointer"
-        >
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-400/30 bg-rose-500/15 text-lg font-black text-rose-200">
-                ⬆
-              </span>
-              <span class="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                IG Layout Ready
-              </span>
+      <div id="exploreGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
+      <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
+        Is search mein koi reel nahi mili.
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: LIKED REELS ==================== -->
+    <main id="tabLikes" class="hidden flex-1 pb-20">
+      <div class="border-b border-neutral-200 px-4 py-3">
+        <h2 class="text-sm font-bold text-neutral-900">Liked Reels</h2>
+        <p class="text-[11px] text-neutral-500">Aapki pasand ki hui saari saved reels</p>
+      </div>
+      <div id="likedReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
+      <div id="likesEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
+        Abhi tak koi reel like nahi ki hai. Feed mein ♡ dabayein.
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: INSTAGRAM PROFILE ==================== -->
+    <main id="tabProfile" class="hidden flex-1 pb-20">
+      <div class="px-4 py-4 space-y-4">
+        <!-- Top Profile Row -->
+        <div class="flex items-center justify-between gap-4">
+          <div class="ig-story-ring h-20 w-20 shrink-0 rounded-full p-[3px]">
+            <div id="profileAvatarLetter" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-2xl font-bold text-neutral-700">
+              U
+            </div>
+          </div>
+
+          <div class="flex flex-1 justify-around text-center">
+            <div>
+              <div id="profilePostsCount" class="text-base font-bold text-neutral-900">0</div>
+              <div class="text-[11px] text-neutral-500">Reels</div>
             </div>
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-rose-200 transition">
-                Instagram Reel Saver
-              </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                Reel links import karein, Instagram Feed ya Grid view mein browse karein, aur Instagram style player mein dekhein.
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-rose-300">
-            <span>Open Reel Saver</span>
-            <span class="transition group-hover:translate-x-1">→</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onclick="navigateTo('profile')"
-          class="group flex flex-col justify-between rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-[#101424] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-indigo-400/50 hover:-translate-y-0.5 transition cursor-pointer"
-        >
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/30 bg-indigo-500/15 text-base font-black text-indigo-200">
-                ID
-              </span>
-              <span id="hubAuthStatusPill" class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
-                Guest / Default
-              </span>
+              <div id="profileCatsCount" class="text-base font-bold text-neutral-900">4</div>
+              <div class="text-[11px] text-neutral-500">Categories</div>
             </div>
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-200 transition">
-                Profile & Settings
-              </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                Account login/logout, user ID details, custom categories, aur JSON backup export/import manage karein.
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-indigo-300">
-            <span>Open Profile</span>
-            <span class="transition group-hover:translate-x-1">→</span>
-          </div>
-        </button>
-
-        <div class="flex flex-col justify-between rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 shadow-xl">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-base font-black text-emerald-200">
-                ⚡
-              </span>
-              <span class="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                Utilities
-              </span>
-            </div>
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">
-                Quick Actions
-              </h2>
-              <p class="mt-1 text-xs leading-relaxed text-slate-400">
-                Cloud reels sync karein ya apni library ka JSON backup turant download/restore karein.
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-3">
-            <button
-              type="button"
-              onclick="fetchReels(); navigateTo('saver');"
-              class="min-h-[34px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
-            >
-              ↻ Sync & Open
-            </button>
-            <button
-              type="button"
-              onclick="exportJsonBackup()"
-              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
-            >
-              Export JSON
-            </button>
-            <button
-              type="button"
-              onclick="triggerJsonImport()"
-              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
-            >
-              Import JSON
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SECONDARY PAGE: INSTAGRAM REEL SAVER ==================== -->
-    <section id="reelSaverView" class="hidden space-y-5">
-      <div class="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onclick="navigateTo('home')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
-        >
-          <span>←</span>
-          <span>Back to Home</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="navigateTo('profile')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
-        >
-          <span>Profile & Backup</span>
-        </button>
-      </div>
-
-      <!-- Add Reel Studio Dock -->
-      <section id="importDockSection" class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
-            <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
-          </div>
-          <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-            IG Direct
-          </span>
-        </div>
-
-        <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-          <div class="md:col-span-5">
-            <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Instagram Reel URL
-            </label>
-            <input
-              id="reelUrlInput"
-              type="url"
-              required
-              oninput="clearDuplicateWarning()"
-              placeholder="https://www.instagram.com/reel/..."
-              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
-            />
-          </div>
-
-          <div class="md:col-span-3">
-            <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Title (Optional)
-            </label>
-            <input
-              id="reelTitleInput"
-              type="text"
-              placeholder="Reel title..."
-              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none transition"
-            />
-          </div>
-
-          <div class="md:col-span-2">
-            <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Category
-            </label>
-            <select
-              id="reelCategorySelect"
-              onchange="handleCategorySelectChange()"
-              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white focus:border-rose-500/80 focus:outline-none transition"
-            >
-              <option value="Bikini">Bikini</option>
-              <option value="Romance">Romance</option>
-              <option value="General" selected>General</option>
-              <option value="Saree">Saree</option>
-              <option value="__NEW__">+ New Category</option>
-            </select>
-          </div>
-
-          <div class="md:col-span-2 flex items-end">
-            <button
-              id="submitReelBtn"
-              type="submit"
-              class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
-            >
-              + Add Reel
-            </button>
-          </div>
-
-          <div id="customCategoryBox" class="hidden md:col-span-12">
-            <label for="customCategoryInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-              New Category Name
-            </label>
-            <input
-              id="customCategoryInput"
-              type="text"
-              placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
-              class="min-h-[44px] w-full rounded-2xl border border-pink-500/40 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
-            />
-          </div>
-        </form>
-
-        <!-- Duplicate Link Warning Box -->
-        <div
-          id="duplicateWarningBox"
-          class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div class="space-y-0.5 text-amber-200">
-            <p class="font-bold">Duplicate Reel Detected!</p>
-            <p id="duplicateWarningText" class="text-[11px] text-amber-100/85"></p>
-          </div>
-          <div class="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onclick="confirmAddDuplicateReel()"
-              class="min-h-[34px] rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
-            >
-              Add Anyway
-            </button>
-            <button
-              type="button"
-              onclick="clearDuplicateWarning()"
-              class="min-h-[34px] rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-black/50 transition cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-
-        <p id="formFeedback" class="mt-3 text-xs text-slate-400"></p>
-      </section>
-
-      <!-- Filter, View Mode Switcher & Search Bar -->
-      <section class="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#0a0d16]/80 p-3">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <!-- View Switcher: IG Feed vs Grid -->
-            <div class="inline-flex rounded-xl border border-white/10 bg-[#05070d] p-1 shrink-0">
-              <button
-                id="viewModeIgBtn"
-                type="button"
-                onclick="setSaverViewMode('ig')"
-                class="rounded-lg px-2.5 py-1.5 text-[11px] font-bold bg-white text-neutral-900 transition cursor-pointer"
-              >
-                IG Feed
-              </button>
-              <button
-                id="viewModeGridBtn"
-                type="button"
-                onclick="setSaverViewMode('grid')"
-                class="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-              >
-                Grid
-              </button>
-            </div>
-
-            <div class="relative flex-1 sm:w-64">
-              <input
-                id="searchInput"
-                type="text"
-                oninput="renderReels()"
-                placeholder="Search title or @creator..."
-                class="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/60 focus:outline-none transition"
-              />
+              <div id="profileLikedCount" class="text-base font-bold text-neutral-900">0</div>
+              <div class="text-[11px] text-neutral-500">Liked</div>
             </div>
           </div>
         </div>
 
-        <!-- Active Creator Filter Pill -->
-        <div id="activeCreatorBar" class="hidden items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-xs">
-          <div class="flex items-center gap-2 text-slate-300">
-            <span class="text-slate-400">Filtered by Creator:</span>
-            <span
-              id="activeCreatorLabel"
-              class="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-0.5 font-bold text-indigo-200"
-            ></span>
-          </div>
+        <!-- Bio / Account Info -->
+        <div class="space-y-0.5">
+          <div id="profileDisplayName" class="text-sm font-bold text-neutral-900">Guest Workspace</div>
+          <div id="profileEmailText" class="text-xs text-neutral-500">Not signed in (default workspace)</div>
+        </div>
+
+        <!-- Profile Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="profileLoginBtn"
+            type="button"
+            onclick="openAuthModal('login')"
+            class="rounded-lg bg-neutral-900 py-1.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
+          >
+            Login / Sign Up
+          </button>
+          <button
+            id="profileLogoutBtn"
+            type="button"
+            onclick="handleLogout()"
+            class="hidden rounded-lg bg-red-50 border border-red-200 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
+          >
+            Logout
+          </button>
           <button
             type="button"
-            onclick="clearCreatorFilter()"
-            class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/[0.1] hover:text-white transition cursor-pointer"
+            onclick="fetchReels()"
+            class="rounded-lg bg-neutral-100 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-200 cursor-pointer"
           >
-            ✕ Clear Creator
+            ↻ Sync Reels
           </button>
         </div>
-      </section>
 
-      <!-- Reels Container (Switches between Instagram Feed & Grid) -->
-      <section>
-        <div id="reelsGrid"></div>
-        <div id="emptyState" class="hidden rounded-3xl border border-dashed border-white/10 bg-[#0b0e18]/60 py-16 text-center text-sm text-slate-400">
-          Is filter mein koi reel nahi mili.
-        </div>
-      </section>
-    </section>
-
-    <!-- ==================== PROFILE PAGE ==================== -->
-    <section id="profileView" class="hidden space-y-5">
-      <div class="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onclick="navigateTo('home')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
-        >
-          <span>←</span>
-          <span>Back to Home</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="navigateTo('saver')"
-          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
-        >
-          <span>Open Reel Saver →</span>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">Profile & Account</h2>
-              <p class="text-xs text-slate-400">Session aur user details</p>
-            </div>
-            <span id="profileSessionBadge" class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300">
-              Not Signed In
-            </span>
-          </div>
-
-          <div class="space-y-3 text-xs">
-            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Email</div>
-              <div id="profileEmailText" class="mt-1 font-semibold text-white">Guest Session</div>
-            </div>
-
-            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active User ID</div>
-              <div id="profileUserIdText" class="mt-1 break-all font-mono text-[11px] text-indigo-300">default-user</div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reels</div>
-                <div id="profileReelsTotal" class="mt-1 text-base font-extrabold text-white">0</div>
-              </div>
-              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Custom Categories</div>
-                <div id="profileCustomCatsCount" class="mt-1 text-base font-extrabold text-rose-300">0</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              id="profileAuthActionBtn"
-              type="button"
-              onclick="openAuthModal('login')"
-              class="min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition cursor-pointer"
-            >
-              Login / Sign Up
-            </button>
-            <button
-              id="profileLogoutActionBtn"
-              type="button"
-              onclick="handleLogout()"
-              class="hidden min-h-[38px] rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 transition cursor-pointer"
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-
-        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
-          <div class="border-b border-white/10 pb-3.5">
-            <h2 class="text-base sm:text-lg font-bold text-white">Categories & Data Backup</h2>
-            <p class="text-xs text-slate-400">Saved categories aur JSON backup controls</p>
-          </div>
-
-          <div class="space-y-2">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Categories</div>
-            <div id="profileCategoriesList" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-4 space-y-3">
-            <div class="text-xs font-semibold text-white">Library Backup & Sync</div>
-            <p class="text-[11px] text-slate-400">
-              Apni reels aur custom categories ko JSON file mein export karein ya pehle saved backup import karein.
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onclick="exportJsonBackup()"
-                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
-              >
-                Export JSON
-              </button>
-              <button
-                type="button"
-                onclick="triggerJsonImport()"
-                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
-              >
-                Import JSON
-              </button>
-              <button
-                type="button"
-                onclick="fetchReels()"
-                class="min-h-[36px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
-              >
-                ↻ Sync Now
-              </button>
-            </div>
-          </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onclick="exportJsonBackup()"
+            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+          >
+            Export JSON
+          </button>
+          <button
+            type="button"
+            onclick="triggerJsonImport()"
+            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+          >
+            Import JSON
+          </button>
         </div>
       </div>
-    </section>
-  </main>
 
-  <!-- Login / Signup Modal -->
+      <!-- Profile Grid Header -->
+      <div class="flex items-center justify-center border-y border-neutral-200 py-2.5 text-neutral-900">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+      </div>
+
+      <!-- Profile 3-Column Reels Grid -->
+      <div id="profileReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
+    </main>
+
+    <!-- ==================== FIXED INSTAGRAM BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900">
+      <!-- 1. Home -->
+      <button
+        id="navBtnHome"
+        type="button"
+        onclick="switchTab('home')"
+        title="Home (All Reels)"
+        class="flex justify-center py-0.5 cursor-pointer"
+      >
+        <svg id="navIconHome" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
+        </svg>
+      </button>
+
+      <!-- 2. Search -->
+      <button
+        id="navBtnSearch"
+        type="button"
+        onclick="switchTab('search')"
+        title="Search & Explore"
+        class="flex justify-center py-0.5 text-neutral-700 cursor-pointer"
+      >
+        <svg id="navIconSearch" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+
+      <!-- 3. Add (+) -->
+      <button
+        id="navBtnAdd"
+        type="button"
+        onclick="openAddReelModal()"
+        title="Add Reel URL"
+        class="flex justify-center py-0.5 text-neutral-900 cursor-pointer"
+      >
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+      </button>
+
+      <!-- 4. Likes -->
+      <button
+        id="navBtnLikes"
+        type="button"
+        onclick="switchTab('likes')"
+        title="Liked Reels"
+        class="flex justify-center py-0.5 text-neutral-700 cursor-pointer"
+      >
+        <svg id="navIconLikes" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      </button>
+
+      <!-- 5. Profile -->
+      <button
+        id="navBtnProfile"
+        type="button"
+        onclick="switchTab('profile')"
+        title="Profile"
+        class="flex justify-center py-0.5 cursor-pointer"
+      >
+        <span id="navIconProfile" class="h-6 w-6 rounded-full bg-neutral-300 border-2 border-transparent"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== ADD REEL MODAL (+ BUTTON) ==================== -->
   <div
-    id="authModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xl"
-    onclick="closeAuthOnBackdrop(event)"
+    id="addReelModal"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
+    onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div
-      onclick="event.stopPropagation()"
-      class="w-full max-w-sm rounded-3xl border border-white/15 bg-[#0a0d17] p-5 sm:p-6 shadow-2xl space-y-4"
-    >
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <h3 id="authModalTitle" class="text-base font-bold text-white">Login to REELFLIX</h3>
-          <p class="text-[11px] text-slate-400">Apne account se sign in karein.</p>
-        </div>
-        <button
-          type="button"
-          onclick="closeAuthModal()"
-          class="min-h-[34px] min-w-[34px] rounded-xl border border-white/10 bg-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
-        >
-          ✕
-        </button>
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+        <h3 class="text-sm font-bold text-neutral-900">Add Instagram Reel</h3>
+        <button type="button" onclick="closeAddReelModal()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
       </div>
 
-      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+      <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
         <div>
-          <label for="authEmailInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Email
-          </label>
+          <label for="reelUrlInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Instagram Reel URL</label>
           <input
-            id="authEmailInput"
-            type="email"
+            id="reelUrlInput"
+            type="url"
             required
-            placeholder="you@example.com"
-            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none"
+            oninput="clearDuplicateWarning()"
+            placeholder="https://www.instagram.com/reel/..."
+            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
         </div>
 
         <div>
-          <label for="authPasswordInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Password
-          </label>
+          <label for="reelTitleInput" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Title / Caption (Optional)</label>
           <input
-            id="authPasswordInput"
-            type="password"
-            required
-            minlength="6"
-            placeholder="••••••••"
-            class="min-h-[42px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none"
+            id="reelTitleInput"
+            type="text"
+            placeholder="Reel title..."
+            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
+        </div>
+
+        <div>
+          <label for="reelCategorySelect" class="mb-1 block text-[11px] font-semibold uppercase text-neutral-500">Category</label>
+          <select
+            id="reelCategorySelect"
+            onchange="handleCategorySelectChange()"
+            class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+          >
+            <option value="Bikini">Bikini</option>
+            <option value="Romance">Romance</option>
+            <option value="General" selected>General</option>
+            <option value="Saree">Saree</option>
+            <option value="__NEW__">+ New Category</option>
+          </select>
+        </div>
+
+        <div id="customCategoryBox" class="hidden">
+          <input
+            id="customCategoryInput"
+            type="text"
+            placeholder="Nayi category ka naam (e.g. Gym, Dance)..."
+            class="w-full rounded-xl border border-rose-400 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:outline-none"
+          />
+        </div>
+
+        <div id="duplicateWarningBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-2">
+          <p class="font-bold text-amber-800">Duplicate Reel Detected!</p>
+          <p id="duplicateWarningText" class="text-amber-700"></p>
+          <div class="flex gap-2">
+            <button type="button" onclick="confirmAddDuplicateReel()" class="rounded-lg bg-amber-500 px-3 py-1 font-bold text-white cursor-pointer">Add Anyway</button>
+            <button type="button" onclick="clearDuplicateWarning()" class="rounded-lg border border-neutral-300 bg-white px-3 py-1 font-semibold text-neutral-700 cursor-pointer">Cancel</button>
+          </div>
         </div>
 
         <button
-          id="authSubmitBtn"
+          id="submitReelBtn"
           type="submit"
-          class="min-h-[42px] w-full rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 transition cursor-pointer"
+          class="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white hover:bg-black disabled:opacity-50 transition cursor-pointer"
         >
-          Login
+          Save Reel
         </button>
       </form>
 
-      <div class="flex items-center justify-between pt-1 text-xs">
-        <span id="authSwitchHint" class="text-slate-400">Naya account banana hai?</span>
-        <button
-          id="authSwitchBtn"
-          type="button"
-          onclick="toggleAuthMode()"
-          class="font-semibold text-indigo-300 hover:text-indigo-200 hover:underline cursor-pointer"
-        >
-          Sign Up
-        </button>
-      </div>
-
-      <p id="authStatusMsg" class="hidden rounded-xl border border-white/10 bg-[#05070d] px-3 py-2 text-xs"></p>
+      <p id="formFeedback" class="text-xs text-neutral-500"></p>
     </div>
   </div>
 
-  <!-- ==================== INSTAGRAM MOBILE PLAYER MODAL ==================== -->
+  <!-- ==================== LOGIN / SIGNUP MODAL ==================== -->
   <div
-    id="playerModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-2 sm:p-4 backdrop-blur-xl overflow-y-auto"
-    onclick="closePlayerOnBackdrop(event)"
+    id="authModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+    onclick="if(event.target.id==='authModal') closeAuthModal()"
   >
-    <!-- Phone Frame -->
-    <div
-      id="playerModalCard"
-      onclick="event.stopPropagation()"
-      class="relative my-auto flex max-h-[95dvh] w-full max-w-[395px] flex-col overflow-hidden rounded-[2.2rem] border-[6px] border-neutral-800 bg-white text-neutral-900 shadow-[0_30px_90px_rgba(0,0,0,0.95)]"
-    >
-      <!-- Top Instagram App Bar -->
-      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 bg-white px-4 py-2.5">
-        <button
-          type="button"
-          onclick="closePlayer()"
-          title="Close Player"
-          class="text-neutral-800 hover:text-black transition cursor-pointer"
-          aria-label="Close player"
-        >
-          <!-- Camera Icon -->
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-        </button>
-
-        <span class="ig-wordmark text-[28px] leading-none text-neutral-900 select-none">Instagram</span>
-
-        <div class="flex items-center gap-3">
-          <a
-            id="modalIgLink"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open on Instagram"
-            class="text-neutral-800 hover:text-rose-600 transition"
-          >
-            <!-- Paper Plane / DM Icon -->
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </a>
-          <button
-            type="button"
-            onclick="closePlayer()"
-            title="Close"
-            class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-700 hover:bg-neutral-200 transition cursor-pointer"
-            aria-label="Close modal"
-          >
-            ✕
-          </button>
-        </div>
+    <div onclick="event.stopPropagation()" class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+        <h3 id="authModalTitle" class="text-sm font-bold text-neutral-900">Login</h3>
+        <button type="button" onclick="closeAuthModal()" class="text-sm font-bold text-neutral-500 cursor-pointer">✕</button>
       </div>
 
-      <!-- Scrollable Instagram Feed Body -->
-      <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar bg-white">
-        <!-- Creator Row -->
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <input id="authEmailInput" type="email" required placeholder="Email" class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
+        <input id="authPasswordInput" type="password" required minlength="6" placeholder="Password" class="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
+        <button id="authSubmitBtn" type="submit" class="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white hover:bg-black cursor-pointer">Login</button>
+      </form>
+
+      <div class="flex items-center justify-between text-xs">
+        <span id="authSwitchHint" class="text-neutral-500">Naya account banana hai?</span>
+        <button id="authSwitchBtn" type="button" onclick="toggleAuthMode()" class="font-semibold text-neutral-900 hover:underline cursor-pointer">Sign Up</button>
+      </div>
+      <p id="authStatusMsg" class="hidden rounded-lg bg-neutral-100 px-3 py-2 text-xs"></p>
+    </div>
+  </div>
+
+  <!-- ==================== INSTAGRAM PLAYER MODAL ==================== -->
+  <div
+    id="playerModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-xs"
+    onclick="closePlayerOnBackdrop(event)"
+  >
+    <div
+      onclick="event.stopPropagation()"
+      class="relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-3xl bg-white text-neutral-900 shadow-2xl"
+    >
+      <!-- Top Bar -->
+      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2.5">
+        <button type="button" onclick="closePlayer()" class="text-sm font-semibold text-neutral-700 hover:text-black cursor-pointer">← Back</button>
+        <span class="ig-wordmark text-[26px] leading-none text-neutral-900">Instagram</span>
+        <a id="modalIgLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-rose-600 hover:underline">IG ↗</a>
+      </div>
+
+      <!-- Scrollable Player Content -->
+      <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar">
+        <!-- Creator Header -->
         <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-neutral-100">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
-              <div class="flex h-full w-full items-center justify-center rounded-full bg-neutral-200 border-2 border-white text-xs font-bold text-neutral-600" id="modalAvatarInitial">
-                R
-              </div>
+              <div id="modalAvatarInitial" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-bold text-neutral-700">R</div>
             </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <button
-                  id="modalCreatorBtn"
-                  type="button"
-                  onclick="filterByCreatorFromModal()"
-                  title="Filter reels by this creator"
-                  class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
-                >
-                  @creator
-                </button>
-                <span id="modalCategoryPill" class="rounded-full border px-2 py-0.5 text-[9px] font-bold">
-                  General
-                </span>
-              </div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer">username</button>
+              <span id="modalCategoryPill" class="rounded-full border px-2 py-0.5 text-[9px] font-bold">General</span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onclick="toggleModalManageDrawer()"
-            title="Edit Category / Delete"
-            class="rounded-full p-1.5 text-neutral-700 hover:bg-neutral-100 transition cursor-pointer"
-          >
+          <button type="button" onclick="toggleModalManageDrawer()" class="rounded-full p-1.5 text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Category / Delete">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="5" cy="12" r="1.7"></circle>
               <circle cx="12" cy="12" r="1.7"></circle>
@@ -815,210 +473,79 @@
           </button>
         </div>
 
-        <!-- Collapsible Manage Drawer (Category & Delete) -->
-        <div id="modalManageDrawer" class="hidden border-b border-neutral-200 bg-neutral-50 px-3.5 py-3 text-xs space-y-2.5">
+        <!-- Category / Delete Drawer -->
+        <div id="modalManageDrawer" class="hidden border-b border-neutral-200 bg-neutral-50 px-3.5 py-3 text-xs space-y-2">
           <div class="flex items-center gap-1.5">
             <div class="relative flex-1">
               <button
-                id="modalCatDropdownBtn"
                 type="button"
                 onclick="toggleModalCategoryMenu(event)"
-                class="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-left text-xs font-semibold text-neutral-900 hover:border-neutral-400 transition cursor-pointer"
+                class="flex min-h-[36px] w-full items-center justify-between rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-left text-xs font-semibold text-neutral-900 cursor-pointer"
               >
-                <span class="truncate">
-                  <span class="text-neutral-500 font-normal mr-1">Category:</span>
-                  <span id="modalCatSelectedText">General</span>
-                </span>
-                <span class="text-[10px] text-neutral-500">▾</span>
+                <span id="modalCatSelectedText">General</span>
+                <span>▾</span>
               </button>
-
-              <div
-                id="modalCatDropdownMenu"
-                onclick="event.stopPropagation()"
-                class="hidden absolute top-full left-0 right-0 z-40 mt-1 max-h-48 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl"
-              ></div>
+              <div id="modalCatDropdownMenu" onclick="event.stopPropagation()" class="hidden absolute top-full left-0 right-0 z-40 mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1 shadow-xl"></div>
             </div>
-
-            <button
-              id="modalSaveCategoryBtn"
-              type="button"
-              onclick="saveModifiedCategory()"
-              class="min-h-[36px] shrink-0 rounded-xl bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-black active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
-            >
-              Save
-            </button>
+            <button id="modalSaveCategoryBtn" type="button" onclick="saveModifiedCategory()" class="min-h-[36px] rounded-lg bg-neutral-900 px-3.5 text-xs font-semibold text-white cursor-pointer">Save</button>
           </div>
-
           <div id="modalCustomCategoryBox" class="hidden">
-            <input
-              id="modalCustomCategoryInput"
-              type="text"
-              placeholder="Nayi category ka naam likhein..."
-              class="min-h-[36px] w-full rounded-xl border border-rose-400 bg-white px-3 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none"
-            />
+            <input id="modalCustomCategoryInput" type="text" placeholder="Nayi category..." class="w-full rounded-lg border border-rose-400 bg-white px-3 py-1.5 text-xs text-neutral-900" />
           </div>
-
-          <div class="flex items-center justify-between gap-2 pt-0.5">
-            <span class="text-[11px] text-neutral-500">Manage saved reel</span>
-            <button
-              id="modalDeleteBtn"
-              type="button"
-              class="rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100 transition cursor-pointer"
-            >
-              Delete Reel
-            </button>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-neutral-500">Manage reel</span>
+            <button id="modalDeleteBtn" type="button" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100 cursor-pointer">Delete Reel</button>
           </div>
-
-          <p id="modalCategoryStatus" class="hidden rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-[11px]"></p>
+          <p id="modalCategoryStatus" class="hidden rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px]"></p>
         </div>
 
         <!-- Video Viewport -->
-        <div id="modalVideoStage" class="relative flex aspect-[9/16] max-h-[54dvh] w-full items-center justify-center bg-black overflow-hidden">
-          <video
-            id="modalVideo"
-            controls
-            playsinline
-            preload="metadata"
-            class="h-full w-full object-contain bg-black"
-          ></video>
+        <div class="relative flex aspect-[9/16] max-h-[60dvh] w-full items-center justify-center bg-black">
+          <video id="modalVideo" controls playsinline preload="metadata" class="h-full w-full object-contain bg-black"></video>
         </div>
 
-        <!-- Instagram Action Icons Row -->
-        <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5">
-          <div class="flex items-center gap-4 text-neutral-900">
-            <button
-              id="modalLikeBtn"
-              type="button"
-              onclick="toggleModalLike()"
-              class="hover:scale-110 active:scale-95 transition cursor-pointer"
-              title="Like"
-            >
+        <!-- Action Row -->
+        <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-neutral-900">
+          <div class="flex items-center gap-4">
+            <button type="button" onclick="toggleModalLike()" class="cursor-pointer">
               <svg id="modalLikeIcon" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
               </svg>
             </button>
-
-            <button
-              type="button"
-              onclick="scrollToSimilarSection()"
-              class="hover:scale-110 active:scale-95 transition cursor-pointer"
-              title="Similar Reels"
-            >
+            <button type="button" onclick="scrollToSimilarSection()" class="cursor-pointer">
               <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
               </svg>
             </button>
-
-            <button
-              type="button"
-              onclick="copyActiveReelLink()"
-              class="hover:scale-110 active:scale-95 transition cursor-pointer"
-              title="Copy Reel Link"
-            >
+            <button type="button" onclick="copyActiveReelLink()" class="cursor-pointer">
               <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
               </svg>
             </button>
           </div>
-
-          <button
-            type="button"
-            onclick="toggleModalManageDrawer()"
-            class="text-neutral-900 hover:scale-110 active:scale-95 transition cursor-pointer"
-            title="Change Category"
-          >
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" onclick="toggleModalManageDrawer()" class="cursor-pointer">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
           </button>
         </div>
 
-        <!-- Likes & Caption Block -->
+        <!-- Likes & Caption -->
         <div class="space-y-1 px-3.5 pb-3 text-[13px]">
           <div id="modalLikesText" class="font-semibold text-neutral-900">120 likes</div>
           <p class="leading-snug text-neutral-800">
             <span id="modalCaptionUser" class="font-semibold text-neutral-900 mr-1.5">creator</span>
             <span id="modalTitle">Reel Title</span>
           </p>
-          <button
-            type="button"
-            onclick="scrollToSimilarSection()"
-            id="similarReelsCount"
-            class="block text-[12px] text-neutral-400 hover:text-neutral-600 transition cursor-pointer"
-          >
-            View similar reels
-          </button>
+          <button id="similarReelsCount" type="button" onclick="scrollToSimilarSection()" class="text-[12px] text-neutral-400 hover:text-neutral-600 cursor-pointer">View similar reels</button>
         </div>
 
-        <!-- Similar Reels Section inside Player -->
-        <div id="similarReelsSection" class="border-t border-neutral-200 bg-neutral-50 px-3.5 py-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <h4 id="similarReelsHeading" class="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-              Similar Reels
-            </h4>
-          </div>
-          <div id="similarReelsList" class="grid grid-cols-2 gap-2.5"></div>
+        <!-- Similar Reels -->
+        <div id="similarReelsSection" class="border-t border-neutral-200 bg-neutral-50 px-3.5 py-3 space-y-2">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Similar Reels</h4>
+          <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
-      </div>
-
-      <!-- Bottom Instagram Navigation Bar -->
-      <div class="grid shrink-0 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900">
-        <button
-          type="button"
-          onclick="closePlayer(); navigateTo('home');"
-          title="Home"
-          class="flex justify-center hover:text-black cursor-pointer"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onclick="closePlayer(); navigateTo('saver'); document.getElementById('searchInput')?.focus();"
-          title="Search"
-          class="flex justify-center text-neutral-700 hover:text-black cursor-pointer"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onclick="closePlayer(); navigateTo('saver'); document.getElementById('reelUrlInput')?.focus();"
-          title="Add Reel"
-          class="flex justify-center text-neutral-700 hover:text-black cursor-pointer"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-            <line x1="12" y1="8" x2="12" y2="16"></line>
-            <line x1="8" y1="12" x2="16" y2="12"></line>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onclick="toggleModalLike()"
-          title="Like Reel"
-          class="flex justify-center text-neutral-700 hover:text-rose-500 cursor-pointer"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onclick="closePlayer(); navigateTo('profile');"
-          title="Profile"
-          class="flex justify-center cursor-pointer"
-        >
-          <span class="h-6 w-6 rounded-full bg-neutral-300 border border-neutral-400"></span>
-        </button>
       </div>
     </div>
   </div>
@@ -1034,25 +561,20 @@
     const LIKED_REELS_STORAGE_KEY = "reelflix_liked_reels";
 
     const CATEGORY_COLOR_MAP = {
-      bikini: "bg-pink-600/90 text-white border-pink-400/40 shadow-sm shadow-pink-600/25",
-      romance: "bg-rose-600/90 text-white border-rose-400/40 shadow-sm shadow-rose-600/25",
-      general: "bg-sky-600/90 text-white border-sky-400/40 shadow-sm shadow-sky-600/25",
-      saree: "bg-amber-500/95 text-slate-950 border-amber-300/60 shadow-sm shadow-amber-500/25",
+      bikini: "bg-pink-600 text-white border-pink-600",
+      romance: "bg-rose-600 text-white border-rose-600",
+      general: "bg-sky-600 text-white border-sky-600",
+      saree: "bg-amber-500 text-neutral-950 border-amber-500",
     };
 
     const EXTRA_CATEGORY_PALETTE = [
-      "bg-violet-600/90 text-white border-violet-400/40 shadow-sm shadow-violet-600/25",
-      "bg-emerald-600/90 text-white border-emerald-400/40 shadow-sm shadow-emerald-600/25",
-      "bg-teal-600/90 text-white border-teal-400/40 shadow-sm shadow-teal-600/25",
-      "bg-indigo-600/90 text-white border-indigo-400/40 shadow-sm shadow-indigo-600/25",
-      "bg-orange-600/90 text-white border-orange-400/40 shadow-sm shadow-orange-600/25",
-      "bg-fuchsia-600/90 text-white border-fuchsia-400/40 shadow-sm shadow-fuchsia-600/25",
-      "bg-cyan-600/90 text-white border-cyan-400/40 shadow-sm shadow-cyan-600/25",
-      "bg-lime-500/95 text-slate-950 border-lime-300/60 shadow-sm shadow-lime-500/25",
+      "bg-violet-600 text-white border-violet-600",
+      "bg-emerald-600 text-white border-emerald-600",
+      "bg-indigo-600 text-white border-indigo-600",
+      "bg-orange-600 text-white border-orange-600",
     ];
 
-    let activePage = "home";
-    let saverViewMode = localStorage.getItem("reelflix_saver_view") || "ig";
+    let activeTab = "home";
     let selectedCategory = "All";
     let selectedCreator = "";
     let allReels = [];
@@ -1067,6 +589,79 @@
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
 
+    function showToast(msg) {
+      const el = document.getElementById("igToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    // ==================== TAB NAVIGATION (BOTTOM BAR) ====================
+    function switchTab(tab) {
+      const valid = ["home", "search", "likes", "profile"].includes(tab) ? tab : "home";
+      activeTab = valid;
+
+      document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
+      document.getElementById("tabSearch").classList.toggle("hidden", valid !== "search");
+      document.getElementById("tabLikes").classList.toggle("hidden", valid !== "likes");
+      document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
+
+      // Bottom bar icon active states
+      const homeIcon = document.getElementById("navIconHome");
+      const searchIcon = document.getElementById("navIconSearch");
+      const likesIcon = document.getElementById("navIconLikes");
+      const profileIcon = document.getElementById("navIconProfile");
+
+      homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
+      homeIcon.setAttribute("stroke", "currentColor");
+      homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
+
+      searchIcon.setAttribute("stroke-width", valid === "search" ? "2.6" : "1.9");
+
+      likesIcon.setAttribute("fill", valid === "likes" ? "#e11d48" : "none");
+      likesIcon.setAttribute("stroke", valid === "likes" ? "#e11d48" : "currentColor");
+
+      profileIcon.className =
+        valid === "profile"
+          ? "h-6 w-6 rounded-full bg-neutral-300 border-2 border-neutral-900"
+          : "h-6 w-6 rounded-full bg-neutral-300 border-2 border-transparent";
+
+      if (valid === "home") renderHomeFeed();
+      if (valid === "search") {
+        renderExploreGrid();
+        setTimeout(() => document.getElementById("searchInput")?.focus(), 50);
+      }
+      if (valid === "likes") renderLikedGrid();
+      if (valid === "profile") renderProfileTab();
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHomeAndReset() {
+      selectedCategory = "All";
+      selectedCreator = "";
+      renderStoryCategories();
+      updateCreatorBanner();
+      switchTab("home");
+    }
+
+    // ==================== ADD REEL MODAL ====================
+    function openAddReelModal() {
+      const modal = document.getElementById("addReelModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("reelUrlInput")?.focus(), 40);
+    }
+
+    function closeAddReelModal() {
+      const modal = document.getElementById("addReelModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // ==================== LIKES ====================
     function getLikedReelIds() {
       try {
         const arr = JSON.parse(localStorage.getItem(LIKED_REELS_STORAGE_KEY) || "[]");
@@ -1083,15 +678,14 @@
       if (set.has(key)) set.delete(key);
       else set.add(key);
       localStorage.setItem(LIKED_REELS_STORAGE_KEY, JSON.stringify(Array.from(set)));
-      if (String(activePlayerReelId) === key) {
-        syncModalLikeUi(key);
-      }
-      renderReels();
+      if (String(activePlayerReelId) === key) syncModalLikeUi(key);
+      renderHomeFeed();
+      if (activeTab === "likes") renderLikedGrid();
+      renderProfileTab();
     }
 
     function toggleModalLike() {
-      if (!activePlayerReelId) return;
-      toggleReelLikeById(activePlayerReelId);
+      if (activePlayerReelId) toggleReelLikeById(activePlayerReelId);
     }
 
     function syncModalLikeUi(reelId) {
@@ -1102,216 +696,24 @@
         icon.setAttribute("fill", liked ? "#e11d48" : "none");
         icon.setAttribute("stroke", liked ? "#e11d48" : "currentColor");
       }
-      if (text) {
-        text.textContent = liked ? "121 likes" : "120 likes";
-      }
+      if (text) text.textContent = liked ? "121 likes" : "120 likes";
     }
 
-    function toggleModalManageDrawer() {
-      const drawer = document.getElementById("modalManageDrawer");
-      if (!drawer) return;
-      drawer.classList.toggle("hidden");
-    }
-
-    function scrollToSimilarSection() {
-      document.getElementById("similarReelsSection")?.scrollIntoView({ behavior: "smooth" });
-    }
-
-    async function copyActiveReelLink() {
-      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
-      const url = (reel?.source_url || "").trim();
-      if (!url) return;
-      try {
-        await navigator.clipboard.writeText(url);
-        const statusEl = document.getElementById("modalCategoryStatus");
-        const drawer = document.getElementById("modalManageDrawer");
-        if (drawer) drawer.classList.remove("hidden");
-        if (statusEl) {
-          statusEl.classList.remove("hidden");
-          statusEl.className = "rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-700";
-          statusEl.textContent = "Instagram link copied!";
-        }
-      } catch (_) {}
-    }
-
-    function setSaverViewMode(mode) {
-      saverViewMode = mode === "grid" ? "grid" : "ig";
-      localStorage.setItem("reelflix_saver_view", saverViewMode);
-      syncSaverViewButtons();
-      renderReels();
-    }
-
-    function syncSaverViewButtons() {
-      const igBtn = document.getElementById("viewModeIgBtn");
-      const gridBtn = document.getElementById("viewModeGridBtn");
-      if (!igBtn || !gridBtn) return;
-
-      igBtn.className =
-        saverViewMode === "ig"
-          ? "rounded-lg px-2.5 py-1.5 text-[11px] font-bold bg-white text-neutral-900 transition cursor-pointer"
-          : "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer";
-
-      gridBtn.className =
-        saverViewMode === "grid"
-          ? "rounded-lg px-2.5 py-1.5 text-[11px] font-bold bg-white text-neutral-900 transition cursor-pointer"
-          : "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-white transition cursor-pointer";
-    }
-
-    function syncNavState(page) {
-      const views = {
-        home: document.getElementById("homeHubView"),
-        saver: document.getElementById("reelSaverView"),
-        profile: document.getElementById("profileView"),
-      };
-
-      Object.entries(views).forEach(([key, el]) => {
-        if (!el) return;
-        if (key === page) el.classList.remove("hidden");
-        else el.classList.add("hidden");
-      });
-
-      const desktopBtns = {
-        home: document.getElementById("navHomeBtn"),
-        saver: document.getElementById("navSaverBtn"),
-        profile: document.getElementById("navProfileBtn"),
-      };
-      Object.entries(desktopBtns).forEach(([key, btn]) => {
-        if (!btn) return;
-        btn.className =
-          key === page
-            ? "rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
-            : "rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
-      });
-
-      const mobileBtns = {
-        home: document.getElementById("mobNavHomeBtn"),
-        saver: document.getElementById("mobNavSaverBtn"),
-        profile: document.getElementById("mobNavProfileBtn"),
-      };
-      Object.entries(mobileBtns).forEach(([key, btn]) => {
-        if (!btn) return;
-        btn.className =
-          key === page
-            ? "flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
-            : "flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
-      });
-    }
-
-    function navigateTo(page, updateHash = true) {
-      const validPage = ["home", "saver", "profile"].includes(page) ? page : "home";
-      activePage = validPage;
-      syncNavState(validPage);
-      syncProfileUi();
-
-      if (updateHash) {
-        const nextHash = validPage === "home" ? "#/home" : `#/${validPage}`;
-        if (window.location.hash !== nextHash) {
-          history.replaceState(null, "", nextHash);
-        }
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    window.addEventListener("hashchange", () => {
-      const h = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
-      if (["home", "saver", "profile"].includes(h)) {
-        navigateTo(h, false);
-      }
-    });
-
-    function syncProfileUi() {
-      const customCats = loadSavedCustomCategories();
-      const allCats = getAllCategories().filter((c) => c !== "All");
-
-      const hubReelsEl = document.getElementById("hubReelCount");
-      const hubCatsEl = document.getElementById("hubCategoryCount");
-      const hubAuthPill = document.getElementById("hubAuthStatusPill");
-
-      if (hubReelsEl) hubReelsEl.textContent = String(allReels.length);
-      if (hubCatsEl) hubCatsEl.textContent = String(allCats.length);
-      if (hubAuthPill) {
-        hubAuthPill.textContent = currentSessionUser ? "Signed In" : "Guest / Default";
-      }
-
-      const sessionBadge = document.getElementById("profileSessionBadge");
-      const emailText = document.getElementById("profileEmailText");
-      const uidText = document.getElementById("profileUserIdText");
-      const reelsTotalEl = document.getElementById("profileReelsTotal");
-      const customCountEl = document.getElementById("profileCustomCatsCount");
-      const catsListEl = document.getElementById("profileCategoriesList");
-      const authActionBtn = document.getElementById("profileAuthActionBtn");
-      const logoutActionBtn = document.getElementById("profileLogoutActionBtn");
-
-      if (sessionBadge) sessionBadge.textContent = currentSessionUser ? "Active Session" : "Guest Mode";
-      if (emailText) emailText.textContent = currentSessionUser?.email || "Not signed in (using default workspace)";
-      if (uidText) uidText.textContent = currentSessionUser?.id || DEFAULT_USER_ID;
-      if (reelsTotalEl) reelsTotalEl.textContent = String(allReels.length);
-      if (customCountEl) customCountEl.textContent = String(customCats.length);
-      if (authActionBtn) authActionBtn.classList.toggle("hidden", Boolean(currentSessionUser));
-      if (logoutActionBtn) logoutActionBtn.classList.toggle("hidden", !currentSessionUser);
-      if (catsListEl) {
-        catsListEl.innerHTML = allCats
-          .map(
-            (cat) =>
-              `<span class="rounded-full border px-3 py-1 text-xs font-semibold ${getCategoryBadgeClass(cat)}">${escapeHtml(cat)}</span>`
-          )
-          .join("");
-      }
-    }
-
+    // ==================== AUTH ====================
     function syncAuthUi(user) {
       currentSessionUser = user || null;
-      const badge = document.getElementById("authUserBadge");
-      const loginBtn = document.getElementById("loginOpenBtn");
-      const logoutBtn = document.getElementById("logoutBtn");
-
-      if (currentSessionUser) {
-        if (badge) {
-          badge.textContent = currentSessionUser.email || currentSessionUser.id;
-          badge.classList.remove("hidden");
-        }
-        if (loginBtn) loginBtn.classList.add("hidden");
-        if (logoutBtn) logoutBtn.classList.remove("hidden");
-      } else {
-        if (badge) {
-          badge.textContent = "";
-          badge.classList.add("hidden");
-        }
-        if (loginBtn) loginBtn.classList.remove("hidden");
-        if (logoutBtn) logoutBtn.classList.add("hidden");
-      }
-      syncProfileUi();
+      renderProfileTab();
     }
 
     function openAuthModal(mode = "login") {
       authMode = mode;
-      const title = document.getElementById("authModalTitle");
-      const submitBtn = document.getElementById("authSubmitBtn");
-      const hint = document.getElementById("authSwitchHint");
-      const switchBtn = document.getElementById("authSwitchBtn");
-      const msg = document.getElementById("authStatusMsg");
-
-      if (msg) {
-        msg.classList.add("hidden");
-        msg.textContent = "";
-      }
-
-      if (authMode === "signup") {
-        title.textContent = "Create REELFLIX Account";
-        submitBtn.textContent = "Sign Up";
-        hint.textContent = "Pehle se account hai?";
-        switchBtn.textContent = "Login";
-      } else {
-        title.textContent = "Login to REELFLIX";
-        submitBtn.textContent = "Login";
-        hint.textContent = "Naya account banana hai?";
-        switchBtn.textContent = "Sign Up";
-      }
-
+      document.getElementById("authModalTitle").textContent = mode === "signup" ? "Create Account" : "Login";
+      document.getElementById("authSubmitBtn").textContent = mode === "signup" ? "Sign Up" : "Login";
+      document.getElementById("authSwitchHint").textContent = mode === "signup" ? "Pehle se account hai?" : "Naya account banana hai?";
+      document.getElementById("authSwitchBtn").textContent = mode === "signup" ? "Login" : "Sign Up";
       const modal = document.getElementById("authModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      setTimeout(() => document.getElementById("authEmailInput")?.focus(), 40);
     }
 
     function closeAuthModal() {
@@ -1320,93 +722,41 @@
       modal.classList.remove("flex");
     }
 
-    function closeAuthOnBackdrop(event) {
-      if (event.target.id === "authModal") closeAuthModal();
-    }
-
     function toggleAuthMode() {
       openAuthModal(authMode === "login" ? "signup" : "login");
     }
 
     async function handleAuthSubmit(event) {
       event.preventDefault();
-      const email = (document.getElementById("authEmailInput").value || "").trim();
-      const password = document.getElementById("authPasswordInput").value || "";
-      const submitBtn = document.getElementById("authSubmitBtn");
+      const email = document.getElementById("authEmailInput").value.trim();
+      const password = document.getElementById("authPasswordInput").value;
       const msg = document.getElementById("authStatusMsg");
-
-      if (!sbClient) {
-        msg.classList.remove("hidden");
-        msg.className = "rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-300";
-        msg.textContent = "Supabase client initialized nahi hai.";
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = authMode === "signup" ? "Signing up..." : "Logging in...";
+      if (!sbClient) return;
       msg.classList.remove("hidden");
-      msg.className = "rounded-xl border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-200";
       msg.textContent = "Please wait...";
-
       try {
-        if (authMode === "signup") {
-          const { data, error } = await sbClient.auth.signUp({ email, password });
-          if (error) throw error;
-          if (data?.user) syncAuthUi(data.user);
-          msg.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-300";
-          msg.textContent = data?.session
-            ? "Account ban gaya aur aap login ho chuke hain!"
-            : "Signup ho gaya! Agar email confirmation on hai toh inbox check karein, warna login karein.";
-          if (data?.session) {
-            closeAuthModal();
-            await fetchReels();
-          }
-        } else {
-          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          syncAuthUi(data?.user || null);
-          msg.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3 py-2 text-xs text-emerald-300";
-          msg.textContent = "Login successful!";
-          closeAuthModal();
-          await fetchReels();
-        }
+        const res = authMode === "signup"
+          ? await sbClient.auth.signUp({ email, password })
+          : await sbClient.auth.signInWithPassword({ email, password });
+        if (res.error) throw res.error;
+        syncAuthUi(res.data?.user || null);
+        closeAuthModal();
+        showToast("Logged in!");
+        await fetchReels();
       } catch (err) {
-        msg.className = "rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-300";
-        msg.textContent = err.message || "Authentication failed";
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = authMode === "signup" ? "Sign Up" : "Login";
+        msg.textContent = err.message || "Auth failed";
       }
     }
 
     async function handleLogout() {
-      const feedback = document.getElementById("formFeedback");
-      try {
-        if (sbClient) {
-          const { error } = await sbClient.auth.signOut();
-          if (error) throw error;
-        }
-        syncAuthUi(null);
-        closePlayer();
-        if (feedback) {
-          feedback.className = "mt-3 text-xs text-amber-300";
-          feedback.textContent = "Aap logout ho chuke hain.";
-        }
-        await fetchReels();
-      } catch (err) {
-        if (feedback) {
-          feedback.className = "mt-3 text-xs text-red-400";
-          feedback.textContent = `Logout error: ${err.message}`;
-        }
-      }
+      if (sbClient) await sbClient.auth.signOut();
+      syncAuthUi(null);
+      closePlayer();
+      showToast("Logged out");
+      await fetchReels();
     }
 
-    function updateTotalBadge(count = allReels.length) {
-      const badge = document.getElementById("totalReelsBadge");
-      if (badge) badge.textContent = `${count} ${count === 1 ? "Reel" : "Reels"}`;
-      syncProfileUi();
-    }
-
+    // ==================== CATEGORIES ====================
     function getCategoryBadgeClass(category) {
       const key = String(category || "General").trim().toLowerCase();
       if (CATEGORY_COLOR_MAP[key]) return CATEGORY_COLOR_MAP[key];
@@ -1424,273 +774,36 @@
 
     function formatCategoryLabel(raw) {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
-      if (!cleaned) return "";
-      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-    }
-
-    function normalizeText(raw) {
-      return String(raw || "")
-        .toLowerCase()
-        .replace(/[_@|•·—–-]+/g, " ")
-        .replace(/[^a-z0-9\s]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function extractShortcode(rawUrl) {
-      const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
-      return m ? m[1].toLowerCase() : "";
-    }
-
-    function normalizeUrlComparable(rawUrl) {
-      return String(rawUrl || "")
-        .trim()
-        .toLowerCase()
-        .replace(/^https?:\/\/(www\.)?/, "")
-        .split("?")[0]
-        .replace(/\/+$/, "");
-    }
-
-    function findDuplicateReel(url) {
-      const targetNorm = normalizeUrlComparable(url);
-      const targetCode = extractShortcode(url);
-      return (
-        allReels.find((r) => {
-          const src = String(r.source_url || r.reel_url || r.url || "");
-          if (!src) return false;
-          const srcNorm = normalizeUrlComparable(src);
-          const srcCode = extractShortcode(src);
-          return (targetNorm && srcNorm === targetNorm) || (targetCode && srcCode && srcCode === targetCode);
-        }) || null
-      );
-    }
-
-    function clearDuplicateWarning() {
-      pendingDuplicatePayload = null;
-      const box = document.getElementById("duplicateWarningBox");
-      const text = document.getElementById("duplicateWarningText");
-      if (box) box.classList.add("hidden");
-      if (text) text.textContent = "";
-    }
-
-    function selectCreatorFilter(creatorHandle, event = null) {
-      if (event) event.stopPropagation();
-      const clean = String(creatorHandle || "").trim();
-      if (!clean) return;
-      selectedCreator = clean;
-      updateCreatorFilterBar();
-      renderReels();
-    }
-
-    function clearCreatorFilter() {
-      selectedCreator = "";
-      updateCreatorFilterBar();
-      renderReels();
-    }
-
-    function filterByCreatorFromModal() {
-      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
-      const creator = reel?.ig_username || "@instagram_creator";
-      closePlayer();
-      navigateTo("saver");
-      selectCreatorFilter(creator);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function updateCreatorFilterBar() {
-      const bar = document.getElementById("activeCreatorBar");
-      const label = document.getElementById("activeCreatorLabel");
-      if (!bar || !label) return;
-      if (selectedCreator) {
-        label.textContent = selectedCreator;
-        bar.classList.remove("hidden");
-        bar.classList.add("flex");
-      } else {
-        bar.classList.add("hidden");
-        bar.classList.remove("flex");
-      }
-    }
-
-    function exportJsonBackup() {
-      const payload = {
-        app: "REELFLIX",
-        exported_at: new Date().toISOString(),
-        custom_categories: loadSavedCustomCategories(),
-        reels: allReels,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reelflix-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-
-      const feedback = document.getElementById("formFeedback");
-      if (feedback) {
-        feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `Backup exported (${allReels.length} reels).`;
-      }
-    }
-
-    function triggerJsonImport() {
-      const input = document.getElementById("importJsonInput");
-      if (input) {
-        input.value = "";
-        input.click();
-      }
-    }
-
-    async function handleJsonImportFile(event) {
-      const file = event.target.files?.[0];
-      const feedback = document.getElementById("formFeedback");
-      if (!file) return;
-
-      try {
-        const rawText = await file.text();
-        const parsed = JSON.parse(rawText);
-        const importedCats = Array.isArray(parsed.custom_categories) ? parsed.custom_categories : [];
-        const importedReels = Array.isArray(parsed.reels) ? parsed.reels : Array.isArray(parsed) ? parsed : [];
-
-        const existingCats = loadSavedCustomCategories();
-        const seenCatKeys = new Set([
-          ...BASE_CATEGORIES.map((c) => c.toLowerCase()),
-          ...existingCats.map((c) => c.toLowerCase()),
-        ]);
-
-        for (const c of importedCats) {
-          const formatted = formatCategoryLabel(c);
-          if (formatted && !seenCatKeys.has(formatted.toLowerCase())) {
-            seenCatKeys.add(formatted.toLowerCase());
-            existingCats.push(formatted);
-          }
-        }
-
-        for (const r of importedReels) {
-          const formatted = formatCategoryLabel(r?.category);
-          if (formatted && !seenCatKeys.has(formatted.toLowerCase())) {
-            seenCatKeys.add(formatted.toLowerCase());
-            existingCats.push(formatted);
-          }
-        }
-
-        localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existingCats));
-
-        if (importedReels.length) {
-          const byId = new Map(allReels.map((r) => [String(r.id), r]));
-          for (const item of importedReels) {
-            if (item && item.id != null && !byId.has(String(item.id))) {
-              byId.set(String(item.id), item);
-            }
-          }
-          allReels = Array.from(byId.values());
-          updateTotalBadge(allReels.length);
-        }
-
-        renderCategoryPills();
-        syncCategorySelectOptions();
-        renderReels();
-        syncProfileUi();
-
-        if (feedback) {
-          feedback.className = "mt-3 text-xs text-emerald-400";
-          feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} reels merged.`;
-        }
-      } catch (err) {
-        if (feedback) {
-          feedback.className = "mt-3 text-xs text-red-400";
-          feedback.textContent = `JSON Import error: ${err.message || "Invalid JSON file"}`;
-        }
-      }
-    }
-
-    function extractSubjectPhrases(reel) {
-      const rawTitle = String(reel.ai_title || "");
-      const phrases = new Set();
-      const normFull = normalizeText(rawTitle);
-      if (normFull.length >= 2) phrases.add(normFull);
-
-      const parts = rawTitle
-        .split(/\s*(?:—|–|-|\||:|\/|\bby\b|\bwith\b|\bfeat\.?\b|\bft\.?\b)\s*/i)
-        .map((p) => normalizeText(p))
-        .filter((p) => p.length >= 2);
-      for (const p of parts) phrases.add(p);
-
-      const stopWords = new Set([
-        "the", "and", "for", "with", "from", "reel", "reels", "video", "short", "shorts",
-        "feed", "paparazzi", "brings", "elegance", "style", "look", "vibe", "mood", "new",
-        "latest", "hot", "cute", "desi", "indian", "official", "clip", "viral", "trending",
-      ]);
-
-      const words = normFull.split(" ").filter((w) => w.length >= 3 && !stopWords.has(w));
-      return { phrases: Array.from(phrases), words };
-    }
-
-    function getMatchScore(currentReel, candidateReel) {
-      const curr = extractSubjectPhrases(currentReel);
-      const candText = `${normalizeText(candidateReel.ai_title)} ${normalizeText(candidateReel.ig_username)}`;
-      const candTitle = normalizeText(candidateReel.ai_title);
-      const currTitle = normalizeText(currentReel.ai_title);
-
-      if (!currTitle || !candTitle) return 0;
-      if (currTitle === candTitle) return 100;
-
-      let score = 0;
-      for (const phrase of curr.phrases) {
-        if (phrase.length >= 4 && candText.includes(phrase)) {
-          score = Math.max(score, 80 + Math.min(phrase.length, 15));
-        }
-      }
-
-      if (score === 0 && curr.words.length > 0) {
-        const matchedWords = curr.words.filter((w) => candText.includes(w));
-        if (matchedWords.length >= 2) score = 65 + matchedWords.length * 5;
-        else if (matchedWords.length === 1 && matchedWords[0].length >= 5) score = 50;
-      }
-      return score;
+      return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : "";
     }
 
     function loadSavedCustomCategories() {
       try {
         const raw = JSON.parse(localStorage.getItem(CUSTOM_CAT_STORAGE_KEY) || "[]");
         return Array.isArray(raw) ? raw.filter(Boolean) : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
 
     function saveCustomCategory(catName) {
       const formatted = formatCategoryLabel(catName);
       if (!formatted) return;
       const existing = loadSavedCustomCategories();
-      const existsInBase = BASE_CATEGORIES.some((c) => c.toLowerCase() === formatted.toLowerCase());
-      const existsInCustom = existing.some((c) => c.toLowerCase() === formatted.toLowerCase());
-      if (!existsInBase && !existsInCustom) {
+      if (!BASE_CATEGORIES.some((c) => c.toLowerCase() === formatted.toLowerCase()) && !existing.some((c) => c.toLowerCase() === formatted.toLowerCase())) {
         existing.push(formatted);
         localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existing));
       }
       syncCategorySelectOptions(formatted);
-      syncProfileUi();
     }
 
     function getExtraCategories() {
       const customSaved = loadSavedCustomCategories();
-      const fromReels = allReels
-        .map((r) => (r.category || "").trim())
-        .filter((c) => c && !BASE_CATEGORIES.some((b) => b.toLowerCase() === c.toLowerCase()));
-
-      const extraCats = [];
+      const fromReels = allReels.map((r) => (r.category || "").trim()).filter((c) => c && !BASE_CATEGORIES.some((b) => b.toLowerCase() === c.toLowerCase()));
       const seen = new Set(BASE_CATEGORIES.map((b) => b.toLowerCase()));
+      const extra = [];
       for (const cat of [...customSaved, ...fromReels]) {
-        const k = cat.toLowerCase();
-        if (!seen.has(k)) {
-          seen.add(k);
-          extraCats.push(cat);
-        }
+        if (!seen.has(cat.toLowerCase())) { seen.add(cat.toLowerCase()); extra.push(cat); }
       }
-      return extraCats;
+      return extra;
     }
 
     function getAllCategories() {
@@ -1701,77 +814,417 @@
       const select = document.getElementById("reelCategorySelect");
       const currentVal = selectedValue || select.value;
       const options = [...BASE_CATEGORIES, ...getExtraCategories()];
-
-      select.innerHTML =
-        options.map((cat) => `<option value="${escapeAttr(cat)}">${escapeHtml(cat)}</option>`).join("") +
-        `<option value="__NEW__">+ New Category</option>`;
-
-      if (currentVal && Array.from(select.options).some((o) => o.value === currentVal)) {
-        select.value = currentVal;
-      } else {
-        select.value = "General";
-      }
+      select.innerHTML = options.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") + `<option value="__NEW__">+ New Category</option>`;
+      select.value = Array.from(select.options).some((o) => o.value === currentVal) ? currentVal : "General";
       handleCategorySelectChange();
     }
 
-    function setModalCategoryChoice(value, labelText = null) {
-      modalSelectedCategoryValue = value;
-      const displayLabel = labelText || (value === "__NEW__" ? "+ New Category" : value);
-      document.getElementById("modalCatSelectedText").textContent = displayLabel;
-
-      const box = document.getElementById("modalCustomCategoryBox");
-      const input = document.getElementById("modalCustomCategoryInput");
-      if (value === "__NEW__") {
-        box.classList.remove("hidden");
-        input.focus();
-      } else {
-        box.classList.add("hidden");
-        input.value = "";
-      }
+    function handleCategorySelectChange() {
+      const select = document.getElementById("reelCategorySelect");
+      const box = document.getElementById("customCategoryBox");
+      const input = document.getElementById("customCategoryInput");
+      if (select.value === "__NEW__") { box.classList.remove("hidden"); input.required = true; }
+      else { box.classList.add("hidden"); input.required = false; input.value = ""; }
     }
 
-    function syncModalCategorySelectOptions(currentCat) {
-      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
-      const matched = options.find((c) => c.toLowerCase() === String(currentCat || "").toLowerCase());
-      const finalOptions = matched || !currentCat ? options : [currentCat, ...options];
-      const activeChoice = matched || currentCat || "General";
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderStoryCategories();
+      renderExploreCategoryPills();
+      renderHomeFeed();
+      renderExploreGrid();
+    }
 
-      const menu = document.getElementById("modalCatDropdownMenu");
-      const itemsHtml = finalOptions
+    function renderStoryCategories() {
+      const strip = document.getElementById("storyCategoryStrip");
+      if (!strip) return;
+      const cats = getAllCategories();
+      strip.innerHTML = cats
         .map((cat) => {
-          const isSelected = cat.toLowerCase() === String(modalSelectedCategoryValue || activeChoice).toLowerCase();
+          const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+          const initial = cat === "All" ? "ALL" : cat.slice(0, 2).toUpperCase();
           return `
             <button
               type="button"
-              onclick="pickModalCategoryOption('${escapeAttr(cat)}')"
-              class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition cursor-pointer ${
-                isSelected ? "bg-rose-50 text-rose-700 font-semibold" : "text-neutral-800 hover:bg-neutral-100"
-              }"
+              onclick="selectCategory('${escapeAttr(cat)}')"
+              class="flex shrink-0 flex-col items-center gap-1 cursor-pointer"
             >
-              <span class="flex items-center gap-2">
-                <span class="inline-block h-2.5 w-2.5 rounded-full border ${getCategoryBadgeClass(cat)}"></span>
-                <span>${escapeHtml(cat)}</span>
+              <div class="${active ? "ig-story-ring" : "bg-neutral-300"} h-14 w-14 rounded-full p-[2.5px] transition">
+                <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-800"} text-xs font-bold">
+                  ${escapeHtml(initial)}
+                </div>
+              </div>
+              <span class="max-w-[60px] truncate text-[11px] ${active ? "font-bold text-neutral-900" : "text-neutral-600"}">
+                ${escapeHtml(cat)}
               </span>
-              ${isSelected ? '<span class="text-rose-600">✓</span>' : ""}
             </button>
           `;
         })
         .join("");
+    }
 
-      const newCatItem = `
-        <div class="my-1 border-t border-neutral-200"></div>
+    function renderExploreCategoryPills() {
+      const el = document.getElementById("exploreCategoryPills");
+      if (!el) return;
+      el.innerHTML = getAllCategories()
+        .map((cat) => {
+          const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+          return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}">${escapeHtml(cat)}</button>`;
+        })
+        .join("");
+    }
+
+    // ==================== CREATOR FILTER ====================
+    function selectCreatorFilter(creatorHandle, event = null) {
+      if (event) event.stopPropagation();
+      selectedCreator = String(creatorHandle || "").trim();
+      updateCreatorBanner();
+      switchTab("home");
+    }
+
+    function clearCreatorFilter() {
+      selectedCreator = "";
+      updateCreatorBanner();
+      renderHomeFeed();
+    }
+
+    function updateCreatorBanner() {
+      const bar = document.getElementById("activeCreatorBanner");
+      const text = document.getElementById("activeCreatorText");
+      if (selectedCreator) {
+        text.textContent = `Creator: ${selectedCreator}`;
+        bar.classList.remove("hidden");
+        bar.classList.add("flex");
+      } else {
+        bar.classList.add("hidden");
+        bar.classList.remove("flex");
+      }
+    }
+
+    function filterByCreatorFromModal() {
+      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      closePlayer();
+      selectCreatorFilter(reel?.ig_username || "@instagram_creator");
+    }
+
+    // ==================== FETCH & RENDER VIEWS ====================
+    async function getCurrentUserId() {
+      if (currentSessionUser?.id) return currentSessionUser.id;
+      return DEFAULT_USER_ID;
+    }
+
+    async function fetchReels() {
+      const feed = document.getElementById("homeReelsFeed");
+      feed.innerHTML = `<div class="py-16 text-center text-xs text-neutral-400">Loading reels...</div>`;
+      try {
+        if (sbClient) {
+          const { data, error } = await sbClient.from("user_reels").select("*").order("created_at", { ascending: false });
+          if (error) throw error;
+          allReels = data || [];
+        }
+        syncCategorySelectOptions();
+        renderStoryCategories();
+        renderExploreCategoryPills();
+        renderHomeFeed();
+        renderExploreGrid();
+        renderLikedGrid();
+        renderProfileTab();
+      } catch (err) {
+        feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderHomeFeed() {
+      const feed = document.getElementById("homeReelsFeed");
+      const empty = document.getElementById("homeEmptyState");
+      const likedSet = getLikedReelIds();
+
+      const filtered = allReels.filter((reel) => {
+        const cat = (reel.category || "General").trim();
+        const creator = (reel.ig_username || "@instagram_creator").trim();
+        return (
+          (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
+          (!selectedCreator || creator.toLowerCase() === selectedCreator.toLowerCase())
+        );
+      });
+
+      if (!filtered.length) {
+        feed.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      feed.innerHTML = filtered
+        .map((reel) => {
+          const id = reel.id;
+          const title = reel.ai_title || "Untitled Reel";
+          const creator = reel.ig_username || "@instagram_creator";
+          const cleanUser = creator.replace(/^@/, "");
+          const initial = (cleanUser[0] || "R").toUpperCase();
+          const category = reel.category || "General";
+          const thumb = reel.thumbnail_url || "";
+          const isLiked = likedSet.has(String(id));
+
+          return `
+            <article class="bg-white">
+              <!-- Post Header -->
+              <div class="flex items-center justify-between px-3.5 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
+                    <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-bold text-neutral-700">
+                      ${escapeHtml(initial)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                    class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
+                  >
+                    ${escapeHtml(cleanUser)}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="openPlayer('${escapeAttr(id)}')"
+                  class="px-1.5 text-neutral-700 hover:text-black cursor-pointer"
+                >
+                  •••
+                </button>
+              </div>
+
+              <!-- Post Media -->
+              <div
+                onclick="openPlayer('${escapeAttr(id)}')"
+                class="relative aspect-square w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
+              >
+                ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover" />` : ""}
+                <span class="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xs text-white backdrop-blur">
+                  ▶
+                </span>
+              </div>
+
+              <!-- Action Icons -->
+              <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-neutral-900">
+                <div class="flex items-center gap-4">
+                  <button type="button" onclick="toggleReelLikeById('${escapeAttr(id)}', event)" class="cursor-pointer">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="${isLiked ? "#e11d48" : "none"}" stroke="${isLiked ? "#e11d48" : "currentColor"}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                  </button>
+                  <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                    </svg>
+                  </button>
+                  <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                  </button>
+                </div>
+
+                <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Likes & Caption -->
+              <div class="space-y-1 px-3.5 pb-4 text-[13px]">
+                <div class="font-semibold text-neutral-900">${isLiked ? "121 likes" : "120 likes"}</div>
+                <p class="leading-snug text-neutral-800">
+                  <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
+                  ${escapeHtml(title)}
+                </p>
+                <button
+                  type="button"
+                  onclick="selectCategory('${escapeAttr(category)}')"
+                  class="text-[12px] text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                >
+                  View in ${escapeHtml(category)}
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function buildGridTile(reel) {
+      const thumb = reel.thumbnail_url || "";
+      const title = reel.ai_title || "Reel";
+      return `
         <button
           type="button"
-          onclick="pickModalCategoryOption('__NEW__')"
-          class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+          onclick="openPlayer('${escapeAttr(reel.id)}')"
+          class="group relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 cursor-pointer"
         >
-          <span>+ New Category</span>
-          <span>+</span>
+          ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />` : ""}
+          <span class="absolute right-1.5 top-1.5 rounded bg-black/50 px-1 py-0.5 text-[9px] font-bold text-white">▶</span>
         </button>
       `;
+    }
 
-      menu.innerHTML = itemsHtml + newCatItem;
-      setModalCategoryChoice(activeChoice, activeChoice);
+    function renderExploreGrid() {
+      const grid = document.getElementById("exploreGrid");
+      const empty = document.getElementById("exploreEmptyState");
+      const query = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+
+      const filtered = allReels.filter((reel) => {
+        const cat = (reel.category || "General").trim();
+        const creator = (reel.ig_username || "").toLowerCase();
+        const title = (reel.ai_title || "").toLowerCase();
+        return (
+          (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
+          (!query || title.includes(query) || creator.includes(query))
+        );
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map(buildGridTile).join("");
+    }
+
+    function renderLikedGrid() {
+      const grid = document.getElementById("likedReelsGrid");
+      const empty = document.getElementById("likesEmptyState");
+      const likedSet = getLikedReelIds();
+      const liked = allReels.filter((r) => likedSet.has(String(r.id)));
+
+      if (!liked.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      grid.innerHTML = liked.map(buildGridTile).join("");
+    }
+
+    function renderProfileTab() {
+      const likedCount = getLikedReelIds().size;
+      const catsCount = getAllCategories().filter((c) => c !== "All").length;
+
+      document.getElementById("profilePostsCount").textContent = String(allReels.length);
+      document.getElementById("profileCatsCount").textContent = String(catsCount);
+      document.getElementById("profileLikedCount").textContent = String(likedCount);
+
+      const email = currentSessionUser?.email || "";
+      document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
+      document.getElementById("profileEmailText").textContent = email || "Not signed in (default workspace)";
+      document.getElementById("profileAvatarLetter").textContent = (email ? email[0] : "G").toUpperCase();
+
+      document.getElementById("profileLoginBtn").classList.toggle("hidden", Boolean(currentSessionUser));
+      document.getElementById("profileLogoutBtn").classList.toggle("hidden", !currentSessionUser);
+
+      document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
+    }
+
+    // ==================== DUPLICATE & ADD REEL ====================
+    function extractShortcode(rawUrl) {
+      const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+      return m ? m[1].toLowerCase() : "";
+    }
+
+    function normalizeUrlComparable(rawUrl) {
+      return String(rawUrl || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").split("?")[0].replace(/\/+$/, "");
+    }
+
+    function findDuplicateReel(url) {
+      const targetNorm = normalizeUrlComparable(url);
+      const targetCode = extractShortcode(url);
+      return allReels.find((r) => {
+        const src = String(r.source_url || r.reel_url || r.url || "");
+        return src && ((targetNorm && normalizeUrlComparable(src) === targetNorm) || (targetCode && extractShortcode(src) === targetCode));
+      }) || null;
+    }
+
+    function clearDuplicateWarning() {
+      pendingDuplicatePayload = null;
+      document.getElementById("duplicateWarningBox")?.classList.add("hidden");
+    }
+
+    async function submitReelPayload({ url, customTitle, chosenCategory }) {
+      const btn = document.getElementById("submitReelBtn");
+      const feedback = document.getElementById("formFeedback");
+      clearDuplicateWarning();
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      feedback.textContent = "Reel download aur save ho rahi hai...";
+
+      try {
+        const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, user_id: await getCurrentUserId(), title: customTitle, category: chosenCategory }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail?.message || data.detail || "Failed");
+
+        document.getElementById("reelUrlInput").value = "";
+        document.getElementById("reelTitleInput").value = "";
+        feedback.textContent = "";
+        closeAddReelModal();
+        showToast(`Reel saved in ${chosenCategory}!`);
+        await fetchReels();
+        switchTab("home");
+      } catch (err) {
+        feedback.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Reel";
+      }
+    }
+
+    async function handleAddReel(event) {
+      event.preventDefault();
+      const url = document.getElementById("reelUrlInput").value.trim();
+      const customTitle = document.getElementById("reelTitleInput").value.trim() || null;
+      let chosenCategory = document.getElementById("reelCategorySelect").value;
+      if (chosenCategory === "__NEW__") {
+        chosenCategory = formatCategoryLabel(document.getElementById("customCategoryInput").value);
+        if (!chosenCategory) return;
+        saveCustomCategory(chosenCategory);
+      }
+      const existingMatch = findDuplicateReel(url);
+      if (existingMatch) {
+        pendingDuplicatePayload = { url, customTitle, chosenCategory };
+        document.getElementById("duplicateWarningText").textContent = `Already saved in ${existingMatch.category || "General"}.`;
+        document.getElementById("duplicateWarningBox").classList.remove("hidden");
+        return;
+      }
+      await submitReelPayload({ url, customTitle, chosenCategory });
+    }
+
+    async function confirmAddDuplicateReel() {
+      if (pendingDuplicatePayload) await submitReelPayload({ ...pendingDuplicatePayload });
+    }
+
+    // ==================== PLAYER MODAL ====================
+    function toggleModalManageDrawer() {
+      document.getElementById("modalManageDrawer")?.classList.toggle("hidden");
+    }
+
+    function setModalCategoryChoice(value) {
+      modalSelectedCategoryValue = value;
+      document.getElementById("modalCatSelectedText").textContent = value === "__NEW__" ? "+ New Category" : value;
+      document.getElementById("modalCustomCategoryBox").classList.toggle("hidden", value !== "__NEW__");
+    }
+
+    function syncModalCategorySelectOptions(currentCat) {
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+      const menu = document.getElementById("modalCatDropdownMenu");
+      menu.innerHTML =
+        options.map((cat) => `<button type="button" onclick="pickModalCategoryOption('${escapeAttr(cat)}')" class="block w-full rounded px-2.5 py-1.5 text-left text-xs hover:bg-neutral-100 cursor-pointer">${escapeHtml(cat)}</button>`).join("") +
+        `<button type="button" onclick="pickModalCategoryOption('__NEW__')" class="block w-full rounded px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">+ New Category</button>`;
+      setModalCategoryChoice(currentCat || "General");
     }
 
     function toggleModalCategoryMenu(event) {
@@ -1785,663 +1238,100 @@
 
     function pickModalCategoryOption(value) {
       setModalCategoryChoice(value);
-      syncModalCategorySelectOptions(value === "__NEW__" ? modalSelectedCategoryValue : value);
       closeModalCategoryMenu();
     }
 
-    function handleCategorySelectChange() {
-      const select = document.getElementById("reelCategorySelect");
-      const box = document.getElementById("customCategoryBox");
-      const input = document.getElementById("customCategoryInput");
-
-      if (select.value === "__NEW__") {
-        box.classList.remove("hidden");
-        input.required = true;
-        input.focus();
-      } else {
-        box.classList.add("hidden");
-        input.required = false;
-        input.value = "";
-      }
+    function scrollToSimilarSection() {
+      document.getElementById("similarReelsSection")?.scrollIntoView({ behavior: "smooth" });
     }
 
-    function renderCategoryPills() {
-      const container = document.getElementById("categoryPills");
-      const cats = getAllCategories();
-
-      container.innerHTML = cats
-        .map((cat) => {
-          const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-          const activeStyle =
-            cat.toLowerCase() === "all"
-              ? "bg-gradient-to-r from-rose-600 to-indigo-600 text-white border-white/25 shadow-md shadow-rose-600/20"
-              : `${getCategoryBadgeClass(cat)} ring-2 ring-white/40 scale-[1.02]`;
-          const inactiveStyle =
-            "bg-[#0b0e18] text-slate-300 border-white/10 hover:border-white/25 hover:text-white";
-
-          return `
-            <button
-              type="button"
-              onclick="selectCategory('${escapeAttr(cat)}')"
-              class="min-h-[34px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                active ? activeStyle : inactiveStyle
-              }"
-            >
-              ${escapeHtml(cat)}
-            </button>
-          `;
-        })
-        .join("");
-    }
-
-    function selectCategory(cat) {
-      selectedCategory = cat;
-      renderCategoryPills();
-      renderReels();
-    }
-
-    async function getCurrentUserId() {
-      if (currentSessionUser?.id) return currentSessionUser.id;
-      if (sbClient) {
-        try {
-          const { data } = await sbClient.auth.getUser();
-          if (data?.user?.id) {
-            currentSessionUser = data.user;
-            return data.user.id;
-          }
-        } catch (_) {}
-      }
-      return DEFAULT_USER_ID;
-    }
-
-    async function fetchReels() {
-      const grid = document.getElementById("reelsGrid");
-      grid.className = "py-12 text-center text-sm text-slate-400";
-      grid.innerHTML = "Syncing reels...";
-
+    async function copyActiveReelLink() {
+      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      if (!reel?.source_url) return;
       try {
-        if (sbClient) {
-          const { data, error } = await sbClient
-            .from("user_reels")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (error) throw error;
-          allReels = data || [];
-        } else {
-          const resp = await fetch(`${BACKEND_URL}/api/reels`);
-          if (resp.ok) {
-            const payload = await resp.json();
-            allReels = Array.isArray(payload) ? payload : payload.data || [];
-          }
-        }
-        updateTotalBadge(allReels.length);
-        renderCategoryPills();
-        syncCategorySelectOptions();
-        renderReels();
-        syncProfileUi();
-      } catch (err) {
-        grid.className = "rounded-2xl border border-red-900/50 bg-red-950/30 p-4 text-center text-xs text-red-300";
-        grid.innerHTML = `Load nahi ho saka: ${escapeHtml(err.message || "Unknown error")}`;
-      }
-    }
-
-    function renderReels() {
-      const grid = document.getElementById("reelsGrid");
-      const empty = document.getElementById("emptyState");
-      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const likedSet = getLikedReelIds();
-
-      const filtered = allReels.filter((reel) => {
-        const cat = (reel.category || "General").trim();
-        const matchesCat =
-          selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase();
-
-        const creator = (reel.ig_username || "@instagram_creator").trim();
-        const matchesCreator =
-          !selectedCreator || creator.toLowerCase() === selectedCreator.toLowerCase();
-
-        const title = (reel.ai_title || "").toLowerCase();
-        const matchesQuery =
-          !query || title.includes(query) || creator.toLowerCase().includes(query);
-
-        return matchesCat && matchesCreator && matchesQuery;
-      });
-
-      if (!filtered.length) {
-        grid.className = "";
-        grid.innerHTML = "";
-        empty.classList.remove("hidden");
-        return;
-      }
-
-      empty.classList.add("hidden");
-
-      if (saverViewMode === "ig") {
-        // Exact Instagram Feed Post Cards Layout
-        grid.className = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 justify-items-center";
-        grid.innerHTML = filtered
-          .map((reel) => {
-            const id = reel.id;
-            const title = reel.ai_title || "Untitled Reel";
-            const creator = reel.ig_username || "@instagram_creator";
-            const cleanUser = creator.replace(/^@/, "");
-            const initial = (cleanUser[0] || "R").toUpperCase();
-            const category = reel.category || "General";
-            const thumb =
-              reel.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
-            const badgeClass = getCategoryBadgeClass(category);
-            const isLiked = likedSet.has(String(id));
-
-            return `
-              <article class="w-full max-w-[390px] overflow-hidden rounded-3xl border border-neutral-200 bg-white text-neutral-900 shadow-2xl">
-                <!-- IG Post Header -->
-                <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-neutral-100">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
-                      <div class="flex h-full w-full items-center justify-center rounded-full bg-neutral-200 border-2 border-white text-xs font-bold text-neutral-700">
-                        ${escapeHtml(initial)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                      class="truncate text-left text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
-                    >
-                      ${escapeHtml(cleanUser)}
-                    </button>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="rounded-full border px-2 py-0.5 text-[9px] font-bold ${badgeClass}">
-                      ${escapeHtml(category)}
-                    </span>
-                    <button
-                      type="button"
-                      onclick="openPlayer('${escapeAttr(id)}')"
-                      class="px-1 text-neutral-600 hover:text-black cursor-pointer"
-                      title="Open Reel"
-                    >
-                      •••
-                    </button>
-                  </div>
-                </div>
-
-                <!-- IG Media Viewport -->
-                <div
-                  onclick="openPlayer('${escapeAttr(id)}')"
-                  class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
-                >
-                  <img
-                    src="${escapeAttr(thumb)}"
-                    alt="${escapeAttr(title)}"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <div class="pointer-events-none absolute inset-0 bg-black/15 group-hover:bg-black/25 transition"></div>
-                  <span class="absolute inset-0 m-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-black/50 text-base text-white backdrop-blur-md transition group-hover:scale-110 group-hover:bg-rose-600">
-                    ▶
-                  </span>
-                </div>
-
-                <!-- IG Action Row -->
-                <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-neutral-900">
-                  <div class="flex items-center gap-3.5">
-                    <button
-                      type="button"
-                      onclick="toggleReelLikeById('${escapeAttr(id)}', event)"
-                      class="hover:scale-110 transition cursor-pointer"
-                      title="Like"
-                    >
-                      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="${isLiked ? "#e11d48" : "none"}" stroke="${isLiked ? "#e11d48" : "currentColor"}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onclick="openPlayer('${escapeAttr(id)}')"
-                      class="hover:scale-110 transition cursor-pointer"
-                      title="Watch & Similar Reels"
-                    >
-                      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onclick="openPlayer('${escapeAttr(id)}')"
-                      class="hover:scale-110 transition cursor-pointer"
-                      title="Share / Open Player"
-                    >
-                      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                      </svg>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onclick="openPlayer('${escapeAttr(id)}')"
-                    class="hover:scale-110 transition cursor-pointer"
-                    title="Saved"
-                  >
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                  </button>
-                </div>
-
-                <!-- IG Likes & Caption -->
-                <div class="space-y-1 px-3.5 pb-3.5 text-[13px]">
-                  <div class="font-semibold text-neutral-900">${isLiked ? "121 likes" : "120 likes"}</div>
-                  <p class="line-clamp-2 leading-snug text-neutral-800">
-                    <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
-                    ${escapeHtml(title)}
-                  </p>
-                  <button
-                    type="button"
-                    onclick="openPlayer('${escapeAttr(id)}')"
-                    class="text-[12px] text-neutral-400 hover:text-neutral-600 cursor-pointer"
-                  >
-                    Open in Instagram Player
-                  </button>
-                </div>
-              </article>
-            `;
-          })
-          .join("");
-      } else {
-        // Compact Vertical OTT Grid
-        grid.className = "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
-        grid.innerHTML = filtered
-          .map((reel) => {
-            const id = reel.id;
-            const title = reel.ai_title || "Untitled Reel";
-            const creator = reel.ig_username || "@instagram_creator";
-            const category = reel.category || "General";
-            const thumb =
-              reel.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
-            const badgeClass = getCategoryBadgeClass(category);
-
-            return `
-              <article
-                onclick="openPlayer('${escapeAttr(id)}')"
-                class="group cursor-pointer overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0b0e18] shadow-xl transition duration-200 hover:-translate-y-1 hover:border-indigo-400/35"
-              >
-                <div class="relative aspect-[9/16] w-full overflow-hidden bg-slate-900">
-                  <img
-                    src="${escapeAttr(thumb)}"
-                    alt="${escapeAttr(title)}"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0e18] via-transparent to-transparent opacity-80"></div>
-                  <span class="absolute left-2.5 top-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur ${badgeClass}">
-                    ${escapeHtml(category)}
-                  </span>
-                  <span class="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-[11px] text-white backdrop-blur transition group-hover:scale-110 group-hover:bg-rose-600">
-                    ▶
-                  </span>
-                </div>
-                <div class="p-3.5">
-                  <h3 class="line-clamp-2 text-xs sm:text-sm font-semibold text-white">
-                    ${escapeHtml(title)}
-                  </h3>
-                  <button
-                    type="button"
-                    onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                    title="Filter by ${escapeAttr(creator)}"
-                    class="mt-1 block max-w-full truncate text-left text-[11px] font-medium text-indigo-300/90 hover:text-indigo-200 hover:underline transition cursor-pointer"
-                  >
-                    ${escapeHtml(creator)}
-                  </button>
-                </div>
-              </article>
-            `;
-          })
-          .join("");
-      }
-    }
-
-    function getSimilarReels(currentReel, limit = 6) {
-      const currentCat = String(currentReel.category || "General").trim().toLowerCase();
-      const others = allReels.filter((r) => String(r.id) !== String(currentReel.id));
-
-      const scored = others.map((r) => ({
-        reel: r,
-        score: getMatchScore(currentReel, r),
-        sameCat: String(r.category || "General").trim().toLowerCase() === currentCat,
-      }));
-
-      const nameMatches = scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.reel);
-      const matchedIds = new Set(nameMatches.map((r) => String(r.id)));
-      const sameCategory = scored.filter((x) => !matchedIds.has(String(x.reel.id)) && x.sameCat).map((x) => x.reel);
-      const otherReels = scored.filter((x) => !matchedIds.has(String(x.reel.id)) && !x.sameCat).map((x) => x.reel);
-
-      return [...nameMatches, ...sameCategory, ...otherReels].slice(0, limit);
+        await navigator.clipboard.writeText(reel.source_url);
+        showToast("Link copied!");
+      } catch (_) {}
     }
 
     function renderSimilarReels(currentReel) {
       const listEl = document.getElementById("similarReelsList");
-      const headingEl = document.getElementById("similarReelsHeading");
-      const countEl = document.getElementById("similarReelsCount");
+      const currentCat = (currentReel.category || "General").toLowerCase();
+      const similar = allReels
+        .filter((r) => String(r.id) !== String(currentReel.id))
+        .sort((a, b) => Number((b.category || "").toLowerCase() === currentCat) - Number((a.category || "").toLowerCase() === currentCat))
+        .slice(0, 6);
 
-      const currentCat = currentReel.category || "General";
-      headingEl.textContent = `Similar Reels • ${currentCat}`;
-
-      const similar = getSimilarReels(currentReel, 6);
-      if (!similar.length) {
-        countEl.textContent = "No similar reels yet";
-        listEl.innerHTML = `
-          <div class="col-span-2 rounded-xl border border-neutral-200 bg-white py-4 text-center text-xs text-neutral-400">
-            Abhi aur koi reel available nahi hai.
-          </div>
-        `;
-        return;
-      }
-
-      const nameMatchCount = similar.filter((item) => getMatchScore(currentReel, item) > 0).length;
-      countEl.textContent =
-        nameMatchCount > 0
-          ? `View all ${similar.length} similar reels (${nameMatchCount} matched)`
-          : `View all ${similar.length} similar reels`;
-
-      listEl.innerHTML = similar
-        .map((item) => {
-          const title = item.ai_title || "Untitled Reel";
-          const creator = item.ig_username || "@instagram_creator";
-          const cat = item.category || "General";
-          const thumb =
-            item.thumbnail_url || "https://via.placeholder.com/360x640/111520/64748b?text=REELFLIX";
-          const isNameMatch = getMatchScore(currentReel, item) > 0;
-          const badgeLabel = isNameMatch ? `Matched • ${cat}` : cat;
-          const badgeClass = getCategoryBadgeClass(cat);
-
-          return `
-            <button
-              type="button"
-              onclick="openPlayer('${escapeAttr(item.id)}')"
-              class="group flex flex-col overflow-hidden rounded-2xl border ${
-                isNameMatch ? "border-rose-400" : "border-neutral-200"
-              } bg-white text-left shadow-sm transition hover:border-neutral-400 cursor-pointer"
-            >
-              <div class="relative aspect-[9/16] w-full overflow-hidden bg-neutral-900">
-                <img
-                  src="${escapeAttr(thumb)}"
-                  alt="${escapeAttr(title)}"
-                  loading="lazy"
-                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
-                <span class="absolute left-1.5 top-1.5 rounded-full border px-2 py-0.5 text-[9px] font-bold backdrop-blur ${badgeClass}">
-                  ${escapeHtml(badgeLabel)}
-                </span>
-              </div>
-              <div class="p-2">
-                <div class="line-clamp-1 text-[11px] font-semibold text-neutral-900">${escapeHtml(title)}</div>
-                <div class="mt-0.5 truncate text-[10px] text-neutral-500">${escapeHtml(creator)}</div>
-              </div>
-            </button>
-          `;
-        })
-        .join("");
-    }
-
-    async function submitReelPayload({ url, customTitle, chosenCategory }) {
-      const urlInput = document.getElementById("reelUrlInput");
-      const titleInput = document.getElementById("reelTitleInput");
-      const catSelect = document.getElementById("reelCategorySelect");
-      const customCatInput = document.getElementById("customCategoryInput");
-      const btn = document.getElementById("submitReelBtn");
-      const feedback = document.getElementById("formFeedback");
-
-      clearDuplicateWarning();
-      btn.disabled = true;
-      btn.textContent = "Processing...";
-      feedback.className = "mt-3 text-xs text-amber-300";
-      feedback.textContent = `Reel download aur upload ho raha hai (Category: ${chosenCategory})...`;
-
-      try {
-        const userId = await getCurrentUserId();
-        const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            url,
-            user_id: userId,
-            title: customTitle,
-            category: chosenCategory,
-          }),
-        });
-
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(
-            typeof data.detail === "object"
-              ? data.detail?.message || "Reel processing failed"
-              : data.detail || "Reel processing failed"
-          );
-        }
-
-        feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `Reel add ho gayi! Category: ${chosenCategory}`;
-
-        urlInput.value = "";
-        titleInput.value = "";
-        customCatInput.value = "";
-        catSelect.value = chosenCategory;
-        handleCategorySelectChange();
-        await fetchReels();
-      } catch (err) {
-        feedback.className = "mt-3 text-xs text-red-400";
-        feedback.textContent = `Error: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "+ Add Reel";
-      }
-    }
-
-    async function handleAddReel(event) {
-      event.preventDefault();
-      const urlInput = document.getElementById("reelUrlInput");
-      const titleInput = document.getElementById("reelTitleInput");
-      const catSelect = document.getElementById("reelCategorySelect");
-      const customCatInput = document.getElementById("customCategoryInput");
-      const feedback = document.getElementById("formFeedback");
-
-      const url = urlInput.value.trim();
-      const customTitle = titleInput.value.trim() || null;
-      if (!url) return;
-
-      let chosenCategory = catSelect.value;
-      if (chosenCategory === "__NEW__") {
-        const typed = formatCategoryLabel(customCatInput.value);
-        if (!typed) {
-          feedback.className = "mt-3 text-xs text-red-400";
-          feedback.textContent = "Kripya nayi category ka naam likhein.";
-          customCatInput.focus();
-          return;
-        }
-        chosenCategory = typed;
-        saveCustomCategory(chosenCategory);
-      }
-
-      const existingMatch = findDuplicateReel(url);
-      if (existingMatch) {
-        pendingDuplicatePayload = { url, customTitle, chosenCategory };
-        const box = document.getElementById("duplicateWarningBox");
-        const text = document.getElementById("duplicateWarningText");
-        text.textContent = `Yeh link/shortcode pehle se "${existingMatch.ai_title || "Untitled Reel"}" (${existingMatch.category || "General"}) mein maujood hai.`;
-        box.classList.remove("hidden");
-        return;
-      }
-
-      await submitReelPayload({ url, customTitle, chosenCategory });
-    }
-
-    async function confirmAddDuplicateReel() {
-      if (!pendingDuplicatePayload) return;
-      const payload = { ...pendingDuplicatePayload };
-      await submitReelPayload(payload);
+      document.getElementById("similarReelsCount").textContent = `View all ${similar.length} similar reels`;
+      listEl.innerHTML = similar.map(buildGridTile).join("");
     }
 
     function openPlayer(reelId) {
       const reel = allReels.find((r) => String(r.id) === String(reelId));
       if (!reel) return;
-
       activePlayerReelId = reel.id;
-      closeModalCategoryMenu();
       document.getElementById("modalManageDrawer")?.classList.add("hidden");
 
-      const modal = document.getElementById("playerModal");
-      const scrollBody = document.getElementById("modalScrollBody");
-      const video = document.getElementById("modalVideo");
-      const titleEl = document.getElementById("modalTitle");
-      const creatorBtn = document.getElementById("modalCreatorBtn");
-      const captionUser = document.getElementById("modalCaptionUser");
-      const avatarInitial = document.getElementById("modalAvatarInitial");
-      const igLinkEl = document.getElementById("modalIgLink");
-      const deleteBtn = document.getElementById("modalDeleteBtn");
-      const statusEl = document.getElementById("modalCategoryStatus");
-
-      const category = reel.category || "General";
-      const creator = reel.ig_username || "@instagram_creator";
-      const cleanUser = creator.replace(/^@/, "");
-
-      titleEl.textContent = reel.ai_title || "Untitled Reel";
-      creatorBtn.textContent = cleanUser;
-      captionUser.textContent = cleanUser;
-      avatarInitial.textContent = (cleanUser[0] || "R").toUpperCase();
-      applyModalCategoryPillStyle(category);
+      const creator = (reel.ig_username || "@instagram_creator").replace(/^@/, "");
+      document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
+      document.getElementById("modalCreatorBtn").textContent = creator;
+      document.getElementById("modalCaptionUser").textContent = creator;
+      document.getElementById("modalAvatarInitial").textContent = (creator[0] || "R").toUpperCase();
+      applyModalCategoryPillStyle(reel.category || "General");
       syncModalLikeUi(reel.id);
+      syncModalCategorySelectOptions(reel.category || "General");
 
-      const igUrl = (reel.source_url || "").trim();
-      if (igUrl && /^https?:\/\//i.test(igUrl)) {
-        igLinkEl.href = igUrl;
-        igLinkEl.classList.remove("hidden");
-        igLinkEl.title = igUrl;
-      } else {
-        igLinkEl.classList.add("hidden");
-        igLinkEl.removeAttribute("href");
-      }
+      const igLinkEl = document.getElementById("modalIgLink");
+      if (reel.source_url) { igLinkEl.href = reel.source_url; igLinkEl.classList.remove("hidden"); }
+      else igLinkEl.classList.add("hidden");
 
-      statusEl.classList.add("hidden");
-      statusEl.textContent = "";
-      modalSelectedCategoryValue = category;
-      syncModalCategorySelectOptions(category);
-
-      video.muted = false;
-      video.volume = 1.0;
+      const video = document.getElementById("modalVideo");
       video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
       video.load();
       video.play().catch(() => {});
 
       renderSimilarReels(reel);
-      if (scrollBody) scrollBody.scrollTop = 0;
-
-      deleteBtn.onclick = () => deleteReel(reel.id);
-
+      document.getElementById("modalDeleteBtn").onclick = () => deleteReel(reel.id);
+      const modal = document.getElementById("playerModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
+      document.getElementById("modalScrollBody").scrollTop = 0;
     }
 
     async function saveModifiedCategory() {
       if (!activePlayerReelId) return;
-
-      closeModalCategoryMenu();
-      const customInput = document.getElementById("modalCustomCategoryInput");
-      const saveBtn = document.getElementById("modalSaveCategoryBtn");
-      const statusEl = document.getElementById("modalCategoryStatus");
-
       let finalCat = modalSelectedCategoryValue;
       if (finalCat === "__NEW__") {
-        finalCat = formatCategoryLabel(customInput.value);
-        if (!finalCat) {
-          statusEl.classList.remove("hidden");
-          statusEl.className = "rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-600";
-          statusEl.textContent = "Nayi category ka naam likhein.";
-          customInput.focus();
-          return;
-        }
+        finalCat = formatCategoryLabel(document.getElementById("modalCustomCategoryInput").value);
+        if (!finalCat) return;
         saveCustomCategory(finalCat);
       }
-
-      saveBtn.disabled = true;
-      saveBtn.textContent = "Saving...";
+      const statusEl = document.getElementById("modalCategoryStatus");
       statusEl.classList.remove("hidden");
-      statusEl.className = "rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700";
-      statusEl.textContent = "Category update ho rahi hai...";
-
+      statusEl.textContent = "Updating...";
       try {
-        const userId = await getCurrentUserId();
-        let updatedCat = finalCat;
-        let updatedViaBackend = false;
-
-        const resp = await fetch(
-          `${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`,
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              category: finalCat,
-              user_id: userId,
-            }),
-          }
-        );
-
-        if (resp.ok) {
-          const data = await resp.json();
-          updatedCat = data.category || finalCat;
-          updatedViaBackend = true;
-        } else if (resp.status === 404 && sbClient) {
-          const { data: sbData, error: sbErr } = await sbClient
-            .from("user_reels")
-            .update({ category: finalCat })
-            .eq("id", activePlayerReelId)
-            .select();
-
-          if (sbErr) throw sbErr;
-          updatedCat = sbData?.[0]?.category || finalCat;
-        } else {
-          const errPayload = await resp.json().catch(() => ({}));
-          throw new Error(errPayload.detail || `HTTP ${resp.status}`);
-        }
-
-        allReels = allReels.map((r) =>
-          String(r.id) === String(activePlayerReelId) ? { ...r, category: updatedCat } : r
-        );
-
-        applyModalCategoryPillStyle(updatedCat);
-        modalSelectedCategoryValue = updatedCat;
-
-        renderCategoryPills();
-        syncCategorySelectOptions();
-        syncModalCategorySelectOptions(updatedCat);
-        renderReels();
-        syncProfileUi();
-
-        const currentReelObj = allReels.find((r) => String(r.id) === String(activePlayerReelId));
-        if (currentReelObj) renderSimilarReels(currentReelObj);
-
-        statusEl.className = "rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-700";
-        statusEl.textContent = updatedViaBackend
-          ? `Category "${updatedCat}" mein save ho gayi!`
-          : `Category "${updatedCat}" mein save ho gayi (Supabase)!`;
+        const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: finalCat, user_id: await getCurrentUserId() }),
+        });
+        if (!resp.ok) throw new Error("Update failed");
+        allReels = allReels.map((r) => String(r.id) === String(activePlayerReelId) ? { ...r, category: finalCat } : r);
+        applyModalCategoryPillStyle(finalCat);
+        renderStoryCategories();
+        renderHomeFeed();
+        statusEl.textContent = `Saved as ${finalCat}`;
       } catch (err) {
-        statusEl.className = "rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-600";
-        statusEl.textContent = `Error: ${err.message}`;
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.textContent = "Save";
+        statusEl.textContent = err.message;
       }
     }
 
     function closePlayer() {
-      const modal = document.getElementById("playerModal");
       const video = document.getElementById("modalVideo");
-      activePlayerReelId = null;
-      closeModalCategoryMenu();
       video.pause();
       video.removeAttribute("src");
       video.load();
+      const modal = document.getElementById("playerModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
@@ -2451,58 +1341,67 @@
       if (event.target.id === "playerModal") closePlayer();
     }
 
-    document.addEventListener("click", () => {
-      closeModalCategoryMenu();
-    });
-
     async function deleteReel(reelId) {
       try {
-        const userId = await getCurrentUserId();
-        const resp = await fetch(
-          `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(userId)}`,
-          { method: "DELETE" }
-        );
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Delete failed");
+        const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(await getCurrentUserId())}`, { method: "DELETE" });
+        if (!resp.ok) throw new Error("Delete failed");
         closePlayer();
+        showToast("Reel deleted");
         await fetchReels();
       } catch (err) {
-        alert(`Delete error: ${err.message}`);
+        alert(err.message);
+      }
+    }
+
+    // ==================== BACKUP ====================
+    function exportJsonBackup() {
+      const payload = { app: "InstagramReelSaver", exported_at: new Date().toISOString(), custom_categories: loadSavedCustomCategories(), reels: allReels };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `reels-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${allReels.length} reels`);
+    }
+
+    function triggerJsonImport() {
+      const input = document.getElementById("importJsonInput");
+      if (input) { input.value = ""; input.click(); }
+    }
+
+    async function handleJsonImportFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const importedReels = Array.isArray(parsed.reels) ? parsed.reels : Array.isArray(parsed) ? parsed : [];
+        const byId = new Map(allReels.map((r) => [String(r.id), r]));
+        for (const item of importedReels) if (item?.id != null && !byId.has(String(item.id))) byId.set(String(item.id), item);
+        allReels = Array.from(byId.values());
+        renderHomeFeed();
+        renderExploreGrid();
+        renderProfileTab();
+        showToast(`Imported ${importedReels.length} reels`);
+      } catch (err) {
+        showToast(`Import error: ${err.message}`);
       }
     }
 
     function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
-
     function escapeAttr(str) {
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
     async function initApp() {
-      const initialHash = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
-      activePage = ["home", "saver", "profile"].includes(initialHash) ? initialHash : "home";
-      syncNavState(activePage);
-      syncSaverViewButtons();
-
+      switchTab("home");
       if (sbClient?.auth) {
-        try {
-          const { data } = await sbClient.auth.getSession();
-          syncAuthUi(data?.session?.user || null);
-        } catch (_) {}
-
-        sbClient.auth.onAuthStateChange((_event, session) => {
-          syncAuthUi(session?.user || null);
-        });
+        const { data } = await sbClient.auth.getSession();
+        syncAuthUi(data?.session?.user || null);
       }
-
-      syncCategorySelectOptions("General");
-      renderCategoryPills();
-      syncProfileUi();
       await fetchReels();
     }
 
