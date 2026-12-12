@@ -36,12 +36,19 @@
 </head>
 <body class="min-h-dvh bg-[#f3f4f6] text-neutral-900 selection:bg-rose-500/20">
 
-  <!-- Hidden File Input for JSON Import -->
+  <!-- Hidden File Inputs -->
   <input
     id="importJsonInput"
     type="file"
     accept="application/json,.json"
     onchange="handleJsonImportFile(event)"
+    class="hidden"
+  />
+  <input
+    id="profileDpInput"
+    type="file"
+    accept="image/*"
+    onchange="handleProfileDpUpload(event)"
     class="hidden"
   />
 
@@ -156,11 +163,28 @@
     <main id="tabProfile" class="hidden flex-1 bg-white pb-20">
       <div class="px-4 py-4 space-y-4">
         <div class="flex items-center justify-between gap-4">
-          <div class="ig-story-ring h-20 w-20 shrink-0 rounded-full p-[3px]">
-            <div id="profileAvatarLetter" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-2xl font-bold text-neutral-700">
-              U
+          <!-- Clickable Profile DP with Photo Upload -->
+          <button
+            type="button"
+            onclick="triggerProfileDpUpload()"
+            title="Tap to change profile photo"
+            class="relative shrink-0 cursor-pointer group"
+          >
+            <div class="ig-story-ring h-20 w-20 rounded-full p-[3px]">
+              <div class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-200">
+                <img
+                  id="profileAvatarImg"
+                  src=""
+                  alt="Profile DP"
+                  class="hidden h-full w-full object-cover"
+                />
+                <span id="profileAvatarLetter" class="text-2xl font-bold text-neutral-700">G</span>
+              </div>
             </div>
-          </div>
+            <span class="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-xs font-bold text-white shadow group-hover:bg-sky-600">
+              +
+            </span>
+          </button>
 
           <div class="flex flex-1 justify-around text-center">
             <div>
@@ -198,27 +222,34 @@
           </button>
           <button
             type="button"
-            onclick="fetchReels()"
+            onclick="triggerProfileDpUpload()"
             class="rounded-lg bg-neutral-100 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-200 cursor-pointer"
           >
-            ↻ Sync Reels
+            Change DP
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onclick="fetchReels()"
+            class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+          >
+            ↻ Sync
+          </button>
           <button
             type="button"
             onclick="exportJsonBackup()"
             class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
           >
-            Export JSON
+            Export
           </button>
           <button
             type="button"
             onclick="triggerJsonImport()"
             class="rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
           >
-            Import JSON
+            Import
           </button>
         </div>
       </div>
@@ -279,7 +310,7 @@
         </svg>
       </button>
 
-      <!-- 4. Profile -->
+      <!-- 4. Profile (With Real Photo DP) -->
       <button
         id="navBtnProfile"
         type="button"
@@ -287,7 +318,10 @@
         title="Profile"
         class="flex justify-center py-0.5 cursor-pointer"
       >
-        <span id="navIconProfile" class="h-6 w-6 rounded-full bg-neutral-300 border-2 border-transparent"></span>
+        <span id="navIconProfile" class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300">
+          <img id="navIconProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
+          <span id="navIconProfileFallback" class="text-[10px] font-bold text-neutral-700">G</span>
+        </span>
       </button>
     </nav>
   </div>
@@ -309,7 +343,6 @@
         <button type="button" onclick="closePostOptions()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
       </div>
 
-      <!-- Update Category Section -->
       <div class="space-y-2">
         <label for="optionsCategorySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
           Update Category
@@ -341,7 +374,6 @@
         <p id="optionsStatusMsg" class="hidden text-xs font-medium"></p>
       </div>
 
-      <!-- Quick Links & Delete -->
       <div class="space-y-2 border-t border-neutral-200 pt-3">
         <a
           id="optionsIgLink"
@@ -502,11 +534,14 @@
 
       <!-- Scrollable Player Content -->
       <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar">
-        <!-- Creator Header -->
+        <!-- Creator Header with Photo DP -->
         <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-neutral-100">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
-              <div id="modalAvatarInitial" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-bold text-neutral-700">R</div>
+              <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-200">
+                <img id="modalAvatarImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
+                <span id="modalAvatarInitial" class="text-xs font-bold text-neutral-700">R</span>
+              </div>
             </div>
             <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer">username</button>
           </div>
@@ -543,6 +578,7 @@
 
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
+    const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
 
     const CATEGORY_COLOR_MAP = {
       bikini: "bg-pink-50 text-pink-700 border-pink-200",
@@ -582,6 +618,81 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
+    // ==================== PROFILE DP PHOTO (UPLOAD + FALLBACK) ====================
+    function getProfileDpUrl() {
+      const saved = localStorage.getItem(PROFILE_DP_STORAGE_KEY);
+      if (saved) return saved;
+      const latestWithThumb = allReels.find((r) => r.thumbnail_url);
+      return latestWithThumb ? latestWithThumb.thumbnail_url : "";
+    }
+
+    function syncProfileDpUi() {
+      const dpUrl = getProfileDpUrl();
+      const email = currentSessionUser?.email || "";
+      const letter = (email ? email[0] : "G").toUpperCase();
+
+      const bigImg = document.getElementById("profileAvatarImg");
+      const bigLetter = document.getElementById("profileAvatarLetter");
+      const navImg = document.getElementById("navIconProfileImg");
+      const navFallback = document.getElementById("navIconProfileFallback");
+
+      if (bigLetter) bigLetter.textContent = letter;
+      if (navFallback) navFallback.textContent = letter;
+
+      if (dpUrl) {
+        if (bigImg) { bigImg.src = dpUrl; bigImg.classList.remove("hidden"); }
+        if (bigLetter) bigLetter.classList.add("hidden");
+        if (navImg) { navImg.src = dpUrl; navImg.classList.remove("hidden"); }
+        if (navFallback) navFallback.classList.add("hidden");
+      } else {
+        if (bigImg) bigImg.classList.add("hidden");
+        if (bigLetter) bigLetter.classList.remove("hidden");
+        if (navImg) navImg.classList.add("hidden");
+        if (navFallback) navFallback.classList.remove("hidden");
+      }
+    }
+
+    function triggerProfileDpUpload() {
+      const input = document.getElementById("profileDpInput");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    }
+
+    function handleProfileDpUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 256;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          try {
+            localStorage.setItem(PROFILE_DP_STORAGE_KEY, dataUrl);
+            syncProfileDpUi();
+            showToast("Profile DP updated!");
+          } catch (_) {
+            showToast("Photo save karne mein error aaya");
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     // ==================== TAB NAVIGATION ====================
     function switchTab(tab) {
       const valid = ["home", "search", "profile"].includes(tab) ? tab : "home";
@@ -603,8 +714,8 @@
 
       profileIcon.className =
         valid === "profile"
-          ? "h-6 w-6 rounded-full bg-neutral-300 border-2 border-neutral-900"
-          : "h-6 w-6 rounded-full bg-neutral-300 border-2 border-transparent";
+          ? "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-neutral-900 bg-neutral-300"
+          : "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300";
 
       if (valid === "home") renderHomeFeed();
       if (valid === "search") {
@@ -922,6 +1033,17 @@
       renderExploreGrid();
     }
 
+    function getCategoryCoverPhoto(cat) {
+      if (cat === "All") {
+        const first = allReels.find((r) => r.thumbnail_url);
+        return first ? first.thumbnail_url : "";
+      }
+      const match = allReels.find(
+        (r) => (r.category || "General").trim().toLowerCase() === cat.toLowerCase() && r.thumbnail_url
+      );
+      return match ? match.thumbnail_url : "";
+    }
+
     function renderStoryCategories() {
       const strip = document.getElementById("storyCategoryStrip");
       if (!strip) return;
@@ -930,6 +1052,7 @@
         .map((cat) => {
           const active = selectedCategory.toLowerCase() === cat.toLowerCase();
           const initial = cat === "All" ? "ALL" : cat.slice(0, 2).toUpperCase();
+          const cover = getCategoryCoverPhoto(cat);
           return `
             <button
               type="button"
@@ -937,8 +1060,12 @@
               class="flex shrink-0 flex-col items-center gap-1 cursor-pointer"
             >
               <div class="${active ? "ig-story-ring" : "bg-neutral-300"} h-14 w-14 rounded-full p-[2.5px] transition">
-                <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-800"} text-xs font-bold">
-                  ${escapeHtml(initial)}
+                <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white ${active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-800"} text-xs font-bold">
+                  ${
+                    cover
+                      ? `<img src="${escapeAttr(cover)}" alt="${escapeAttr(cat)}" loading="lazy" class="h-full w-full object-cover" />`
+                      : escapeHtml(initial)
+                  }
                 </div>
               </div>
               <span class="max-w-[60px] truncate text-[11px] ${active ? "font-bold text-neutral-900" : "text-neutral-600"}">
@@ -1015,6 +1142,7 @@
         renderHomeFeed();
         renderExploreGrid();
         renderProfileTab();
+        syncProfileDpUi();
       } catch (err) {
         feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
       }
@@ -1053,12 +1181,16 @@
 
           return `
             <article class="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-              <!-- Card Header -->
+              <!-- Card Header with Real Photo DP -->
               <div class="flex items-center justify-between px-3.5 py-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
-                    <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-100 text-xs font-bold text-neutral-700">
-                      ${escapeHtml(initial)}
+                    <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-100 text-xs font-bold text-neutral-700">
+                      ${
+                        thumb
+                          ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(cleanUser)}" loading="lazy" class="h-full w-full object-cover" />`
+                          : escapeHtml(initial)
+                      }
                     </div>
                   </div>
                   <div class="min-w-0">
@@ -1107,7 +1239,7 @@
                 </span>
               </div>
 
-              <!-- Clean Footer (Caption Only, No Like Column) -->
+              <!-- Clean Footer (Caption Only) -->
               <div class="px-3.5 py-3">
                 <p class="line-clamp-2 text-[13px] leading-snug text-neutral-800">
                   <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
@@ -1167,11 +1299,11 @@
       const email = currentSessionUser?.email || "";
       document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
       document.getElementById("profileEmailText").textContent = email || "Not signed in (default workspace)";
-      document.getElementById("profileAvatarLetter").textContent = (email ? email[0] : "G").toUpperCase();
 
       document.getElementById("profileLoginBtn").classList.toggle("hidden", Boolean(currentSessionUser));
       document.getElementById("profileLogoutBtn").classList.toggle("hidden", !currentSessionUser);
 
+      syncProfileDpUi();
       document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
     }
 
@@ -1276,7 +1408,19 @@
       document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
       document.getElementById("modalCreatorBtn").textContent = creator;
       document.getElementById("modalCaptionUser").textContent = creator;
-      document.getElementById("modalAvatarInitial").textContent = (creator[0] || "R").toUpperCase();
+
+      const modalImg = document.getElementById("modalAvatarImg");
+      const modalInit = document.getElementById("modalAvatarInitial");
+      modalInit.textContent = (creator[0] || "R").toUpperCase();
+      if (reel.thumbnail_url) {
+        modalImg.src = reel.thumbnail_url;
+        modalImg.classList.remove("hidden");
+        modalInit.classList.add("hidden");
+      } else {
+        modalImg.classList.add("hidden");
+        modalInit.classList.remove("hidden");
+      }
+
       applyModalCategoryPillStyle(reel.category || "General");
 
       const video = document.getElementById("modalVideo");
@@ -1341,9 +1485,11 @@
         const byId = new Map(allReels.map((r) => [String(r.id), r]));
         for (const item of importedReels) if (item?.id != null && !byId.has(String(item.id))) byId.set(String(item.id), item);
         allReels = Array.from(byId.values());
+        renderStoryCategories();
         renderHomeFeed();
         renderExploreGrid();
         renderProfileTab();
+        syncProfileDpUi();
         showToast(`Imported ${importedReels.length} reels`);
       } catch (err) {
         showToast(`Import error: ${err.message}`);
@@ -1359,6 +1505,7 @@
 
     async function initApp() {
       switchTab("home");
+      syncProfileDpUi();
       if (sbClient?.auth) {
         const { data } = await sbClient.auth.getSession();
         syncAuthUi(data?.session?.user || null);
