@@ -33,10 +33,43 @@
   <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-[#070911]/80 backdrop-blur-2xl">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-3 sm:px-6">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-600/20 via-pink-600/15 to-indigo-600/20 px-3 py-1.5 shadow-inner">
+        <button
+          type="button"
+          onclick="navigateTo('home')"
+          title="Back to Home Hub"
+          class="flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-600/20 via-pink-600/15 to-indigo-600/20 px-3 py-1.5 shadow-inner hover:border-rose-400/50 transition cursor-pointer"
+        >
           <span class="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.9)]"></span>
           <span class="text-xs sm:text-sm font-black tracking-[0.2em] text-white">REELFLIX</span>
-        </div>
+        </button>
+
+        <nav class="hidden md:flex items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+          <button
+            id="navHomeBtn"
+            type="button"
+            onclick="navigateTo('home')"
+            class="rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+          >
+            Home Hub
+          </button>
+          <button
+            id="navSaverBtn"
+            type="button"
+            onclick="navigateTo('saver')"
+            class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+          >
+            Reel Saver
+          </button>
+          <button
+            id="navProfileBtn"
+            type="button"
+            onclick="navigateTo('profile')"
+            class="rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+          >
+            Profile
+          </button>
+        </nav>
+
         <span class="hidden lg:inline-block rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
           Vertical OTT Vault
         </span>
@@ -50,10 +83,12 @@
           0 Reels
         </span>
 
-        <span
+        <button
           id="authUserBadge"
-          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200"
-        ></span>
+          type="button"
+          onclick="navigateTo('profile')"
+          class="hidden max-w-[140px] truncate rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20 transition cursor-pointer"
+        ></button>
 
         <button
           id="loginOpenBtn"
@@ -108,158 +143,471 @@
         </button>
       </div>
     </div>
+
+    <!-- Mobile Sub-Nav -->
+    <div class="flex md:hidden items-center gap-1.5 border-t border-white/[0.06] bg-[#06080f] px-3.5 py-2">
+      <button
+        id="mobNavHomeBtn"
+        type="button"
+        onclick="navigateTo('home')"
+        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+      >
+        Home
+      </button>
+      <button
+        id="mobNavSaverBtn"
+        type="button"
+        onclick="navigateTo('saver')"
+        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+      >
+        Reel Saver
+      </button>
+      <button
+        id="mobNavProfileBtn"
+        type="button"
+        onclick="navigateTo('profile')"
+        class="flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+      >
+        Profile
+      </button>
+    </div>
   </header>
 
-  <main class="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-7 space-y-5">
-    <!-- Add Reel Studio Dock -->
-    <section class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
-        </div>
-        <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-          IG Direct
-        </span>
-      </div>
+  <main class="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-7 space-y-6">
+    <!-- ==================== PRIMARY PAGE: HOME HUB ==================== -->
+    <section id="homeHubView" class="space-y-6">
+      <div class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div class="space-y-1.5">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+              REELFLIX Workspace
+            </span>
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">
+              Apna Workspace Chunein
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Instagram Reel Saver vault kholein, apni Profile manage karein, ya baaki tools use karein.
+            </p>
+          </div>
 
-      <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-        <div class="md:col-span-5">
-          <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Instagram Reel URL
-          </label>
-          <input
-            id="reelUrlInput"
-            type="url"
-            required
-            oninput="clearDuplicateWarning()"
-            placeholder="https://www.instagram.com/reel/..."
-            class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
-          />
-        </div>
-
-        <div class="md:col-span-3">
-          <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Title (Optional)
-          </label>
-          <input
-            id="reelTitleInput"
-            type="text"
-            placeholder="Reel title..."
-            class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none transition"
-          />
-        </div>
-
-        <div class="md:col-span-2">
-          <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Category
-          </label>
-          <select
-            id="reelCategorySelect"
-            onchange="handleCategorySelectChange()"
-            class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white focus:border-rose-500/80 focus:outline-none transition"
-          >
-            <option value="Bikini">Bikini</option>
-            <option value="Romance">Romance</option>
-            <option value="General" selected>General</option>
-            <option value="Saree">Saree</option>
-            <option value="__NEW__">+ New Category</option>
-          </select>
-        </div>
-
-        <div class="md:col-span-2 flex items-end">
-          <button
-            id="submitReelBtn"
-            type="submit"
-            class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
-          >
-            + Add Reel
-          </button>
-        </div>
-
-        <div id="customCategoryBox" class="hidden md:col-span-12">
-          <label for="customCategoryInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-            New Category Name
-          </label>
-          <input
-            id="customCategoryInput"
-            type="text"
-            placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
-            class="min-h-[44px] w-full rounded-2xl border border-pink-500/40 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
-          />
-        </div>
-      </form>
-
-      <!-- Duplicate Link Warning Box -->
-      <div
-        id="duplicateWarningBox"
-        class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div class="space-y-0.5 text-amber-200">
-          <p class="font-bold">Duplicate Reel Detected!</p>
-          <p id="duplicateWarningText" class="text-[11px] text-amber-100/85"></p>
-        </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onclick="confirmAddDuplicateReel()"
-            class="min-h-[34px] rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
-          >
-            Add Anyway
-          </button>
-          <button
-            type="button"
-            onclick="clearDuplicateWarning()"
-            class="min-h-[34px] rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-black/50 transition cursor-pointer"
-          >
-            Cancel
-          </button>
+          <div class="flex items-center gap-2.5">
+            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
+              <div id="hubReelCount" class="text-base sm:text-lg font-extrabold text-white">0</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Saved Reels</div>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2.5 text-right">
+              <div id="hubCategoryCount" class="text-base sm:text-lg font-extrabold text-rose-300">4</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Categories</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <p id="formFeedback" class="mt-3 text-xs text-slate-400"></p>
-    </section>
-
-    <!-- Filter & Search Bar -->
-    <section class="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#0a0d16]/80 p-3">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
-
-        <div class="relative w-full sm:w-72 shrink-0">
-          <input
-            id="searchInput"
-            type="text"
-            oninput="renderReels()"
-            placeholder="Search title or @creator..."
-            class="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/60 focus:outline-none transition"
-          />
-        </div>
-      </div>
-
-      <!-- Active Creator Filter Pill -->
-      <div id="activeCreatorBar" class="hidden items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-300">
-          <span class="text-slate-400">Filtered by Creator:</span>
-          <span
-            id="activeCreatorLabel"
-            class="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-0.5 font-bold text-indigo-200"
-          ></span>
-        </div>
+      <!-- Main Option Cards -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Option 1: Instagram Reel Saver (Secondary Page) -->
         <button
           type="button"
-          onclick="clearCreatorFilter()"
-          class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/[0.1] hover:text-white transition cursor-pointer"
+          onclick="navigateTo('saver')"
+          class="group flex flex-col justify-between rounded-3xl border border-rose-500/25 bg-gradient-to-br from-[#12101d] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-rose-400/50 hover:-translate-y-0.5 transition cursor-pointer"
         >
-          ✕ Clear Creator
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-rose-400/30 bg-rose-500/15 text-lg font-black text-rose-200">
+                ⬆
+              </span>
+              <span class="rounded-full border border-rose-400/25 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                Secondary Page
+              </span>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-rose-200 transition">
+                Instagram Reel Saver
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                Reel links import karein, category filter lagayein, creator wise search karein, aur full-screen OTT player mein dekhein.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-rose-300">
+            <span>Open Reel Saver</span>
+            <span class="transition group-hover:translate-x-1">→</span>
+          </div>
         </button>
+
+        <!-- Option 2: Profile & Account -->
+        <button
+          type="button"
+          onclick="navigateTo('profile')"
+          class="group flex flex-col justify-between rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-[#101424] via-[#0b0e18] to-[#0b0e18] p-5 text-left shadow-xl hover:border-indigo-400/50 hover:-translate-y-0.5 transition cursor-pointer"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/30 bg-indigo-500/15 text-base font-black text-indigo-200">
+                ID
+              </span>
+              <span id="hubAuthStatusPill" class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                Guest / Default
+              </span>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-200 transition">
+                Profile & Settings
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                Account login/logout, user ID details, custom categories, aur JSON backup export/import manage karein.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-indigo-300">
+            <span>Open Profile</span>
+            <span class="transition group-hover:translate-x-1">→</span>
+          </div>
+        </button>
+
+        <!-- Option 3: Quick Vault Actions & Extension -->
+        <div class="flex flex-col justify-between rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 shadow-xl">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-base font-black text-emerald-200">
+                ⚡
+              </span>
+              <span class="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                Utilities
+              </span>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">
+                Quick Actions
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                Cloud reels sync karein ya apni library ka JSON backup turant download/restore karein.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-3">
+            <button
+              type="button"
+              onclick="fetchReels(); navigateTo('saver');"
+              class="min-h-[34px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+            >
+              ↻ Sync & Open
+            </button>
+            <button
+              type="button"
+              onclick="exportJsonBackup()"
+              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
+            >
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onclick="triggerJsonImport()"
+              class="min-h-[34px] rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[0.1] transition cursor-pointer"
+            >
+              Import JSON
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Vertical Reels Grid -->
-    <section>
-      <div id="reelsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
-      <div id="emptyState" class="hidden rounded-3xl border border-dashed border-white/10 bg-[#0b0e18]/60 py-16 text-center text-sm text-slate-400">
-        Is filter mein koi reel nahi mili.
+    <!-- ==================== SECONDARY PAGE: INSTAGRAM REEL SAVER ==================== -->
+    <section id="reelSaverView" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="navigateTo('home')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
+        >
+          <span>←</span>
+          <span>Back to Home</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="navigateTo('profile')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
+        >
+          <span>Profile & Backup</span>
+        </button>
+      </div>
+
+      <!-- Add Reel Studio Dock -->
+      <section class="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Import Instagram Reel</h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">Link paste karein, category chunein aur turant library mein save karein.</p>
+          </div>
+          <span class="rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+            IG Direct
+          </span>
+        </div>
+
+        <form id="addReelForm" onsubmit="handleAddReel(event)" class="grid grid-cols-1 gap-3.5 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <label for="reelUrlInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Instagram Reel URL
+            </label>
+            <input
+              id="reelUrlInput"
+              type="url"
+              required
+              oninput="clearDuplicateWarning()"
+              placeholder="https://www.instagram.com/reel/..."
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-rose-500/80 focus:outline-none transition"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="reelTitleInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Title (Optional)
+            </label>
+            <input
+              id="reelTitleInput"
+              type="text"
+              placeholder="Reel title..."
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none transition"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="reelCategorySelect" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Category
+            </label>
+            <select
+              id="reelCategorySelect"
+              onchange="handleCategorySelectChange()"
+              class="min-h-[44px] w-full rounded-2xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white focus:border-rose-500/80 focus:outline-none transition"
+            >
+              <option value="Bikini">Bikini</option>
+              <option value="Romance">Romance</option>
+              <option value="General" selected>General</option>
+              <option value="Saree">Saree</option>
+              <option value="__NEW__">+ New Category</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2 flex items-end">
+            <button
+              id="submitReelBtn"
+              type="submit"
+              class="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+            >
+              + Add Reel
+            </button>
+          </div>
+
+          <div id="customCategoryBox" class="hidden md:col-span-12">
+            <label for="customCategoryInput" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-pink-300">
+              New Category Name
+            </label>
+            <input
+              id="customCategoryInput"
+              type="text"
+              placeholder="Nayi category ka naam likhein (e.g. Dance, Travel, Gym)..."
+              class="min-h-[44px] w-full rounded-2xl border border-pink-500/40 bg-[#05070d] px-4 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-pink-400 focus:outline-none transition"
+            />
+          </div>
+        </form>
+
+        <!-- Duplicate Link Warning Box -->
+        <div
+          id="duplicateWarningBox"
+          class="hidden mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="space-y-0.5 text-amber-200">
+            <p class="font-bold">Duplicate Reel Detected!</p>
+            <p id="duplicateWarningText" class="text-[11px] text-amber-100/85"></p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onclick="confirmAddDuplicateReel()"
+              class="min-h-[34px] rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+            >
+              Add Anyway
+            </button>
+            <button
+              type="button"
+              onclick="clearDuplicateWarning()"
+              class="min-h-[34px] rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-black/50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <p id="formFeedback" class="mt-3 text-xs text-slate-400"></p>
+      </section>
+
+      <!-- Filter & Search Bar -->
+      <section class="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#0a0d16]/80 p-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
+
+          <div class="relative w-full sm:w-72 shrink-0">
+            <input
+              id="searchInput"
+              type="text"
+              oninput="renderReels()"
+              placeholder="Search title or @creator..."
+              class="min-h-[40px] w-full rounded-xl border border-white/10 bg-[#05070d] px-3.5 py-2 text-base sm:text-sm text-white placeholder-slate-500 focus:border-indigo-400/60 focus:outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- Active Creator Filter Pill -->
+        <div id="activeCreatorBar" class="hidden items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="text-slate-400">Filtered by Creator:</span>
+            <span
+              id="activeCreatorLabel"
+              class="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-0.5 font-bold text-indigo-200"
+            ></span>
+          </div>
+          <button
+            type="button"
+            onclick="clearCreatorFilter()"
+            class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/[0.1] hover:text-white transition cursor-pointer"
+          >
+            ✕ Clear Creator
+          </button>
+        </div>
+      </section>
+
+      <!-- Vertical Reels Grid -->
+      <section>
+        <div id="reelsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div>
+        <div id="emptyState" class="hidden rounded-3xl border border-dashed border-white/10 bg-[#0b0e18]/60 py-16 text-center text-sm text-slate-400">
+          Is filter mein koi reel nahi mili.
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== PROFILE PAGE ==================== -->
+    <section id="profileView" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="navigateTo('home')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer"
+        >
+          <span>←</span>
+          <span>Back to Home</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="navigateTo('saver')"
+          class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition cursor-pointer"
+        >
+          <span>Open Reel Saver →</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Account Card -->
+        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Profile & Account</h2>
+              <p class="text-xs text-slate-400">Session aur user details</p>
+            </div>
+            <span id="profileSessionBadge" class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300">
+              Not Signed In
+            </span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Email</div>
+              <div id="profileEmailText" class="mt-1 font-semibold text-white">Guest Session</div>
+            </div>
+
+            <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active User ID</div>
+              <div id="profileUserIdText" class="mt-1 break-all font-mono text-[11px] text-indigo-300">default-user</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reels</div>
+                <div id="profileReelsTotal" class="mt-1 text-base font-extrabold text-white">0</div>
+              </div>
+              <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-3.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Custom Categories</div>
+                <div id="profileCustomCatsCount" class="mt-1 text-base font-extrabold text-rose-300">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              id="profileAuthActionBtn"
+              type="button"
+              onclick="openAuthModal('login')"
+              class="min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition cursor-pointer"
+            >
+              Login / Sign Up
+            </button>
+            <button
+              id="profileLogoutActionBtn"
+              type="button"
+              onclick="handleLogout()"
+              class="hidden min-h-[38px] rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 transition cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Categories & Backup Card -->
+        <div class="lg:col-span-6 rounded-3xl border border-white/[0.09] bg-[#0b0e18]/90 p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="border-b border-white/10 pb-3.5">
+            <h2 class="text-base sm:text-lg font-bold text-white">Categories & Data Backup</h2>
+            <p class="text-xs text-slate-400">Saved categories aur JSON backup controls</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Categories</div>
+            <div id="profileCategoriesList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="rounded-2xl border border-white/[0.07] bg-[#05070d] p-4 space-y-3">
+            <div class="text-xs font-semibold text-white">Library Backup & Sync</div>
+            <p class="text-[11px] text-slate-400">
+              Apni reels aur custom categories ko JSON file mein export karein ya pehle saved backup import karein.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="exportJsonBackup()"
+                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                onclick="triggerJsonImport()"
+                class="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12] transition cursor-pointer"
+              >
+                Import JSON
+              </button>
+              <button
+                type="button"
+                onclick="fetchReels()"
+                class="min-h-[36px] rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+              >
+                ↻ Sync Now
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -508,6 +856,7 @@
       "bg-lime-500/95 text-slate-950 border-lime-300/60 shadow-sm shadow-lime-500/25",
     ];
 
+    let activePage = "home";
     let selectedCategory = "All";
     let selectedCreator = "";
     let allReels = [];
@@ -521,6 +870,122 @@
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
         : null;
+
+    function syncNavState(page) {
+      const views = {
+        home: document.getElementById("homeHubView"),
+        saver: document.getElementById("reelSaverView"),
+        profile: document.getElementById("profileView"),
+      };
+
+      Object.entries(views).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === page) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+
+      const desktopBtns = {
+        home: document.getElementById("navHomeBtn"),
+        saver: document.getElementById("navSaverBtn"),
+        profile: document.getElementById("navProfileBtn"),
+      };
+      Object.entries(desktopBtns).forEach(([key, btn]) => {
+        if (!btn) return;
+        btn.className =
+          key === page
+            ? "rounded-xl px-3 py-1 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+            : "rounded-xl px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+      });
+
+      const mobileBtns = {
+        home: document.getElementById("mobNavHomeBtn"),
+        saver: document.getElementById("mobNavSaverBtn"),
+        profile: document.getElementById("mobNavProfileBtn"),
+      };
+      Object.entries(mobileBtns).forEach(([key, btn]) => {
+        if (!btn) return;
+        btn.className =
+          key === page
+            ? "flex-1 rounded-xl py-1.5 text-xs font-semibold text-white bg-white/[0.12] transition cursor-pointer"
+            : "flex-1 rounded-xl py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+      });
+    }
+
+    function navigateTo(page, updateHash = true) {
+      const validPage = ["home", "saver", "profile"].includes(page) ? page : "home";
+      activePage = validPage;
+      syncNavState(validPage);
+      syncProfileUi();
+
+      if (updateHash) {
+        const nextHash = validPage === "home" ? "#/home" : `#/${validPage}`;
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, "", nextHash);
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.addEventListener("hashchange", () => {
+      const h = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
+      if (["home", "saver", "profile"].includes(h)) {
+        navigateTo(h, false);
+      }
+    });
+
+    function syncProfileUi() {
+      const customCats = loadSavedCustomCategories();
+      const allCats = getAllCategories().filter((c) => c !== "All");
+
+      const hubReelsEl = document.getElementById("hubReelCount");
+      const hubCatsEl = document.getElementById("hubCategoryCount");
+      const hubAuthPill = document.getElementById("hubAuthStatusPill");
+
+      if (hubReelsEl) hubReelsEl.textContent = String(allReels.length);
+      if (hubCatsEl) hubCatsEl.textContent = String(allCats.length);
+      if (hubAuthPill) {
+        hubAuthPill.textContent = currentSessionUser ? "Signed In" : "Guest / Default";
+      }
+
+      const sessionBadge = document.getElementById("profileSessionBadge");
+      const emailText = document.getElementById("profileEmailText");
+      const uidText = document.getElementById("profileUserIdText");
+      const reelsTotalEl = document.getElementById("profileReelsTotal");
+      const customCountEl = document.getElementById("profileCustomCatsCount");
+      const catsListEl = document.getElementById("profileCategoriesList");
+      const authActionBtn = document.getElementById("profileAuthActionBtn");
+      const logoutActionBtn = document.getElementById("profileLogoutActionBtn");
+
+      if (sessionBadge) {
+        sessionBadge.textContent = currentSessionUser ? "Active Session" : "Guest Mode";
+      }
+      if (emailText) {
+        emailText.textContent = currentSessionUser?.email || "Not signed in (using default workspace)";
+      }
+      if (uidText) {
+        uidText.textContent = currentSessionUser?.id || DEFAULT_USER_ID;
+      }
+      if (reelsTotalEl) {
+        reelsTotalEl.textContent = String(allReels.length);
+      }
+      if (customCountEl) {
+        customCountEl.textContent = String(customCats.length);
+      }
+      if (authActionBtn) {
+        authActionBtn.classList.toggle("hidden", Boolean(currentSessionUser));
+      }
+      if (logoutActionBtn) {
+        logoutActionBtn.classList.toggle("hidden", !currentSessionUser);
+      }
+      if (catsListEl) {
+        catsListEl.innerHTML = allCats
+          .map(
+            (cat) =>
+              `<span class="rounded-full border px-3 py-1 text-xs font-semibold ${getCategoryBadgeClass(cat)}">${escapeHtml(cat)}</span>`
+          )
+          .join("");
+      }
+    }
 
     function syncAuthUi(user) {
       currentSessionUser = user || null;
@@ -543,6 +1008,8 @@
         if (loginBtn) loginBtn.classList.remove("hidden");
         if (logoutBtn) logoutBtn.classList.add("hidden");
       }
+
+      syncProfileUi();
     }
 
     function openAuthModal(mode = "login") {
@@ -672,6 +1139,7 @@
       if (badge) {
         badge.textContent = `${count} ${count === 1 ? "Reel" : "Reels"}`;
       }
+      syncProfileUi();
     }
 
     function getCategoryBadgeClass(category) {
@@ -764,6 +1232,7 @@
       const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
       const creator = reel?.ig_username || "@instagram_creator";
       closePlayer();
+      navigateTo("saver");
       selectCreatorFilter(creator);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -801,8 +1270,10 @@
       URL.revokeObjectURL(url);
 
       const feedback = document.getElementById("formFeedback");
-      feedback.className = "mt-3 text-xs text-emerald-400";
-      feedback.textContent = `Backup exported (${allReels.length} reels).`;
+      if (feedback) {
+        feedback.className = "mt-3 text-xs text-emerald-400";
+        feedback.textContent = `Backup exported (${allReels.length} reels).`;
+      }
     }
 
     function triggerJsonImport() {
@@ -862,12 +1333,17 @@
         renderCategoryPills();
         syncCategorySelectOptions();
         renderReels();
+        syncProfileUi();
 
-        feedback.className = "mt-3 text-xs text-emerald-400";
-        feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} reels merged.`;
+        if (feedback) {
+          feedback.className = "mt-3 text-xs text-emerald-400";
+          feedback.textContent = `JSON imported: ${importedCats.length} categories & ${importedReels.length} reels merged.`;
+        }
       } catch (err) {
-        feedback.className = "mt-3 text-xs text-red-400";
-        feedback.textContent = `JSON Import error: ${err.message || "Invalid JSON file"}`;
+        if (feedback) {
+          feedback.className = "mt-3 text-xs text-red-400";
+          feedback.textContent = `JSON Import error: ${err.message || "Invalid JSON file"}`;
+        }
       }
     }
 
@@ -953,6 +1429,7 @@
         localStorage.setItem(CUSTOM_CAT_STORAGE_KEY, JSON.stringify(existing));
       }
       syncCategorySelectOptions(formatted);
+      syncProfileUi();
     }
 
     function getExtraCategories() {
@@ -1166,6 +1643,7 @@
         renderCategoryPills();
         syncCategorySelectOptions();
         renderReels();
+        syncProfileUi();
       } catch (err) {
         grid.innerHTML = `
           <div class="col-span-full rounded-2xl border border-red-900/50 bg-red-950/30 p-4 text-center text-xs text-red-300">
@@ -1374,7 +1852,11 @@
 
         const data = await resp.json();
         if (!resp.ok) {
-          throw new Error(data.detail || "Reel processing failed");
+          throw new Error(
+            typeof data.detail === "object"
+              ? data.detail?.message || "Reel processing failed"
+              : data.detail || "Reel processing failed"
+          );
         }
 
         feedback.className = "mt-3 text-xs text-emerald-400";
@@ -1563,6 +2045,7 @@
         syncCategorySelectOptions();
         syncModalCategorySelectOptions(updatedCat);
         renderReels();
+        syncProfileUi();
 
         const currentReelObj = allReels.find((r) => String(r.id) === String(activePlayerReelId));
         if (currentReelObj) renderSimilarReels(currentReelObj);
@@ -1635,6 +2118,10 @@
 
     // Init Auth + App
     async function initApp() {
+      const initialHash = (window.location.hash || "").replace(/^#\/?/, "").toLowerCase();
+      activePage = ["home", "saver", "profile"].includes(initialHash) ? initialHash : "home";
+      syncNavState(activePage);
+
       if (sbClient?.auth) {
         try {
           const { data } = await sbClient.auth.getSession();
@@ -1648,6 +2135,7 @@
 
       syncCategorySelectOptions("General");
       renderCategoryPills();
+      syncProfileUi();
       await fetchReels();
     }
 
