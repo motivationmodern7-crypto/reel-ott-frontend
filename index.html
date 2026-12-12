@@ -13,7 +13,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
-      background-color: #fafafa;
+      background-color: #f3f4f6;
     }
     .ig-wordmark {
       font-family: "Grand Hotel", cursive;
@@ -34,7 +34,7 @@
     }
   </style>
 </head>
-<body class="min-h-dvh bg-[#fafafa] text-neutral-900 selection:bg-rose-500/20">
+<body class="min-h-dvh bg-[#f3f4f6] text-neutral-900 selection:bg-rose-500/20">
 
   <!-- Hidden File Input for JSON Import -->
   <input
@@ -46,10 +46,10 @@
   />
 
   <!-- ==================== FULL INSTAGRAM MOBILE APP SHELL ==================== -->
-  <div class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-white sm:border-x sm:border-neutral-200 sm:shadow-sm">
+  <div class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#f5f6f8] sm:border-x sm:border-neutral-200 sm:shadow-sm">
 
     <!-- Top Instagram App Bar -->
-    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/95 px-4 py-2.5 backdrop-blur-md">
+    <header class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/80 bg-white/95 px-4 py-2.5 backdrop-blur-md">
       <button
         type="button"
         onclick="openAddReelModal()"
@@ -99,17 +99,17 @@
     </header>
 
     <!-- Status Toast -->
-    <div id="igToast" class="hidden border-b border-neutral-200 bg-neutral-900 px-4 py-2 text-center text-xs font-medium text-white"></div>
+    <div id="igToast" class="hidden bg-neutral-900 px-4 py-2 text-center text-xs font-medium text-white"></div>
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED) ==================== -->
     <main id="tabHome" class="flex-1 pb-20">
       <!-- Stories-style Category Strip -->
-      <div class="border-b border-neutral-200 bg-white px-3 py-2.5">
+      <div class="border-b border-neutral-200/80 bg-white px-3 py-2.5">
         <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
       <!-- Active Creator Filter Banner -->
-      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-xs">
+      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200 bg-white px-4 py-2 text-xs">
         <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
         <button
           type="button"
@@ -120,15 +120,15 @@
         </button>
       </div>
 
-      <!-- Instagram Vertical Feed -->
-      <div id="homeReelsFeed" class="divide-y divide-neutral-200"></div>
+      <!-- Modern Instagram Card Feed -->
+      <div id="homeReelsFeed" class="space-y-3.5 p-3"></div>
       <div id="homeEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
         Koi reel nahi mili. Neeche <span class="font-bold text-neutral-700">+</span> button dabakar nayi reel add karein.
       </div>
     </main>
 
     <!-- ==================== TAB 2: SEARCH / EXPLORE ==================== -->
-    <main id="tabSearch" class="hidden flex-1 pb-20">
+    <main id="tabSearch" class="hidden flex-1 bg-white pb-20">
       <div class="sticky top-[53px] z-20 space-y-2.5 border-b border-neutral-200 bg-white px-3.5 py-3">
         <div class="relative">
           <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -152,22 +152,9 @@
       </div>
     </main>
 
-    <!-- ==================== TAB 3: LIKED REELS ==================== -->
-    <main id="tabLikes" class="hidden flex-1 pb-20">
-      <div class="border-b border-neutral-200 px-4 py-3">
-        <h2 class="text-sm font-bold text-neutral-900">Liked Reels</h2>
-        <p class="text-[11px] text-neutral-500">Aapki pasand ki hui saari saved reels</p>
-      </div>
-      <div id="likedReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
-      <div id="likesEmptyState" class="hidden px-6 py-20 text-center text-sm text-neutral-400">
-        Abhi tak koi reel like nahi ki hai. Feed mein ♡ dabayein.
-      </div>
-    </main>
-
-    <!-- ==================== TAB 4: INSTAGRAM PROFILE ==================== -->
-    <main id="tabProfile" class="hidden flex-1 pb-20">
+    <!-- ==================== TAB 3: INSTAGRAM PROFILE ==================== -->
+    <main id="tabProfile" class="hidden flex-1 bg-white pb-20">
       <div class="px-4 py-4 space-y-4">
-        <!-- Top Profile Row -->
         <div class="flex items-center justify-between gap-4">
           <div class="ig-story-ring h-20 w-20 shrink-0 rounded-full p-[3px]">
             <div id="profileAvatarLetter" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-2xl font-bold text-neutral-700">
@@ -184,20 +171,14 @@
               <div id="profileCatsCount" class="text-base font-bold text-neutral-900">4</div>
               <div class="text-[11px] text-neutral-500">Categories</div>
             </div>
-            <div>
-              <div id="profileLikedCount" class="text-base font-bold text-neutral-900">0</div>
-              <div class="text-[11px] text-neutral-500">Liked</div>
-            </div>
           </div>
         </div>
 
-        <!-- Bio / Account Info -->
         <div class="space-y-0.5">
           <div id="profileDisplayName" class="text-sm font-bold text-neutral-900">Guest Workspace</div>
           <div id="profileEmailText" class="text-xs text-neutral-500">Not signed in (default workspace)</div>
         </div>
 
-        <!-- Profile Action Buttons -->
         <div class="grid grid-cols-2 gap-2">
           <button
             id="profileLoginBtn"
@@ -211,7 +192,7 @@
             id="profileLogoutBtn"
             type="button"
             onclick="handleLogout()"
-            class="hidden rounded-lg bg-red-50 border border-red-200 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
+            class="hidden rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
           >
             Logout
           </button>
@@ -242,7 +223,6 @@
         </div>
       </div>
 
-      <!-- Profile Grid Header -->
       <div class="flex items-center justify-center border-y border-neutral-200 py-2.5 text-neutral-900">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7"></rect>
@@ -252,12 +232,11 @@
         </svg>
       </div>
 
-      <!-- Profile 3-Column Reels Grid -->
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-[2px] bg-white pt-[2px]"></div>
     </main>
 
-    <!-- ==================== FIXED INSTAGRAM BOTTOM NAVIGATION BAR ==================== -->
-    <nav class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-5 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900">
+    <!-- ==================== FIXED INSTAGRAM BOTTOM NAVIGATION BAR (4 ICONS) ==================== -->
+    <nav class="safe-bottom fixed bottom-0 left-1/2 z-40 grid w-full max-w-[430px] -translate-x-1/2 grid-cols-4 items-center border-t border-neutral-200 bg-white py-2.5 text-neutral-900">
       <!-- 1. Home -->
       <button
         id="navBtnHome"
@@ -300,20 +279,7 @@
         </svg>
       </button>
 
-      <!-- 4. Likes -->
-      <button
-        id="navBtnLikes"
-        type="button"
-        onclick="switchTab('likes')"
-        title="Liked Reels"
-        class="flex justify-center py-0.5 text-neutral-700 cursor-pointer"
-      >
-        <svg id="navIconLikes" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-        </svg>
-      </button>
-
-      <!-- 5. Profile -->
+      <!-- 4. Profile -->
       <button
         id="navBtnProfile"
         type="button"
@@ -324,6 +290,79 @@
         <span id="navIconProfile" class="h-6 w-6 rounded-full bg-neutral-300 border-2 border-transparent"></span>
       </button>
     </nav>
+  </div>
+
+  <!-- ==================== POST OPTIONS BOTTOM SHEET (THREE DOTS MENU) ==================== -->
+  <div
+    id="postOptionsModal"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-xs"
+    onclick="if(event.target.id==='postOptionsModal') closePostOptions()"
+  >
+    <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-3xl sm:rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+      <div class="mx-auto h-1 w-10 rounded-full bg-neutral-300 sm:hidden"></div>
+
+      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-neutral-900">Reel Options</h3>
+          <p id="optionsReelTitle" class="truncate text-[11px] text-neutral-500">Untitled Reel</p>
+        </div>
+        <button type="button" onclick="closePostOptions()" class="text-sm font-bold text-neutral-500 hover:text-black cursor-pointer">✕</button>
+      </div>
+
+      <!-- Update Category Section -->
+      <div class="space-y-2">
+        <label for="optionsCategorySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+          Update Category
+        </label>
+        <div class="flex items-center gap-2">
+          <select
+            id="optionsCategorySelect"
+            onchange="handleOptionsCategoryChange()"
+            class="flex-1 rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+          ></select>
+          <button
+            id="optionsSaveCatBtn"
+            type="button"
+            onclick="saveOptionsCategory()"
+            class="rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-black disabled:opacity-50 transition cursor-pointer"
+          >
+            Update
+          </button>
+        </div>
+
+        <div id="optionsCustomCatBox" class="hidden">
+          <input
+            id="optionsCustomCatInput"
+            type="text"
+            placeholder="Nayi category ka naam likhein..."
+            class="w-full rounded-xl border border-rose-400 bg-white px-3.5 py-2 text-sm text-neutral-900 focus:outline-none"
+          />
+        </div>
+        <p id="optionsStatusMsg" class="hidden text-xs font-medium"></p>
+      </div>
+
+      <!-- Quick Links & Delete -->
+      <div class="space-y-2 border-t border-neutral-200 pt-3">
+        <a
+          id="optionsIgLink"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex w-full items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 transition"
+        >
+          Open on Instagram ↗
+        </a>
+
+        <button
+          id="optionsDeleteBtn"
+          type="button"
+          onclick="confirmDeleteFromOptions()"
+          class="flex w-full items-center justify-center rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100 transition cursor-pointer"
+        >
+          Delete Reel
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== ADD REEL MODAL (+ BUTTON) ==================== -->
@@ -437,7 +476,7 @@
   <div
     id="playerModal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-xs"
-    onclick="closePlayerOnBackdrop(event)"
+    onclick="if(event.target.id==='playerModal') closePlayer()"
   >
     <div
       onclick="event.stopPropagation()"
@@ -447,7 +486,18 @@
       <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2.5">
         <button type="button" onclick="closePlayer()" class="text-sm font-semibold text-neutral-700 hover:text-black cursor-pointer">← Back</button>
         <span class="ig-wordmark text-[26px] leading-none text-neutral-900">Instagram</span>
-        <a id="modalIgLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-rose-600 hover:underline">IG ↗</a>
+        <button
+          type="button"
+          onclick="openPostOptions(activePlayerReelId, event)"
+          class="rounded-full p-1 text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+          title="Category / Delete"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="1.7"></circle>
+            <circle cx="12" cy="12" r="1.7"></circle>
+            <circle cx="19" cy="12" r="1.7"></circle>
+          </svg>
+        </button>
       </div>
 
       <!-- Scrollable Player Content -->
@@ -458,87 +508,22 @@
             <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
               <div id="modalAvatarInitial" class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-bold text-neutral-700">R</div>
             </div>
-            <div class="flex items-center gap-1.5 min-w-0">
-              <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer">username</button>
-              <span id="modalCategoryPill" class="rounded-full border px-2 py-0.5 text-[9px] font-bold">General</span>
-            </div>
+            <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer">username</button>
           </div>
-
-          <button type="button" onclick="toggleModalManageDrawer()" class="rounded-full p-1.5 text-neutral-700 hover:bg-neutral-100 cursor-pointer" title="Category / Delete">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="5" cy="12" r="1.7"></circle>
-              <circle cx="12" cy="12" r="1.7"></circle>
-              <circle cx="19" cy="12" r="1.7"></circle>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Category / Delete Drawer -->
-        <div id="modalManageDrawer" class="hidden border-b border-neutral-200 bg-neutral-50 px-3.5 py-3 text-xs space-y-2">
-          <div class="flex items-center gap-1.5">
-            <div class="relative flex-1">
-              <button
-                type="button"
-                onclick="toggleModalCategoryMenu(event)"
-                class="flex min-h-[36px] w-full items-center justify-between rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-left text-xs font-semibold text-neutral-900 cursor-pointer"
-              >
-                <span id="modalCatSelectedText">General</span>
-                <span>▾</span>
-              </button>
-              <div id="modalCatDropdownMenu" onclick="event.stopPropagation()" class="hidden absolute top-full left-0 right-0 z-40 mt-1 max-h-48 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1 shadow-xl"></div>
-            </div>
-            <button id="modalSaveCategoryBtn" type="button" onclick="saveModifiedCategory()" class="min-h-[36px] rounded-lg bg-neutral-900 px-3.5 text-xs font-semibold text-white cursor-pointer">Save</button>
-          </div>
-          <div id="modalCustomCategoryBox" class="hidden">
-            <input id="modalCustomCategoryInput" type="text" placeholder="Nayi category..." class="w-full rounded-lg border border-rose-400 bg-white px-3 py-1.5 text-xs text-neutral-900" />
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] text-neutral-500">Manage reel</span>
-            <button id="modalDeleteBtn" type="button" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100 cursor-pointer">Delete Reel</button>
-          </div>
-          <p id="modalCategoryStatus" class="hidden rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px]"></p>
+          <span id="modalCategoryPill" class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold">General</span>
         </div>
 
         <!-- Video Viewport -->
-        <div class="relative flex aspect-[9/16] max-h-[60dvh] w-full items-center justify-center bg-black">
+        <div class="relative flex aspect-[9/16] max-h-[62dvh] w-full items-center justify-center bg-black">
           <video id="modalVideo" controls playsinline preload="metadata" class="h-full w-full object-contain bg-black"></video>
         </div>
 
-        <!-- Action Row -->
-        <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-neutral-900">
-          <div class="flex items-center gap-4">
-            <button type="button" onclick="toggleModalLike()" class="cursor-pointer">
-              <svg id="modalLikeIcon" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-              </svg>
-            </button>
-            <button type="button" onclick="scrollToSimilarSection()" class="cursor-pointer">
-              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-              </svg>
-            </button>
-            <button type="button" onclick="copyActiveReelLink()" class="cursor-pointer">
-              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
-            </button>
-          </div>
-          <button type="button" onclick="toggleModalManageDrawer()" class="cursor-pointer">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Likes & Caption -->
-        <div class="space-y-1 px-3.5 pb-3 text-[13px]">
-          <div id="modalLikesText" class="font-semibold text-neutral-900">120 likes</div>
+        <!-- Clean Caption Block -->
+        <div class="px-3.5 py-3 text-[13px]">
           <p class="leading-snug text-neutral-800">
             <span id="modalCaptionUser" class="font-semibold text-neutral-900 mr-1.5">creator</span>
             <span id="modalTitle">Reel Title</span>
           </p>
-          <button id="similarReelsCount" type="button" onclick="scrollToSimilarSection()" class="text-[12px] text-neutral-400 hover:text-neutral-600 cursor-pointer">View similar reels</button>
         </div>
 
         <!-- Similar Reels -->
@@ -558,20 +543,19 @@
 
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
-    const LIKED_REELS_STORAGE_KEY = "reelflix_liked_reels";
 
     const CATEGORY_COLOR_MAP = {
-      bikini: "bg-pink-600 text-white border-pink-600",
-      romance: "bg-rose-600 text-white border-rose-600",
-      general: "bg-sky-600 text-white border-sky-600",
-      saree: "bg-amber-500 text-neutral-950 border-amber-500",
+      bikini: "bg-pink-50 text-pink-700 border-pink-200",
+      romance: "bg-rose-50 text-rose-700 border-rose-200",
+      general: "bg-sky-50 text-sky-700 border-sky-200",
+      saree: "bg-amber-50 text-amber-800 border-amber-200",
     };
 
     const EXTRA_CATEGORY_PALETTE = [
-      "bg-violet-600 text-white border-violet-600",
-      "bg-emerald-600 text-white border-emerald-600",
-      "bg-indigo-600 text-white border-indigo-600",
-      "bg-orange-600 text-white border-orange-600",
+      "bg-violet-50 text-violet-700 border-violet-200",
+      "bg-emerald-50 text-emerald-700 border-emerald-200",
+      "bg-indigo-50 text-indigo-700 border-indigo-200",
+      "bg-orange-50 text-orange-700 border-orange-200",
     ];
 
     let activeTab = "home";
@@ -579,7 +563,7 @@
     let selectedCreator = "";
     let allReels = [];
     let activePlayerReelId = null;
-    let modalSelectedCategoryValue = "General";
+    let activeOptionsReelId = null;
     let pendingDuplicatePayload = null;
     let authMode = "login";
     let currentSessionUser = null;
@@ -598,20 +582,17 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
-    // ==================== TAB NAVIGATION (BOTTOM BAR) ====================
+    // ==================== TAB NAVIGATION ====================
     function switchTab(tab) {
-      const valid = ["home", "search", "likes", "profile"].includes(tab) ? tab : "home";
+      const valid = ["home", "search", "profile"].includes(tab) ? tab : "home";
       activeTab = valid;
 
       document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
       document.getElementById("tabSearch").classList.toggle("hidden", valid !== "search");
-      document.getElementById("tabLikes").classList.toggle("hidden", valid !== "likes");
       document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
 
-      // Bottom bar icon active states
       const homeIcon = document.getElementById("navIconHome");
       const searchIcon = document.getElementById("navIconSearch");
-      const likesIcon = document.getElementById("navIconLikes");
       const profileIcon = document.getElementById("navIconProfile");
 
       homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
@@ -619,9 +600,6 @@
       homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
 
       searchIcon.setAttribute("stroke-width", valid === "search" ? "2.6" : "1.9");
-
-      likesIcon.setAttribute("fill", valid === "likes" ? "#e11d48" : "none");
-      likesIcon.setAttribute("stroke", valid === "likes" ? "#e11d48" : "currentColor");
 
       profileIcon.className =
         valid === "profile"
@@ -633,7 +611,6 @@
         renderExploreGrid();
         setTimeout(() => document.getElementById("searchInput")?.focus(), 50);
       }
-      if (valid === "likes") renderLikedGrid();
       if (valid === "profile") renderProfileTab();
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -645,6 +622,154 @@
       renderStoryCategories();
       updateCreatorBanner();
       switchTab("home");
+    }
+
+    // ==================== POST OPTIONS BOTTOM SHEET (•••) ====================
+    function openPostOptions(reelId, event = null) {
+      if (event) event.stopPropagation();
+      const reel = allReels.find((r) => String(r.id) === String(reelId));
+      if (!reel) return;
+
+      activeOptionsReelId = reel.id;
+      document.getElementById("optionsReelTitle").textContent = reel.ai_title || "Untitled Reel";
+
+      const select = document.getElementById("optionsCategorySelect");
+      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
+      const currentCat = reel.category || "General";
+      if (!options.some((c) => c.toLowerCase() === currentCat.toLowerCase())) {
+        options.unshift(currentCat);
+      }
+
+      select.innerHTML =
+        options.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") +
+        `<option value="__NEW__">+ New Category</option>`;
+      select.value = options.find((c) => c.toLowerCase() === currentCat.toLowerCase()) || "General";
+      handleOptionsCategoryChange();
+
+      const igLink = document.getElementById("optionsIgLink");
+      if (reel.source_url) {
+        igLink.href = reel.source_url;
+        igLink.classList.remove("hidden");
+      } else {
+        igLink.classList.add("hidden");
+      }
+
+      const statusEl = document.getElementById("optionsStatusMsg");
+      statusEl.classList.add("hidden");
+      statusEl.textContent = "";
+
+      const modal = document.getElementById("postOptionsModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closePostOptions() {
+      activeOptionsReelId = null;
+      const modal = document.getElementById("postOptionsModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function handleOptionsCategoryChange() {
+      const select = document.getElementById("optionsCategorySelect");
+      const box = document.getElementById("optionsCustomCatBox");
+      const input = document.getElementById("optionsCustomCatInput");
+      if (select.value === "__NEW__") {
+        box.classList.remove("hidden");
+        input.focus();
+      } else {
+        box.classList.add("hidden");
+        input.value = "";
+      }
+    }
+
+    async function saveOptionsCategory() {
+      if (!activeOptionsReelId) return;
+      const select = document.getElementById("optionsCategorySelect");
+      const customInput = document.getElementById("optionsCustomCatInput");
+      const saveBtn = document.getElementById("optionsSaveCatBtn");
+      const statusEl = document.getElementById("optionsStatusMsg");
+
+      let finalCat = select.value;
+      if (finalCat === "__NEW__") {
+        finalCat = formatCategoryLabel(customInput.value);
+        if (!finalCat) {
+          statusEl.className = "text-xs font-medium text-red-600";
+          statusEl.textContent = "Nayi category ka naam likhein.";
+          statusEl.classList.remove("hidden");
+          return;
+        }
+        saveCustomCategory(finalCat);
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+      statusEl.className = "text-xs font-medium text-amber-600";
+      statusEl.textContent = "Updating category...";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const userId = await getCurrentUserId();
+        let updatedCat = finalCat;
+
+        const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(activeOptionsReelId)}/category`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: finalCat, user_id: userId }),
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          updatedCat = data.category || finalCat;
+        } else if (resp.status === 404 && sbClient) {
+          const { data: sbData, error: sbErr } = await sbClient
+            .from("user_reels")
+            .update({ category: finalCat })
+            .eq("id", activeOptionsReelId)
+            .select();
+          if (sbErr) throw sbErr;
+          updatedCat = sbData?.[0]?.category || finalCat;
+        } else {
+          throw new Error("Category update failed");
+        }
+
+        allReels = allReels.map((r) =>
+          String(r.id) === String(activeOptionsReelId) ? { ...r, category: updatedCat } : r
+        );
+
+        if (String(activePlayerReelId) === String(activeOptionsReelId)) {
+          applyModalCategoryPillStyle(updatedCat);
+        }
+
+        renderStoryCategories();
+        renderExploreCategoryPills();
+        renderHomeFeed();
+        renderExploreGrid();
+        renderProfileTab();
+        closePostOptions();
+        showToast(`Category updated to ${updatedCat}`);
+      } catch (err) {
+        statusEl.className = "text-xs font-medium text-red-600";
+        statusEl.textContent = err.message;
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Update";
+      }
+    }
+
+    async function confirmDeleteFromOptions() {
+      if (!activeOptionsReelId) return;
+      const targetId = activeOptionsReelId;
+      const btn = document.getElementById("optionsDeleteBtn");
+      btn.disabled = true;
+      btn.textContent = "Deleting...";
+      try {
+        await deleteReel(targetId);
+        closePostOptions();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Delete Reel";
+      }
     }
 
     // ==================== ADD REEL MODAL ====================
@@ -659,44 +784,6 @@
       const modal = document.getElementById("addReelModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    }
-
-    // ==================== LIKES ====================
-    function getLikedReelIds() {
-      try {
-        const arr = JSON.parse(localStorage.getItem(LIKED_REELS_STORAGE_KEY) || "[]");
-        return new Set(Array.isArray(arr) ? arr.map(String) : []);
-      } catch (_) {
-        return new Set();
-      }
-    }
-
-    function toggleReelLikeById(reelId, event = null) {
-      if (event) event.stopPropagation();
-      const set = getLikedReelIds();
-      const key = String(reelId);
-      if (set.has(key)) set.delete(key);
-      else set.add(key);
-      localStorage.setItem(LIKED_REELS_STORAGE_KEY, JSON.stringify(Array.from(set)));
-      if (String(activePlayerReelId) === key) syncModalLikeUi(key);
-      renderHomeFeed();
-      if (activeTab === "likes") renderLikedGrid();
-      renderProfileTab();
-    }
-
-    function toggleModalLike() {
-      if (activePlayerReelId) toggleReelLikeById(activePlayerReelId);
-    }
-
-    function syncModalLikeUi(reelId) {
-      const liked = getLikedReelIds().has(String(reelId));
-      const icon = document.getElementById("modalLikeIcon");
-      const text = document.getElementById("modalLikesText");
-      if (icon) {
-        icon.setAttribute("fill", liked ? "#e11d48" : "none");
-        icon.setAttribute("stroke", liked ? "#e11d48" : "currentColor");
-      }
-      if (text) text.textContent = liked ? "121 likes" : "120 likes";
     }
 
     // ==================== AUTH ====================
@@ -769,7 +856,7 @@
       const pillEl = document.getElementById("modalCategoryPill");
       if (!pillEl) return;
       pillEl.textContent = category || "General";
-      pillEl.className = `rounded-full border px-2 py-0.5 text-[9px] font-bold ${getCategoryBadgeClass(category)}`;
+      pillEl.className = `rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${getCategoryBadgeClass(category)}`;
     }
 
     function formatCategoryLabel(raw) {
@@ -907,7 +994,7 @@
       selectCreatorFilter(reel?.ig_username || "@instagram_creator");
     }
 
-    // ==================== FETCH & RENDER VIEWS ====================
+    // ==================== FETCH & RENDER ====================
     async function getCurrentUserId() {
       if (currentSessionUser?.id) return currentSessionUser.id;
       return DEFAULT_USER_ID;
@@ -927,7 +1014,6 @@
         renderExploreCategoryPills();
         renderHomeFeed();
         renderExploreGrid();
-        renderLikedGrid();
         renderProfileTab();
       } catch (err) {
         feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
@@ -937,7 +1023,6 @@
     function renderHomeFeed() {
       const feed = document.getElementById("homeReelsFeed");
       const empty = document.getElementById("homeEmptyState");
-      const likedSet = getLikedReelIds();
 
       const filtered = allReels.filter((reel) => {
         const cat = (reel.category || "General").trim();
@@ -964,89 +1049,70 @@
           const initial = (cleanUser[0] || "R").toUpperCase();
           const category = reel.category || "General";
           const thumb = reel.thumbnail_url || "";
-          const isLiked = likedSet.has(String(id));
+          const badgeClass = getCategoryBadgeClass(category);
 
           return `
-            <article class="bg-white">
-              <!-- Post Header -->
+            <article class="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <!-- Card Header -->
               <div class="flex items-center justify-between px-3.5 py-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
-                    <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-bold text-neutral-700">
+                    <div class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-neutral-100 text-xs font-bold text-neutral-700">
                       ${escapeHtml(initial)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                    class="truncate text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
-                  >
-                    ${escapeHtml(cleanUser)}
-                  </button>
+                  <div class="min-w-0">
+                    <button
+                      type="button"
+                      onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                      class="block truncate text-left text-[13px] font-semibold text-neutral-900 hover:underline cursor-pointer"
+                    >
+                      ${escapeHtml(cleanUser)}
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onclick="openPlayer('${escapeAttr(id)}')"
-                  class="px-1.5 text-neutral-700 hover:text-black cursor-pointer"
-                >
-                  •••
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onclick="selectCategory('${escapeAttr(category)}')"
+                    class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${badgeClass}"
+                  >
+                    ${escapeHtml(category)}
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openPostOptions('${escapeAttr(id)}', event)"
+                    title="Update Category / Delete"
+                    class="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-black transition cursor-pointer"
+                  >
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="5" cy="12" r="1.7"></circle>
+                      <circle cx="12" cy="12" r="1.7"></circle>
+                      <circle cx="19" cy="12" r="1.7"></circle>
+                    </svg>
+                  </button>
+                </div>
               </div>
 
-              <!-- Post Media -->
+              <!-- Card Media (4:5) -->
               <div
                 onclick="openPlayer('${escapeAttr(id)}')"
-                class="relative aspect-square w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
+                class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-gradient-to-tr from-indigo-600 via-rose-500 to-amber-400"
               >
-                ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover" />` : ""}
-                <span class="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-xs text-white backdrop-blur">
+                ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />` : ""}
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"></div>
+                <span class="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/55 text-xs text-white backdrop-blur-md transition group-hover:scale-110 group-hover:bg-rose-600">
                   ▶
                 </span>
               </div>
 
-              <!-- Action Icons -->
-              <div class="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-neutral-900">
-                <div class="flex items-center gap-4">
-                  <button type="button" onclick="toggleReelLikeById('${escapeAttr(id)}', event)" class="cursor-pointer">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="${isLiked ? "#e11d48" : "none"}" stroke="${isLiked ? "#e11d48" : "currentColor"}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                    </svg>
-                  </button>
-                  <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                    </svg>
-                  </button>
-                  <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <line x1="22" y1="2" x2="11" y2="13"></line>
-                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                  </button>
-                </div>
-
-                <button type="button" onclick="openPlayer('${escapeAttr(id)}')" class="cursor-pointer">
-                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                  </svg>
-                </button>
-              </div>
-
-              <!-- Likes & Caption -->
-              <div class="space-y-1 px-3.5 pb-4 text-[13px]">
-                <div class="font-semibold text-neutral-900">${isLiked ? "121 likes" : "120 likes"}</div>
-                <p class="leading-snug text-neutral-800">
+              <!-- Clean Footer (Caption Only, No Like Column) -->
+              <div class="px-3.5 py-3">
+                <p class="line-clamp-2 text-[13px] leading-snug text-neutral-800">
                   <span class="font-semibold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
                   ${escapeHtml(title)}
                 </p>
-                <button
-                  type="button"
-                  onclick="selectCategory('${escapeAttr(category)}')"
-                  class="text-[12px] text-neutral-400 hover:text-neutral-600 cursor-pointer"
-                >
-                  View in ${escapeHtml(category)}
-                </button>
               </div>
             </article>
           `;
@@ -1093,28 +1159,10 @@
       grid.innerHTML = filtered.map(buildGridTile).join("");
     }
 
-    function renderLikedGrid() {
-      const grid = document.getElementById("likedReelsGrid");
-      const empty = document.getElementById("likesEmptyState");
-      const likedSet = getLikedReelIds();
-      const liked = allReels.filter((r) => likedSet.has(String(r.id)));
-
-      if (!liked.length) {
-        grid.innerHTML = "";
-        empty.classList.remove("hidden");
-        return;
-      }
-      empty.classList.add("hidden");
-      grid.innerHTML = liked.map(buildGridTile).join("");
-    }
-
     function renderProfileTab() {
-      const likedCount = getLikedReelIds().size;
       const catsCount = getAllCategories().filter((c) => c !== "All").length;
-
       document.getElementById("profilePostsCount").textContent = String(allReels.length);
       document.getElementById("profileCatsCount").textContent = String(catsCount);
-      document.getElementById("profileLikedCount").textContent = String(likedCount);
 
       const email = currentSessionUser?.email || "";
       document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
@@ -1208,52 +1256,6 @@
     }
 
     // ==================== PLAYER MODAL ====================
-    function toggleModalManageDrawer() {
-      document.getElementById("modalManageDrawer")?.classList.toggle("hidden");
-    }
-
-    function setModalCategoryChoice(value) {
-      modalSelectedCategoryValue = value;
-      document.getElementById("modalCatSelectedText").textContent = value === "__NEW__" ? "+ New Category" : value;
-      document.getElementById("modalCustomCategoryBox").classList.toggle("hidden", value !== "__NEW__");
-    }
-
-    function syncModalCategorySelectOptions(currentCat) {
-      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
-      const menu = document.getElementById("modalCatDropdownMenu");
-      menu.innerHTML =
-        options.map((cat) => `<button type="button" onclick="pickModalCategoryOption('${escapeAttr(cat)}')" class="block w-full rounded px-2.5 py-1.5 text-left text-xs hover:bg-neutral-100 cursor-pointer">${escapeHtml(cat)}</button>`).join("") +
-        `<button type="button" onclick="pickModalCategoryOption('__NEW__')" class="block w-full rounded px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">+ New Category</button>`;
-      setModalCategoryChoice(currentCat || "General");
-    }
-
-    function toggleModalCategoryMenu(event) {
-      if (event) event.stopPropagation();
-      document.getElementById("modalCatDropdownMenu")?.classList.toggle("hidden");
-    }
-
-    function closeModalCategoryMenu() {
-      document.getElementById("modalCatDropdownMenu")?.classList.add("hidden");
-    }
-
-    function pickModalCategoryOption(value) {
-      setModalCategoryChoice(value);
-      closeModalCategoryMenu();
-    }
-
-    function scrollToSimilarSection() {
-      document.getElementById("similarReelsSection")?.scrollIntoView({ behavior: "smooth" });
-    }
-
-    async function copyActiveReelLink() {
-      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
-      if (!reel?.source_url) return;
-      try {
-        await navigator.clipboard.writeText(reel.source_url);
-        showToast("Link copied!");
-      } catch (_) {}
-    }
-
     function renderSimilarReels(currentReel) {
       const listEl = document.getElementById("similarReelsList");
       const currentCat = (currentReel.category || "General").toLowerCase();
@@ -1262,7 +1264,6 @@
         .sort((a, b) => Number((b.category || "").toLowerCase() === currentCat) - Number((a.category || "").toLowerCase() === currentCat))
         .slice(0, 6);
 
-      document.getElementById("similarReelsCount").textContent = `View all ${similar.length} similar reels`;
       listEl.innerHTML = similar.map(buildGridTile).join("");
     }
 
@@ -1270,7 +1271,6 @@
       const reel = allReels.find((r) => String(r.id) === String(reelId));
       if (!reel) return;
       activePlayerReelId = reel.id;
-      document.getElementById("modalManageDrawer")?.classList.add("hidden");
 
       const creator = (reel.ig_username || "@instagram_creator").replace(/^@/, "");
       document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
@@ -1278,12 +1278,6 @@
       document.getElementById("modalCaptionUser").textContent = creator;
       document.getElementById("modalAvatarInitial").textContent = (creator[0] || "R").toUpperCase();
       applyModalCategoryPillStyle(reel.category || "General");
-      syncModalLikeUi(reel.id);
-      syncModalCategorySelectOptions(reel.category || "General");
-
-      const igLinkEl = document.getElementById("modalIgLink");
-      if (reel.source_url) { igLinkEl.href = reel.source_url; igLinkEl.classList.remove("hidden"); }
-      else igLinkEl.classList.add("hidden");
 
       const video = document.getElementById("modalVideo");
       video.src = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
@@ -1291,39 +1285,10 @@
       video.play().catch(() => {});
 
       renderSimilarReels(reel);
-      document.getElementById("modalDeleteBtn").onclick = () => deleteReel(reel.id);
       const modal = document.getElementById("playerModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       document.getElementById("modalScrollBody").scrollTop = 0;
-    }
-
-    async function saveModifiedCategory() {
-      if (!activePlayerReelId) return;
-      let finalCat = modalSelectedCategoryValue;
-      if (finalCat === "__NEW__") {
-        finalCat = formatCategoryLabel(document.getElementById("modalCustomCategoryInput").value);
-        if (!finalCat) return;
-        saveCustomCategory(finalCat);
-      }
-      const statusEl = document.getElementById("modalCategoryStatus");
-      statusEl.classList.remove("hidden");
-      statusEl.textContent = "Updating...";
-      try {
-        const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(activePlayerReelId)}/category`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category: finalCat, user_id: await getCurrentUserId() }),
-        });
-        if (!resp.ok) throw new Error("Update failed");
-        allReels = allReels.map((r) => String(r.id) === String(activePlayerReelId) ? { ...r, category: finalCat } : r);
-        applyModalCategoryPillStyle(finalCat);
-        renderStoryCategories();
-        renderHomeFeed();
-        statusEl.textContent = `Saved as ${finalCat}`;
-      } catch (err) {
-        statusEl.textContent = err.message;
-      }
     }
 
     function closePlayer() {
@@ -1331,21 +1296,17 @@
       video.pause();
       video.removeAttribute("src");
       video.load();
+      activePlayerReelId = null;
       const modal = document.getElementById("playerModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
-    }
-
-    function closePlayerOnBackdrop(event) {
-      closeModalCategoryMenu();
-      if (event.target.id === "playerModal") closePlayer();
     }
 
     async function deleteReel(reelId) {
       try {
         const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(await getCurrentUserId())}`, { method: "DELETE" });
         if (!resp.ok) throw new Error("Delete failed");
-        closePlayer();
+        if (String(activePlayerReelId) === String(reelId)) closePlayer();
         showToast("Reel deleted");
         await fetchReels();
       } catch (err) {
