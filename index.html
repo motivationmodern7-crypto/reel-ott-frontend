@@ -328,7 +328,7 @@
         id="navBtnAdd"
         type="button"
         onclick="openAddReelModal()"
-        title="Add Reel / Upload Story"
+        title="Add Reel / Upload / Auto-Fetch"
         class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
       >
         <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-600 text-white shadow-[0_4px_14px_rgba(244,63,94,0.4)]">
@@ -438,7 +438,7 @@
     </div>
   </div>
 
-  <!-- ==================== ADD REEL MODAL (+ BUTTON: URL + FILE UPLOAD) ==================== -->
+  <!-- ==================== ADD REEL MODAL (+ BUTTON: URL + FILE UPLOAD + AUTO-FETCH) ==================== -->
   <div
     id="addReelModal"
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 sm:p-4 backdrop-blur-md"
@@ -451,13 +451,13 @@
         <button type="button" onclick="closeAddReelModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
       </div>
 
-      <!-- Mode Switcher: Link URL vs Upload File -->
-      <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-neutral-100 p-1">
+      <!-- Mode Switcher: Link URL vs Upload File vs Auto-Fetch -->
+      <div class="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-100 p-1">
         <button
           id="addModeUrlBtn"
           type="button"
           onclick="setAddModalMode('url')"
-          class="rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
+          class="rounded-xl bg-white py-2 text-[11px] font-bold text-neutral-900 shadow-xs transition cursor-pointer"
         >
           Link URL
         </button>
@@ -465,9 +465,17 @@
           id="addModeFileBtn"
           type="button"
           onclick="setAddModalMode('upload')"
-          class="rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
+          class="rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
         >
-          Upload Video / Story
+          Upload
+        </button>
+        <button
+          id="addModeAutoBtn"
+          type="button"
+          onclick="setAddModalMode('auto')"
+          class="rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
+        >
+          Auto-Fetch
         </button>
       </div>
 
@@ -507,7 +515,23 @@
           </div>
         </div>
 
-        <div>
+        <!-- Auto-Fetch Mode -->
+        <div id="autoFetchGroup" class="hidden space-y-2">
+          <div class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800">
+            Neeche apni <b>Category</b> select karein — backend apne aap us category ki 1 nayi Short video dhoondh kar save kar dega.
+          </div>
+          <div>
+            <label for="autoKeywordInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Extra Keyword (Optional)</label>
+            <input
+              id="autoKeywordInput"
+              type="text"
+              placeholder="e.g. dance, look, workout, aesthetic..."
+              class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div id="titleInputGroup">
           <label for="reelTitleInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Title / Caption (Optional)</label>
           <input
             id="reelTitleInput"
@@ -1204,25 +1228,34 @@
       }
     }
 
-    // ==================== ADD REEL MODAL (URL + FILE UPLOAD) ====================
+    // ==================== ADD REEL MODAL (URL + FILE UPLOAD + AUTO-FETCH) ====================
     function setAddModalMode(mode) {
-      addModalMode = mode === "upload" ? "upload" : "url";
+      addModalMode = ["url", "upload", "auto"].includes(mode) ? mode : "url";
+      const isUrl = addModalMode === "url";
       const isUpload = addModalMode === "upload";
+      const isAuto = addModalMode === "auto";
 
-      document.getElementById("urlInputGroup").classList.toggle("hidden", isUpload);
+      document.getElementById("urlInputGroup").classList.toggle("hidden", !isUrl);
       document.getElementById("fileUploadGroup").classList.toggle("hidden", !isUpload);
-      document.getElementById("reelUrlInput").required = !isUpload;
+      document.getElementById("autoFetchGroup").classList.toggle("hidden", !isAuto);
+      document.getElementById("titleInputGroup").classList.toggle("hidden", isAuto);
+
+      document.getElementById("reelUrlInput").required = isUrl;
       document.getElementById("reelFileInput").required = isUpload;
 
-      document.getElementById("addModeUrlBtn").className = !isUpload
-        ? "rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
-        : "rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
+      const activeCls = "rounded-xl bg-white py-2 text-[11px] font-bold text-neutral-900 shadow-xs transition cursor-pointer";
+      const inactiveCls = "rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
 
-      document.getElementById("addModeFileBtn").className = isUpload
-        ? "rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
-        : "rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
+      document.getElementById("addModeUrlBtn").className = isUrl ? activeCls : inactiveCls;
+      document.getElementById("addModeFileBtn").className = isUpload ? activeCls : inactiveCls;
+      document.getElementById("addModeAutoBtn").className = isAuto ? activeCls : inactiveCls;
 
-      document.getElementById("submitReelBtn").textContent = isUpload ? "Upload & Save" : "Save Reel";
+      document.getElementById("submitReelBtn").textContent = isAuto
+        ? "Auto-Fetch 1 Reel"
+        : isUpload
+        ? "Upload & Save"
+        : "Save Reel";
+
       clearDuplicateWarning();
     }
 
@@ -1668,7 +1701,7 @@
       document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
     }
 
-    // ==================== DUPLICATE & ADD REEL / UPLOAD ====================
+    // ==================== DUPLICATE & ADD REEL / UPLOAD / AUTO-FETCH ====================
     function extractShortcode(rawUrl) {
       const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
       return m ? m[1].toLowerCase() : "";
@@ -1732,6 +1765,43 @@
         chosenCategory = formatCategoryLabel(document.getElementById("customCategoryInput").value);
         if (!chosenCategory) return;
         saveCustomCategory(chosenCategory);
+      }
+
+      if (addModalMode === "auto") {
+        const btn = document.getElementById("submitReelBtn");
+        const feedback = document.getElementById("formFeedback");
+        const keyword = (document.getElementById("autoKeywordInput").value || "").trim();
+
+        btn.disabled = true;
+        btn.textContent = "Searching & Saving...";
+        feedback.textContent = `${chosenCategory} ke liye nayi reel dhoondh kar save ki ja rahi hai...`;
+
+        try {
+          const resp = await fetch(`${BACKEND_URL}/api/reels/auto-fetch`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: chosenCategory,
+              user_id: await getCurrentUserId(),
+              keyword: keyword || null,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.detail || "Auto-fetch failed");
+
+          document.getElementById("autoKeywordInput").value = "";
+          feedback.textContent = "";
+          closeAddReelModal();
+          showToast(`New ${chosenCategory} reel added!`);
+          await fetchReels();
+          switchTab("home");
+        } catch (err) {
+          feedback.textContent = `Error: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Auto-Fetch 1 Reel";
+        }
+        return;
       }
 
       if (addModalMode === "upload") {
