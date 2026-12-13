@@ -1895,9 +1895,8 @@
         syncAuthUi(data?.session?.user || null);
       }
       await fetchReels();
-    }
 
-    initApp(// Auto-open Add Modal if opened from iPhone Share Sheet (?add_url=...)
+      // Auto-open Add Modal if opened from iPhone Share Sheet (?add_url=...)
       const params = new URLSearchParams(window.location.search);
       const sharedUrl = (params.get("add_url") || "").trim();
       if (sharedUrl && /^https?:\/\//i.test(sharedUrl)) {
@@ -1905,7 +1904,10 @@
         document.getElementById("reelUrlInput").value = sharedUrl;
         openAddReelModal();
         history.replaceState(null, "", window.location.pathname);
-      });
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
