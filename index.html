@@ -23,18 +23,18 @@
       background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
     }
     .glass-light {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .glass-dark {
-      background: rgba(15, 17, 23, 0.62);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: rgba(22, 22, 26, 0.52);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -44,7 +44,7 @@
       scrollbar-width: none;
     }
     .safe-bottom-float {
-      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     }
   </style>
 </head>
@@ -112,12 +112,10 @@
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED) ==================== -->
     <main id="tabHome" class="flex-1 pb-24">
-      <!-- Stories-style Category Strip -->
       <div class="border-b border-neutral-200/60 bg-white/60 px-3 py-3 backdrop-blur-md">
         <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- Active Creator Filter Banner -->
       <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200/70 bg-white/80 px-4 py-2 text-xs backdrop-blur-md">
         <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
         <button
@@ -129,7 +127,6 @@
         </button>
       </div>
 
-      <!-- Modern Reelgram Card Feed -->
       <div id="homeReelsFeed" class="space-y-4 p-3.5"></div>
       <div id="homeEmptyState" class="hidden px-6 py-24 text-center text-sm text-neutral-400">
         Koi reel nahi mili. Neeche <span class="font-bold text-neutral-700">+</span> button dabakar nayi reel add karein.
@@ -161,30 +158,35 @@
       </div>
     </main>
 
-    <!-- ==================== TAB 3: FULL-SCREEN AUTOPLAY REELS ==================== -->
+    <!-- ==================== TAB 3: EXACT iOS FULL-SCREEN AUTOPLAY REELS ==================== -->
     <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
-      <!-- Floating Top Reels Header -->
-      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/75 via-black/30 to-transparent px-4 py-4 text-white">
-        <span class="text-lg font-extrabold tracking-tight drop-shadow">Reels</span>
+      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 via-black/25 to-transparent px-4 pt-4 pb-6 text-white">
         <button
-          id="reelsGlobalMuteBtn"
           type="button"
-          onclick="toggleReelsMute()"
-          class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xl hover:bg-black/60 active:scale-95 transition cursor-pointer"
+          onclick="openAddReelModal()"
+          title="Add Reel"
+          class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full text-white/95 hover:bg-white/15 active:scale-90 transition cursor-pointer"
         >
-          <span id="reelsMuteIcon">🔊</span>
-          <span id="reelsMuteLabel">Sound On</span>
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
         </button>
+
+        <div class="flex items-center gap-3 text-[17px] tracking-tight drop-shadow">
+          <span class="font-bold text-white">Reels</span>
+        </div>
+
+        <div class="h-9 w-9"></div>
       </div>
 
-      <!-- Vertical Snap Scroll Container -->
       <div
         id="reelsSnapContainer"
         class="h-full w-full snap-y snap-mandatory overflow-y-scroll no-scrollbar"
       ></div>
 
       <div id="reelsEmptyState" class="hidden flex h-full items-center justify-center px-6 text-center text-sm text-neutral-400">
-        Abhi koi reel saved nahi hai. Neeche + dabakar add karein.
+        Abhi koi reel saved nahi hai. Upar + dabakar add karein.
       </div>
     </main>
 
@@ -289,61 +291,29 @@
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-[3px] p-[3px]"></div>
     </main>
 
-    <!-- ==================== FLOATING GLASS BOTTOM NAVIGATION DOCK ==================== -->
+    <!-- ==================== FLOATING LIQUID GLASS BOTTOM PILL DOCK ==================== -->
     <nav
       id="bottomNavBar"
-      class="safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-neutral-900 transition-all duration-300"
+      class="safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-full px-1.5 py-1.5 text-neutral-900 transition-all duration-300"
     >
-      <!-- 1. Home -->
       <button
         id="navBtnHome"
         type="button"
         onclick="switchTab('home')"
         title="Home"
-        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
+        class="flex items-center justify-center rounded-full py-2 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconHome" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
           <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
         </svg>
       </button>
 
-      <!-- 2. Search -->
-      <button
-        id="navBtnSearch"
-        type="button"
-        onclick="switchTab('search')"
-        title="Search"
-        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
-      >
-        <svg id="navIconSearch" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-      </button>
-
-      <!-- 3. Elevated Gradient Add (+) Button -->
-      <button
-        id="navBtnAdd"
-        type="button"
-        onclick="openAddReelModal()"
-        title="Add Reel URL"
-        class="flex items-center justify-center active:scale-90 transition cursor-pointer"
-      >
-        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-600 text-white shadow-[0_6px_18px_rgba(244,63,94,0.38)]">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </span>
-      </button>
-
-      <!-- 4. Reels (Autoplay Scroll) -->
       <button
         id="navBtnReels"
         type="button"
         onclick="switchTab('reels')"
         title="Reels"
-        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
+        class="flex items-center justify-center rounded-full py-2 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconReels" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
@@ -354,13 +324,40 @@
         </svg>
       </button>
 
-      <!-- 5. Profile (Photo DP) -->
+      <button
+        id="navBtnAdd"
+        type="button"
+        onclick="openAddReelModal()"
+        title="Add Reel / Upload Story"
+        class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
+      >
+        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-600 text-white shadow-[0_4px_14px_rgba(244,63,94,0.4)]">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
+      </button>
+
+      <button
+        id="navBtnSearch"
+        type="button"
+        onclick="switchTab('search')"
+        title="Search"
+        class="flex items-center justify-center rounded-full py-2 active:scale-90 transition cursor-pointer"
+      >
+        <svg id="navIconSearch" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+
       <button
         id="navBtnProfile"
         type="button"
         onclick="switchTab('profile')"
         title="Profile"
-        class="flex flex-col items-center justify-center py-1 active:scale-90 transition cursor-pointer"
+        class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
       >
         <span id="navIconProfile" class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300 shadow-xs">
           <img id="navIconProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
@@ -441,7 +438,7 @@
     </div>
   </div>
 
-  <!-- ==================== ADD REEL MODAL (+ BUTTON) ==================== -->
+  <!-- ==================== ADD REEL MODAL (+ BUTTON: URL + FILE UPLOAD) ==================== -->
   <div
     id="addReelModal"
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 sm:p-4 backdrop-blur-md"
@@ -450,12 +447,33 @@
     <div onclick="event.stopPropagation()" class="w-full max-w-[430px] rounded-t-[30px] sm:rounded-3xl border border-white/60 bg-white/95 p-5 text-neutral-900 shadow-2xl backdrop-blur-2xl space-y-4">
       <div class="mx-auto h-1.5 w-11 rounded-full bg-neutral-300 sm:hidden"></div>
       <div class="flex items-center justify-between border-b border-neutral-200/80 pb-3">
-        <h3 class="text-sm font-bold text-neutral-900">Add Reel to Reelgram</h3>
+        <h3 class="text-sm font-bold text-neutral-900">Add to Reelgram</h3>
         <button type="button" onclick="closeAddReelModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
       </div>
 
+      <!-- Mode Switcher: Link URL vs Upload File -->
+      <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-neutral-100 p-1">
+        <button
+          id="addModeUrlBtn"
+          type="button"
+          onclick="setAddModalMode('url')"
+          class="rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
+        >
+          Link URL
+        </button>
+        <button
+          id="addModeFileBtn"
+          type="button"
+          onclick="setAddModalMode('upload')"
+          class="rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
+        >
+          Upload Video / Story
+        </button>
+      </div>
+
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
-        <div>
+        <!-- URL Input Mode -->
+        <div id="urlInputGroup">
           <label for="reelUrlInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Reel URL</label>
           <input
             id="reelUrlInput"
@@ -465,6 +483,28 @@
             placeholder="https://www.instagram.com/reel/..."
             class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
+        </div>
+
+        <!-- File Upload Mode -->
+        <div id="fileUploadGroup" class="hidden space-y-2.5">
+          <div>
+            <label for="reelFileInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Video / Photo Story File</label>
+            <input
+              id="reelFileInput"
+              type="file"
+              accept="video/*,image/*"
+              class="w-full rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs text-neutral-700 file:mr-3 file:rounded-xl file:border-0 file:bg-neutral-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white cursor-pointer"
+            />
+          </div>
+          <div>
+            <label for="reelCreatorInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Creator Username (Optional)</label>
+            <input
+              id="reelCreatorInput"
+              type="text"
+              placeholder="@username"
+              class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            />
+          </div>
         </div>
 
         <div>
@@ -634,6 +674,7 @@
     ];
 
     let activeTab = "home";
+    let addModalMode = "url";
     let selectedCategory = "All";
     let selectedCreator = "";
     let allReels = [];
@@ -728,40 +769,49 @@
       reader.readAsDataURL(file);
     }
 
-    // ==================== REELS AUTOPLAY FEED ====================
+    // ==================== EXACT iOS REELS AUTOPLAY FEED ====================
     function pauseAllReelsTabVideos() {
       document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
         try { v.pause(); } catch (_) {}
       });
     }
 
-    function syncReelsMuteUi() {
-      const icon = document.getElementById("reelsMuteIcon");
-      const label = document.getElementById("reelsMuteLabel");
-      if (icon) icon.textContent = reelsMuted ? "🔇" : "🔊";
-      if (label) label.textContent = reelsMuted ? "Muted" : "Sound On";
+    function updateAllReelsMuteIcons() {
       document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
         v.muted = reelsMuted;
       });
+      document.querySelectorAll(".reel-mute-svg").forEach((svg) => {
+        svg.innerHTML = reelsMuted
+          ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
+          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+      });
     }
 
-    function toggleReelsMute() {
+    function toggleReelsMute(event = null) {
+      if (event) event.stopPropagation();
       reelsMuted = !reelsMuted;
-      syncReelsMuteUi();
+      updateAllReelsMuteIcons();
     }
 
-    function toggleSingleReelPlay(videoId, indicatorId) {
+    function toggleSingleReelPlay(videoId, overlayId) {
       const video = document.getElementById(videoId);
-      const indicator = document.getElementById(indicatorId);
+      const overlay = document.getElementById(overlayId);
       if (!video) return;
       if (video.paused) {
         video.muted = reelsMuted;
         video.play().catch(() => {});
-        if (indicator) indicator.classList.add("opacity-0");
+        if (overlay) overlay.classList.add("opacity-0", "pointer-events-none");
       } else {
         video.pause();
-        if (indicator) indicator.classList.remove("opacity-0");
+        if (overlay) overlay.classList.remove("opacity-0", "pointer-events-none");
       }
+    }
+
+    function updateReelProgress(video, barId) {
+      const bar = document.getElementById(barId);
+      if (!bar || !video.duration) return;
+      const pct = Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100));
+      bar.style.width = `${pct}%`;
     }
 
     function setupReelsObserver() {
@@ -773,7 +823,7 @@
         (entries) => {
           entries.forEach((entry) => {
             const video = entry.target.querySelector("video");
-            const indicator = entry.target.querySelector(".reel-pause-indicator");
+            const overlay = entry.target.querySelector(".reel-center-controls");
             if (!video) return;
 
             if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
@@ -788,11 +838,11 @@
                 playPromise.catch(() => {
                   reelsMuted = true;
                   video.muted = true;
-                  syncReelsMuteUi();
+                  updateAllReelsMuteIcons();
                   video.play().catch(() => {});
                 });
               }
-              if (indicator) indicator.classList.add("opacity-0");
+              if (overlay) overlay.classList.add("opacity-0", "pointer-events-none");
             } else {
               video.pause();
             }
@@ -829,7 +879,8 @@
           const thumb = reel.thumbnail_url || "";
           const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(id)}/stream`;
           const vidId = `reelSnapVid_${idx}`;
-          const indId = `reelPauseInd_${idx}`;
+          const ovlId = `reelCenterOvl_${idx}`;
+          const barId = `reelProgBar_${idx}`;
 
           return `
             <div class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
@@ -840,23 +891,42 @@
                 loop
                 playsinline
                 preload="none"
-                onclick="toggleSingleReelPlay('${vidId}', '${indId}')"
+                ontimeupdate="updateReelProgress(this, '${barId}')"
+                onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')"
                 class="h-full w-full object-cover cursor-pointer"
               ></video>
 
-              <!-- Center Pause Indicator -->
+              <!-- Exact iOS Center Glass Controls -->
               <div
-                id="${indId}"
-                class="reel-pause-indicator pointer-events-none opacity-0 absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-black/45 text-2xl text-white backdrop-blur-xl transition-opacity duration-200"
+                id="${ovlId}"
+                class="reel-center-controls pointer-events-none opacity-0 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 transition-opacity duration-200"
               >
-                ▶
+                <button
+                  type="button"
+                  onclick="toggleReelsMute(event)"
+                  class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl shadow-lg active:scale-90 transition cursor-pointer"
+                  title="Toggle Sound"
+                >
+                  <svg class="reel-mute-svg h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')"
+                  class="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl shadow-xl active:scale-90 transition cursor-pointer"
+                  title="Play / Pause"
+                >
+                  <svg class="h-7 w-7 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                </button>
               </div>
 
               <!-- Bottom Gradient Overlay -->
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
 
-              <!-- Bottom-Left Creator & Caption (Cleared above floating glass dock) -->
-              <div class="absolute bottom-24 left-4 right-16 z-10 space-y-2 text-white">
+              <!-- Bottom-Left Creator, Category Pill & Caption -->
+              <div class="absolute bottom-[104px] left-4 right-16 z-10 space-y-2 text-white">
                 <div class="flex items-center gap-2.5">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[1.5px]">
                     <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
@@ -870,27 +940,31 @@
                   <button
                     type="button"
                     onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                    class="truncate text-sm font-bold text-white drop-shadow hover:underline cursor-pointer"
+                    class="truncate text-[14px] font-bold text-white drop-shadow hover:underline cursor-pointer"
                   >
                     ${escapeHtml(cleanUser)}
                   </button>
-                  <span class="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-md">
+                  <button
+                    type="button"
+                    onclick="selectCategory('${escapeAttr(category)}'); switchTab('home');"
+                    class="rounded-lg border border-white/60 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-white/20 transition cursor-pointer"
+                  >
                     ${escapeHtml(category)}
-                  </span>
+                  </button>
                 </div>
 
-                <p class="line-clamp-2 text-[13px] leading-snug text-white/95 drop-shadow">
+                <p class="line-clamp-2 text-[13px] leading-snug text-white/90 drop-shadow">
                   ${escapeHtml(title)}
                 </p>
               </div>
 
-              <!-- Right-Side Glass Action Button -->
-              <div class="absolute bottom-24 right-3.5 z-10 flex flex-col items-center gap-3 text-white">
+              <!-- Right-Side: ONLY 3 Dots Button -->
+              <div class="absolute bottom-[106px] right-3.5 z-10">
                 <button
                   type="button"
                   onclick="openPostOptions('${escapeAttr(id)}', event)"
                   title="Update Category / Delete"
-                  class="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/40 backdrop-blur-xl hover:bg-black/65 active:scale-90 transition cursor-pointer"
+                  class="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
                 >
                   <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="5" cy="12" r="1.8"></circle>
@@ -899,12 +973,17 @@
                   </svg>
                 </button>
               </div>
+
+              <!-- Live Thin Progress Bar -->
+              <div class="pointer-events-none absolute bottom-[86px] left-4 right-4 z-10 h-[2.5px] overflow-hidden rounded-full bg-white/25">
+                <div id="${barId}" class="h-full w-0 rounded-full bg-white/90 transition-[width] duration-150"></div>
+              </div>
             </div>
           `;
         })
         .join("");
 
-      syncReelsMuteUi();
+      updateAllReelsMuteIcons();
       setupReelsObserver();
     }
 
@@ -923,11 +1002,18 @@
       document.getElementById("tabReels").classList.toggle("hidden", !isReels);
       document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
 
-      // Switch between Light Glass Dock and Dark Glass Dock
       const bottomNav = document.getElementById("bottomNavBar");
       bottomNav.className = isReels
-        ? "safe-bottom-float glass-dark fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-white transition-all duration-300"
-        : "safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-[28px] px-2 py-2 text-neutral-900 transition-all duration-300";
+        ? "safe-bottom-float glass-dark fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-full px-1.5 py-1.5 text-white transition-all duration-300"
+        : "safe-bottom-float glass-light fixed left-1/2 z-40 grid w-[calc(100%-24px)] max-w-[404px] -translate-x-1/2 grid-cols-5 items-center rounded-full px-1.5 py-1.5 text-neutral-900 transition-all duration-300";
+
+      const activePill = isReels ? "bg-white/20" : "bg-neutral-900/10";
+      ["home", "reels", "search", "profile"].forEach((t) => {
+        const btn = document.getElementById(`navBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (!btn) return;
+        btn.classList.remove("bg-white/20", "bg-neutral-900/10");
+        if (t === valid) btn.classList.add(activePill);
+      });
 
       const homeIcon = document.getElementById("navIconHome");
       const searchIcon = document.getElementById("navIconSearch");
@@ -1114,12 +1200,35 @@
       }
     }
 
-    // ==================== ADD REEL MODAL ====================
+    // ==================== ADD REEL MODAL (URL + FILE UPLOAD) ====================
+    function setAddModalMode(mode) {
+      addModalMode = mode === "upload" ? "upload" : "url";
+      const isUpload = addModalMode === "upload";
+
+      document.getElementById("urlInputGroup").classList.toggle("hidden", isUpload);
+      document.getElementById("fileUploadGroup").classList.toggle("hidden", !isUpload);
+      document.getElementById("reelUrlInput").required = !isUpload;
+      document.getElementById("reelFileInput").required = isUpload;
+
+      document.getElementById("addModeUrlBtn").className = !isUpload
+        ? "rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
+        : "rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
+
+      document.getElementById("addModeFileBtn").className = isUpload
+        ? "rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
+        : "rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
+
+      document.getElementById("submitReelBtn").textContent = isUpload ? "Upload & Save" : "Save Reel";
+      clearDuplicateWarning();
+    }
+
     function openAddReelModal() {
       const modal = document.getElementById("addReelModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      setTimeout(() => document.getElementById("reelUrlInput")?.focus(), 40);
+      if (addModalMode === "url") {
+        setTimeout(() => document.getElementById("reelUrlInput")?.focus(), 40);
+      }
     }
 
     function closeAddReelModal() {
@@ -1413,7 +1522,6 @@
 
           return `
             <article class="overflow-hidden rounded-[26px] border border-white/90 bg-white/90 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur-sm">
-              <!-- Card Header -->
               <div class="flex items-center justify-between px-3.5 py-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="ig-story-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
@@ -1457,7 +1565,6 @@
                 </div>
               </div>
 
-              <!-- Card Media (4:5) -->
               <div class="px-2.5">
                 <div
                   onclick="openPlayer('${escapeAttr(id)}')"
@@ -1471,7 +1578,6 @@
                 </div>
               </div>
 
-              <!-- Clean Footer -->
               <div class="px-4 py-3.5">
                 <p class="line-clamp-2 text-[13px] leading-snug text-neutral-700">
                   <span class="font-bold text-neutral-900 mr-1.5">${escapeHtml(cleanUser)}</span>
@@ -1539,7 +1645,7 @@
       document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
     }
 
-    // ==================== DUPLICATE & ADD REEL ====================
+    // ==================== DUPLICATE & ADD REEL / UPLOAD ====================
     function extractShortcode(rawUrl) {
       const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
       return m ? m[1].toLowerCase() : "";
@@ -1597,7 +1703,6 @@
 
     async function handleAddReel(event) {
       event.preventDefault();
-      const url = document.getElementById("reelUrlInput").value.trim();
       const customTitle = document.getElementById("reelTitleInput").value.trim() || null;
       let chosenCategory = document.getElementById("reelCategorySelect").value;
       if (chosenCategory === "__NEW__") {
@@ -1605,6 +1710,52 @@
         if (!chosenCategory) return;
         saveCustomCategory(chosenCategory);
       }
+
+      if (addModalMode === "upload") {
+        const fileInput = document.getElementById("reelFileInput");
+        const file = fileInput.files?.[0];
+        if (!file) return;
+
+        const btn = document.getElementById("submitReelBtn");
+        const feedback = document.getElementById("formFeedback");
+        btn.disabled = true;
+        btn.textContent = "Uploading...";
+        feedback.textContent = "File upload ho rahi hai...";
+
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("user_id", await getCurrentUserId());
+          formData.append("category", chosenCategory);
+          if (customTitle) formData.append("title", customTitle);
+          const creator = (document.getElementById("reelCreatorInput").value || "").trim();
+          if (creator) formData.append("creator", creator);
+
+          const resp = await fetch(`${BACKEND_URL}/api/reels/upload`, {
+            method: "POST",
+            body: formData,
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.detail || "Upload failed");
+
+          fileInput.value = "";
+          document.getElementById("reelTitleInput").value = "";
+          document.getElementById("reelCreatorInput").value = "";
+          feedback.textContent = "";
+          closeAddReelModal();
+          showToast(`Uploaded in ${chosenCategory}!`);
+          await fetchReels();
+          switchTab("home");
+        } catch (err) {
+          feedback.textContent = `Error: ${err.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Upload & Save";
+        }
+        return;
+      }
+
+      const url = document.getElementById("reelUrlInput").value.trim();
       const existingMatch = findDuplicateReel(url);
       if (existingMatch) {
         pendingDuplicatePayload = { url, customTitle, chosenCategory };
