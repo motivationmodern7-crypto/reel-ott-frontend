@@ -1897,7 +1897,15 @@
       await fetchReels();
     }
 
-    initApp();
+    initApp(// Auto-open Add Modal if opened from iPhone Share Sheet (?add_url=...)
+      const params = new URLSearchParams(window.location.search);
+      const sharedUrl = (params.get("add_url") || "").trim();
+      if (sharedUrl && /^https?:\/\//i.test(sharedUrl)) {
+        setAddModalMode("url");
+        document.getElementById("reelUrlInput").value = sharedUrl;
+        openAddReelModal();
+        history.replaceState(null, "", window.location.pathname);
+      });
   </script>
 </body>
 </html>
