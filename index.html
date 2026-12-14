@@ -2,8 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Reelgram — Modern Reel Vault</title>
+
+  <!-- Native Mobile App (PWA) Meta Tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reelgram" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="/icon.svg" />
+
+  <script>
+    // Generate crisp 512x512 PNG icon dynamically for iPhone Home Screen
+    (function () {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 512, 512, 0);
+        grad.addColorStop(0, "#f59e0b");
+        grad.addColorStop(0.45, "#f43f5e");
+        grad.addColorStop(1, "#4f46e5");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 28;
+        ctx.beginPath();
+        ctx.roundRect(96, 96, 320, 320, 80);
+        ctx.stroke();
+
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.moveTo(96, 186);
+        ctx.lineTo(416, 186);
+        ctx.moveTo(198, 96);
+        ctx.lineTo(166, 186);
+        ctx.moveTo(314, 96);
+        ctx.lineTo(282, 186);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(222, 234);
+        ctx.lineTo(332, 298);
+        ctx.lineTo(222, 362);
+        ctx.closePath();
+        ctx.fill();
+
+        const link = document.getElementById("appleTouchIcon");
+        if (link) link.href = c.toDataURL("image/png");
+      } catch (_) {}
+    })();
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
@@ -44,6 +99,12 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .safe-top-header {
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    }
+    .safe-reels-overlay {
+      padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    }
     .safe-bottom-float {
       bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     }
@@ -59,7 +120,7 @@
   <div id="appShell" class="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-gradient-to-b from-white/70 via-[#f8fafc]/90 to-[#f1f5f9] sm:border-x sm:border-white/80 sm:shadow-[0_20px_70px_rgba(15,23,42,0.08)]">
 
     <!-- Frosted Glass Top Header (Hidden in Full-Screen Reels Tab) -->
-    <header id="mainTopHeader" class="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/60 bg-white/75 px-4 py-2.5 backdrop-blur-xl">
+    <header id="mainTopHeader" class="safe-top-header sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200/60 bg-white/75 px-4 pb-2.5 backdrop-blur-xl">
       <button
         type="button"
         onclick="openAddReelModal()"
@@ -109,7 +170,7 @@
     </header>
 
     <!-- Floating Glass Toast -->
-    <div id="igToast" class="hidden fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/90 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"></div>
+    <div id="igToast" class="hidden fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/90 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"></div>
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED + CREATOR PROFILE GRID) ==================== -->
     <main id="tabHome" class="flex-1 pb-24">
@@ -117,7 +178,7 @@
         <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- Category Quick Full-Screen Swipe Bar (Shown when a Category is selected) -->
+      <!-- Category Quick Full-Screen Swipe Bar -->
       <div id="homeCategorySwipeBanner" class="hidden items-center justify-between border-b border-rose-200/70 bg-gradient-to-r from-rose-50/90 via-pink-50/90 to-indigo-50/90 px-4 py-2.5 backdrop-blur-md">
         <div class="min-w-0">
           <div id="homeCategorySwipeTitle" class="truncate text-xs font-extrabold text-neutral-900">Bikini</div>
@@ -187,8 +248,7 @@
 
     <!-- ==================== TAB 3: FULL-SCREEN CATEGORY & FACE SWIPE REELS ==================== -->
     <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
-      <!-- Top Overlay: Header + Live Category & Face Filter Strip -->
-      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pt-3.5 pb-6 text-white">
+      <div class="safe-reels-overlay pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pb-6 text-white">
         <div class="flex items-center justify-between">
           <button
             type="button"
@@ -226,7 +286,6 @@
           </button>
         </div>
 
-        <!-- Horizontal Quick-Switch Strip: Categories + Detected Faces -->
         <div
           id="reelsQuickFilterStrip"
           class="pointer-events-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
@@ -683,7 +742,7 @@
       onclick="event.stopPropagation()"
       class="relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-[30px] bg-white text-neutral-900 shadow-2xl"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-xl">
+      <div class="safe-top-header flex shrink-0 items-center justify-between border-b border-neutral-200/80 bg-white/90 px-4 pb-2.5 backdrop-blur-xl">
         <button type="button" onclick="closePlayer()" class="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 hover:bg-neutral-200 cursor-pointer">← Back</button>
         <span class="ig-wordmark bg-gradient-to-r from-neutral-900 via-rose-600 to-indigo-600 bg-clip-text text-[26px] leading-none text-transparent">Reelgram</span>
         <button
@@ -760,10 +819,7 @@
             </div>
           </div>
 
-          <!-- Circular Face Bubbles -->
           <div id="detectedFacesStrip" class="hidden flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"></div>
-
-          <!-- Matching Face Reels Grid -->
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
       </div>
@@ -811,9 +867,8 @@
     let reelsObserver = null;
     let reelsMuted = false;
 
-    // Full-Screen Swipe Mode Filter State
     let reelsFeedFilter = {
-      type: "all",       // "all" | "category" | "face" | "creator"
+      type: "all",
       value: "",
       label: "All",
       avatar: "",
@@ -823,7 +878,6 @@
     };
     let knownSwipeFacesList = [];
 
-    // Face Recognition State
     let faceModelsLoaded = false;
     let faceModelsPromise = null;
     let activeFaceScanToken = 0;
@@ -1761,7 +1815,6 @@
                 class="h-full w-full object-cover cursor-pointer"
               ></video>
 
-              <!-- Center Glass Controls (Shown on Tap-Pause) -->
               <div
                 id="${ovlId}"
                 class="reel-center-controls pointer-events-none opacity-0 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 transition-opacity duration-200"
@@ -1787,10 +1840,8 @@
                 </button>
               </div>
 
-              <!-- Bottom Gradient Overlay -->
               <div class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
 
-              <!-- Bottom-Left Creator, Category Pill & Caption -->
               <div class="absolute bottom-[104px] left-4 right-16 z-10 space-y-2 text-white">
                 <div class="flex items-center gap-2.5">
                   <button
@@ -1827,7 +1878,6 @@
                 </p>
               </div>
 
-              <!-- Right-Side: Face Match & 3 Dots -->
               <div class="absolute bottom-[106px] right-3.5 z-10 flex flex-col items-center gap-3">
                 <button
                   type="button"
@@ -1855,7 +1905,6 @@
                 </button>
               </div>
 
-              <!-- Live Thin Progress Bar -->
               <div class="pointer-events-none absolute bottom-[86px] left-4 right-4 z-10 h-[2.5px] overflow-hidden rounded-full bg-white/25">
                 <div id="${barId}" class="h-full w-0 rounded-full bg-white/90 transition-[width] duration-150"></div>
               </div>
@@ -2869,6 +2918,10 @@
     }
 
     async function initApp() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
       switchTab("home");
       syncProfileDpUi();
 
