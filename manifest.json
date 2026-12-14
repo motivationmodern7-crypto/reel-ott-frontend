@@ -1,0 +1,19 @@
+{
+  "name": "Reelgram",
+  "short_name": "Reelgram",
+  "description": "Personal Reel & Shorts Vault",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
