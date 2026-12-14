@@ -117,15 +117,41 @@
         <div id="storyCategoryStrip" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200/70 bg-white/80 px-4 py-2 text-xs backdrop-blur-md">
-        <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
+      <!-- Category Quick Full-Screen Swipe Bar (Shown when a Category is selected) -->
+      <div id="homeCategorySwipeBanner" class="hidden items-center justify-between border-b border-rose-200/70 bg-gradient-to-r from-rose-50/90 via-pink-50/90 to-indigo-50/90 px-4 py-2.5 backdrop-blur-md">
+        <div class="min-w-0">
+          <div id="homeCategorySwipeTitle" class="truncate text-xs font-extrabold text-neutral-900">Bikini</div>
+          <div id="homeCategorySwipeCount" class="text-[11px] font-medium text-neutral-500">0 Reels</div>
+        </div>
         <button
           type="button"
-          onclick="clearCreatorFilter()"
-          class="rounded-full bg-neutral-900 px-3 py-0.5 text-[11px] font-semibold text-white hover:bg-black cursor-pointer"
+          onclick="openCategorySwipeMode(selectedCategory)"
+          class="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-md shadow-rose-500/25 active:scale-95 transition cursor-pointer"
         >
-          Clear
+          <span>▶</span>
+          <span>Full-Screen Swipe</span>
         </button>
+      </div>
+
+      <!-- Creator Profile Banner -->
+      <div id="activeCreatorBanner" class="hidden items-center justify-between border-b border-neutral-200/70 bg-white/80 px-4 py-2 text-xs backdrop-blur-md">
+        <span id="activeCreatorText" class="font-semibold text-neutral-800"></span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="openCreatorSwipeMode(selectedCreator)"
+            class="rounded-full bg-rose-600 px-3 py-0.5 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"
+          >
+            ▶ Swipe
+          </button>
+          <button
+            type="button"
+            onclick="clearCreatorFilter()"
+            class="rounded-full bg-neutral-900 px-3 py-0.5 text-[11px] font-semibold text-white hover:bg-black cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
       </div>
 
       <div id="homeReelsFeed" class="space-y-4 p-3.5"></div>
@@ -159,26 +185,52 @@
       </div>
     </main>
 
-    <!-- ==================== TAB 3: EXACT iOS FULL-SCREEN AUTOPLAY REELS ==================== -->
+    <!-- ==================== TAB 3: FULL-SCREEN CATEGORY & FACE SWIPE REELS ==================== -->
     <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
-      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 via-black/25 to-transparent px-4 pt-4 pb-6 text-white">
-        <button
-          type="button"
-          onclick="openAddReelModal()"
-          title="Add Reel"
-          class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full text-white/95 hover:bg-white/15 active:scale-90 transition cursor-pointer"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
+      <!-- Top Overlay: Header + Live Category & Face Filter Strip -->
+      <div class="pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pt-3.5 pb-6 text-white">
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            onclick="openAddReelModal()"
+            title="Add Reel"
+            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md hover:bg-white/20 active:scale-90 transition cursor-pointer"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
 
-        <div class="flex items-center gap-3 text-[17px] tracking-tight drop-shadow">
-          <span class="font-bold text-white">Reels</span>
+          <div class="flex items-center gap-2">
+            <span id="reelsActiveModeBadge" class="rounded-full border border-white/25 bg-black/45 px-3 py-1 text-xs font-bold text-white backdrop-blur-xl shadow">
+              Reels • All
+            </span>
+            <button
+              id="reelsResetFilterBtn"
+              type="button"
+              onclick="resetReelsSwipeFilter()"
+              class="pointer-events-auto hidden rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow hover:bg-rose-500 active:scale-95 transition cursor-pointer"
+            >
+              ✕ All
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="toggleReelsMute(event)"
+            title="Mute / Unmute"
+            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md hover:bg-white/20 active:scale-90 transition cursor-pointer"
+          >
+            <svg class="reel-mute-svg h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+          </button>
         </div>
 
-        <div class="h-9 w-9"></div>
+        <!-- Horizontal Quick-Switch Strip: Categories + Detected Faces -->
+        <div
+          id="reelsQuickFilterStrip"
+          class="pointer-events-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+        ></div>
       </div>
 
       <div
@@ -186,8 +238,15 @@
         class="h-full w-full snap-y snap-mandatory overflow-y-scroll no-scrollbar"
       ></div>
 
-      <div id="reelsEmptyState" class="hidden flex h-full items-center justify-center px-6 text-center text-sm text-neutral-400">
-        Abhi koi reel saved nahi hai. Upar + dabakar add karein.
+      <div id="reelsEmptyState" class="hidden flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-neutral-300">
+        <p id="reelsEmptyText">Is filter mein koi reel nahi hai.</p>
+        <button
+          type="button"
+          onclick="resetReelsSwipeFilter()"
+          class="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 cursor-pointer"
+        >
+          Show All Reels
+        </button>
       </div>
     </main>
 
@@ -312,8 +371,8 @@
       <button
         id="navBtnReels"
         type="button"
-        onclick="switchTab('reels')"
-        title="Reels"
+        onclick="openReelsTabFromDock()"
+        title="Full-Screen Reels"
         class="flex items-center justify-center rounded-full py-2 active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconReels" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -614,7 +673,7 @@
     </div>
   </div>
 
-  <!-- ==================== REELGRAM PLAYER MODAL (WITH APPLE PHOTOS FACE MATCHING) ==================== -->
+  <!-- ==================== REELGRAM PLAYER MODAL (WITH FACE MATCHING & SWIPE LAUNCHER) ==================== -->
   <div
     id="playerModal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-md"
@@ -652,7 +711,13 @@
             </div>
             <button id="modalCreatorBtn" type="button" onclick="filterByCreatorFromModal()" class="truncate text-[13px] font-bold text-neutral-900 hover:underline cursor-pointer">username</button>
           </div>
-          <span id="modalCategoryPill" class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold">General</span>
+          <button
+            id="modalCategoryPill"
+            type="button"
+            onclick="swipeCategoryFromModal()"
+            title="Tap to swipe this category full-screen"
+            class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer"
+          >General</button>
         </div>
 
         <div class="relative flex aspect-[9/16] max-h-[62dvh] w-full items-center justify-center bg-black">
@@ -666,27 +731,39 @@
           </p>
         </div>
 
-        <!-- Apple Photos Style: People / Face Recognition & Matching Reels -->
+        <!-- People / Face Recognition & Full-Screen Swipe Launcher -->
         <div id="similarReelsSection" class="border-t border-neutral-200/80 bg-neutral-50/90 px-3.5 py-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-rose-100 text-[11px] text-rose-600">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-100 text-[11px] text-rose-600">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                   <circle cx="12" cy="7" r="4"></circle>
                 </svg>
               </span>
-              <h4 id="faceSectionTitle" class="text-[11px] font-bold uppercase tracking-wider text-neutral-600">People in this Reel</h4>
+              <h4 id="faceSectionTitle" class="truncate text-[11px] font-bold uppercase tracking-wider text-neutral-600">People in this Reel</h4>
             </div>
-            <span id="faceScanBadge" class="hidden rounded-full bg-neutral-200/80 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600">
-              Scanning...
-            </span>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="faceScanBadge" class="hidden rounded-full bg-neutral-200/80 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600">
+                Scanning...
+              </span>
+              <button
+                id="swipeFaceReelsBtn"
+                type="button"
+                onclick="openFaceSwipeMode()"
+                class="hidden items-center gap-1 rounded-full bg-gradient-to-r from-rose-500 to-indigo-600 px-3 py-1 text-[10px] font-bold text-white shadow-sm active:scale-95 transition cursor-pointer"
+              >
+                <span>▶</span>
+                <span>Swipe Face</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Apple Photos Circular Face Bubbles -->
+          <!-- Circular Face Bubbles -->
           <div id="detectedFacesStrip" class="hidden flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"></div>
 
-          <!-- Matching Face Reels (or Fallback Similar Reels) -->
+          <!-- Matching Face Reels Grid -->
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
       </div>
@@ -734,7 +811,19 @@
     let reelsObserver = null;
     let reelsMuted = false;
 
-    // Apple Photos Face Recognition State
+    // Full-Screen Swipe Mode Filter State
+    let reelsFeedFilter = {
+      type: "all",       // "all" | "category" | "face" | "creator"
+      value: "",
+      label: "All",
+      avatar: "",
+      descriptor: null,
+      reelIds: null,
+      startReelId: null,
+    };
+    let knownSwipeFacesList = [];
+
+    // Face Recognition State
     let faceModelsLoaded = false;
     let faceModelsPromise = null;
     let activeFaceScanToken = 0;
@@ -756,7 +845,7 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
     }
 
-    // ==================== APPLE PHOTOS AI FACE RECOGNITION ENGINE ====================
+    // ==================== AI FACE RECOGNITION ENGINE ====================
     function loadFaceCache() {
       try {
         const parsed = JSON.parse(localStorage.getItem(FACE_CACHE_STORAGE_KEY) || "{}");
@@ -773,7 +862,6 @@
       try {
         localStorage.setItem(FACE_CACHE_STORAGE_KEY, JSON.stringify(faceCache));
       } catch (_) {
-        // Keep only the 60 most recent entries if localStorage is full
         const keys = Object.keys(faceCache.reels);
         if (keys.length > 60) {
           keys.slice(0, keys.length - 60).forEach((k) => delete faceCache.reels[k]);
@@ -807,23 +895,77 @@
       return bestName;
     }
 
+    function getMatchingReelsForDescriptor(targetDescriptor) {
+      if (!targetDescriptor) return [];
+      const matches = [];
+      for (const reel of allReels) {
+        const entry = faceCache.reels[String(reel.id)];
+        if (!entry || !Array.isArray(entry.faces) || !entry.faces.length) continue;
+        let bestDist = 999;
+        for (const f of entry.faces) {
+          const d = faceDistance(targetDescriptor, f.descriptor);
+          if (d < bestDist) bestDist = d;
+        }
+        if (bestDist < FACE_MATCH_THRESHOLD) {
+          matches.push({ reel, distance: bestDist });
+        }
+      }
+      matches.sort((a, b) => a.distance - b.distance);
+      return matches.map((m) => m.reel);
+    }
+
+    function buildUniqueKnownFacesList() {
+      const clusters = [];
+      for (const reel of allReels) {
+        const entry = faceCache.reels[String(reel.id)];
+        if (!entry || !Array.isArray(entry.faces)) continue;
+        for (const f of entry.faces) {
+          if (!f.descriptor) continue;
+          let found = null;
+          for (const c of clusters) {
+            if (faceDistance(f.descriptor, c.descriptor) < FACE_MATCH_THRESHOLD) {
+              found = c;
+              break;
+            }
+          }
+          if (found) {
+            if (!found.reelIdSet.has(String(reel.id))) {
+              found.reelIdSet.add(String(reel.id));
+              found.reels.push(reel);
+            }
+            if (!found.avatar && f.avatar) found.avatar = f.avatar;
+          } else {
+            clusters.push({
+              descriptor: f.descriptor,
+              avatar: f.avatar || "",
+              reelIdSet: new Set([String(reel.id)]),
+              reels: [reel],
+            });
+          }
+        }
+      }
+      clusters.sort((a, b) => b.reels.length - a.reels.length);
+      knownSwipeFacesList = clusters.map((c, idx) => ({
+        descriptor: c.descriptor,
+        avatar: c.avatar,
+        label: getSavedNameForDescriptor(c.descriptor) || `Face ${idx + 1}`,
+        reels: c.reels,
+      }));
+      return knownSwipeFacesList;
+    }
+
     function promptNameForActiveFace(faceIdx) {
       const faceObj = currentDetectedFaces[faceIdx];
       if (!faceObj) return;
       const existingName = getSavedNameForDescriptor(faceObj.descriptor);
-      const inputName = window.prompt("Apple Photos jaisa is person ka naam rakhein:", existingName || "");
+      const inputName = window.prompt("Is person ka naam rakhein:", existingName || "");
       if (inputName === null) return;
       const cleanName = inputName.trim().slice(0, 28);
 
-      // Update or add in namedPeople list
       let updated = false;
       for (const person of faceCache.namedPeople) {
         if (faceDistance(faceObj.descriptor, person.descriptor) < FACE_MATCH_THRESHOLD) {
-          if (cleanName) {
-            person.name = cleanName;
-          } else {
-            person.name = "";
-          }
+          person.name = cleanName;
           updated = true;
           break;
         }
@@ -837,6 +979,7 @@
       faceCache.namedPeople = faceCache.namedPeople.filter((p) => p.name);
       saveFaceCache();
       renderDetectedFacesStrip();
+      renderFaceMatchedReelsGrid();
       showToast(cleanName ? `Saved as "${cleanName}"` : "Name cleared");
     }
 
@@ -845,7 +988,6 @@
       if (faceModelsPromise) return faceModelsPromise;
 
       faceModelsPromise = (async () => {
-        // Wait up to 8s for deferred script if still loading
         for (let i = 0; i < 40; i++) {
           if (window.faceapi) break;
           await new Promise((r) => setTimeout(r, 200));
@@ -897,7 +1039,6 @@
         canvas.height = size;
         const ctx = canvas.getContext("2d");
 
-        // Center-square crop inside padded face box
         const side = Math.min(sw, sh);
         const cx = sx + (sw - side) / 2;
         const cy = sy + (sh - side) / 2;
@@ -942,7 +1083,6 @@
           .withFaceLandmarks(true)
           .withFaceDescriptors();
 
-        // Sort largest face first
         detections.sort((a, b) => (b.detection.box.width * b.detection.box.height) - (a.detection.box.width * a.detection.box.height));
 
         const faces = detections.slice(0, 4).map((det) => {
@@ -972,12 +1112,25 @@
 
     function renderDetectedFacesStrip() {
       const strip = document.getElementById("detectedFacesStrip");
+      const swipeBtn = document.getElementById("swipeFaceReelsBtn");
       if (!strip) return;
 
       if (!currentDetectedFaces.length) {
         strip.classList.add("hidden");
         strip.innerHTML = "";
+        if (swipeBtn) {
+          swipeBtn.classList.add("hidden");
+          swipeBtn.classList.remove("flex");
+        }
         return;
+      }
+
+      if (swipeBtn) {
+        const activeFace = currentDetectedFaces[selectedFaceIndex];
+        const totalForFace = 1 + (activeFace?.matches?.length || 0);
+        swipeBtn.innerHTML = `<span>▶</span><span>Swipe Face (${totalForFace})</span>`;
+        swipeBtn.classList.remove("hidden");
+        swipeBtn.classList.add("flex");
       }
 
       strip.classList.remove("hidden");
@@ -1072,7 +1225,6 @@
         }
       }
 
-      // Fallback if no face detected or 0 other matches found yet
       if (!currentDetectedFaces.length) {
         titleEl.textContent = "Similar Reels";
       }
@@ -1155,7 +1307,6 @@
           renderFaceMatchedReelsGrid();
         }
 
-        // Keep video playback & UI 60fps responsive
         await new Promise((r) => setTimeout(r, 15));
       }
 
@@ -1164,6 +1315,250 @@
         renderDetectedFacesStrip();
         renderFaceMatchedReelsGrid();
       }
+    }
+
+    // ==================== CATEGORY & FACE FULL-SCREEN SWIPE CONTROLLERS ====================
+    function openCategorySwipeMode(categoryName, startReelId = null) {
+      const cat = String(categoryName || "").trim();
+      if (!cat || cat.toLowerCase() === "all") {
+        reelsFeedFilter = {
+          type: "all",
+          value: "",
+          label: "All",
+          avatar: "",
+          descriptor: null,
+          reelIds: null,
+          startReelId,
+        };
+      } else {
+        reelsFeedFilter = {
+          type: "category",
+          value: cat,
+          label: cat,
+          avatar: "",
+          descriptor: null,
+          reelIds: null,
+          startReelId,
+        };
+      }
+      if (activeTab === "reels") {
+        renderReelsTab();
+      } else {
+        switchTab("reels");
+      }
+    }
+
+    function openCreatorSwipeMode(creatorHandle, startReelId = null) {
+      const handle = String(creatorHandle || "").trim();
+      if (!handle) return;
+      reelsFeedFilter = {
+        type: "creator",
+        value: handle,
+        label: handle.replace(/^@/, ""),
+        avatar: "",
+        descriptor: null,
+        reelIds: null,
+        startReelId,
+      };
+      if (activeTab === "reels") {
+        renderReelsTab();
+      } else {
+        switchTab("reels");
+      }
+    }
+
+    function openFaceSwipeMode(faceIdx = selectedFaceIndex) {
+      const activeFace = currentDetectedFaces[faceIdx];
+      const currentReel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      if (!activeFace) return;
+
+      const matchedList = [];
+      const seenIds = new Set();
+      if (currentReel) {
+        matchedList.push(currentReel);
+        seenIds.add(String(currentReel.id));
+      }
+      for (const m of activeFace.matches || []) {
+        if (m.reel && !seenIds.has(String(m.reel.id))) {
+          matchedList.push(m.reel);
+          seenIds.add(String(m.reel.id));
+        }
+      }
+
+      const savedName = getSavedNameForDescriptor(activeFace.descriptor);
+      const label = savedName || `Person ${faceIdx + 1}`;
+
+      reelsFeedFilter = {
+        type: "face",
+        value: label,
+        label,
+        avatar: activeFace.avatar || "",
+        descriptor: activeFace.descriptor,
+        reelIds: matchedList.map((r) => String(r.id)),
+        startReelId: currentReel ? String(currentReel.id) : null,
+      };
+
+      closePlayer();
+      switchTab("reels");
+    }
+
+    function openKnownFaceSwipeByIndex(knownIdx) {
+      const faceItem = knownSwipeFacesList[knownIdx];
+      if (!faceItem) return;
+      const freshMatches = getMatchingReelsForDescriptor(faceItem.descriptor);
+      const targetReels = freshMatches.length ? freshMatches : faceItem.reels;
+
+      reelsFeedFilter = {
+        type: "face",
+        value: faceItem.label,
+        label: faceItem.label,
+        avatar: faceItem.avatar || "",
+        descriptor: faceItem.descriptor,
+        reelIds: targetReels.map((r) => String(r.id)),
+        startReelId: null,
+      };
+      if (activeTab === "reels") {
+        renderReelsTab();
+      } else {
+        switchTab("reels");
+      }
+    }
+
+    function resetReelsSwipeFilter() {
+      reelsFeedFilter = {
+        type: "all",
+        value: "",
+        label: "All",
+        avatar: "",
+        descriptor: null,
+        reelIds: null,
+        startReelId: null,
+      };
+      renderReelsTab();
+    }
+
+    function swipeCategoryFromModal() {
+      const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      if (!reel) return;
+      const cat = reel.category || "General";
+      const rId = String(reel.id);
+      closePlayer();
+      openCategorySwipeMode(cat, rId);
+    }
+
+    function openReelsTabFromDock() {
+      if (selectedCategory && selectedCategory.toLowerCase() !== "all") {
+        openCategorySwipeMode(selectedCategory);
+        return;
+      }
+      if (selectedCreator) {
+        openCreatorSwipeMode(selectedCreator);
+        return;
+      }
+      switchTab("reels");
+    }
+
+    function getFilteredReelsForSwipe() {
+      if (reelsFeedFilter.type === "category" && reelsFeedFilter.value) {
+        return allReels.filter(
+          (r) => (r.category || "General").trim().toLowerCase() === reelsFeedFilter.value.toLowerCase()
+        );
+      }
+      if (reelsFeedFilter.type === "creator" && reelsFeedFilter.value) {
+        return allReels.filter(
+          (r) => (r.ig_username || "@reelgram_creator").trim().toLowerCase() === reelsFeedFilter.value.toLowerCase()
+        );
+      }
+      if (reelsFeedFilter.type === "face" && Array.isArray(reelsFeedFilter.reelIds)) {
+        const idSet = new Set(reelsFeedFilter.reelIds.map(String));
+        return allReels.filter((r) => idSet.has(String(r.id)));
+      }
+      return allReels;
+    }
+
+    function renderReelsQuickFilterStrip() {
+      const strip = document.getElementById("reelsQuickFilterStrip");
+      const modeBadge = document.getElementById("reelsActiveModeBadge");
+      const resetBtn = document.getElementById("reelsResetFilterBtn");
+      if (!strip) return;
+
+      const filteredCount = getFilteredReelsForSwipe().length;
+      const isFiltered = reelsFeedFilter.type !== "all";
+
+      if (modeBadge) {
+        if (reelsFeedFilter.type === "face") {
+          modeBadge.textContent = `Face: ${reelsFeedFilter.label} (${filteredCount})`;
+        } else if (reelsFeedFilter.type === "category") {
+          modeBadge.textContent = `${reelsFeedFilter.label} (${filteredCount})`;
+        } else if (reelsFeedFilter.type === "creator") {
+          modeBadge.textContent = `@${reelsFeedFilter.label} (${filteredCount})`;
+        } else {
+          modeBadge.textContent = `All Reels (${filteredCount})`;
+        }
+      }
+
+      if (resetBtn) {
+        resetBtn.classList.toggle("hidden", !isFiltered);
+      }
+
+      const knownFaces = buildUniqueKnownFacesList();
+      const faceChipsHtml = knownFaces
+        .slice(0, 12)
+        .map((faceItem, idx) => {
+          const isFaceActive =
+            reelsFeedFilter.type === "face" &&
+            reelsFeedFilter.descriptor &&
+            faceDistance(reelsFeedFilter.descriptor, faceItem.descriptor) < FACE_MATCH_THRESHOLD;
+
+          return `
+            <button
+              type="button"
+              onclick="openKnownFaceSwipeByIndex(${idx})"
+              class="flex shrink-0 items-center gap-1.5 rounded-full border ${
+                isFaceActive
+                  ? "border-rose-400 bg-rose-600/90 text-white shadow-md"
+                  : "border-white/25 bg-black/45 text-white/90 hover:bg-white/20"
+              } py-0.5 pl-0.5 pr-2.5 text-[11px] font-semibold backdrop-blur-md transition cursor-pointer"
+            >
+              <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-neutral-700 text-[9px] font-bold">
+                ${
+                  faceItem.avatar
+                    ? `<img src="${escapeAttr(faceItem.avatar)}" alt="${escapeAttr(faceItem.label)}" class="h-full w-full object-cover" />`
+                    : "F"
+                }
+              </span>
+              <span class="max-w-[76px] truncate">${escapeHtml(faceItem.label)}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const cats = getAllCategories();
+      const catChipsHtml = cats
+        .map((cat) => {
+          const isAll = cat === "All";
+          const isActive =
+            (isAll && reelsFeedFilter.type === "all") ||
+            (reelsFeedFilter.type === "category" &&
+              reelsFeedFilter.value.toLowerCase() === cat.toLowerCase());
+
+          return `
+            <button
+              type="button"
+              onclick="openCategorySwipeMode('${escapeAttr(cat)}')"
+              class="shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md transition cursor-pointer ${
+                isActive
+                  ? "border-white bg-white text-neutral-900 shadow"
+                  : "border-white/25 bg-black/45 text-white/90 hover:bg-white/20"
+              }"
+            >
+              ${escapeHtml(cat)}
+            </button>
+          `;
+        })
+        .join("");
+
+      strip.innerHTML = `${faceChipsHtml}${catChipsHtml}`;
     }
 
     // ==================== PROFILE DP PHOTO ====================
@@ -1234,7 +1629,7 @@
       reader.readAsDataURL(file);
     }
 
-    // ==================== EXACT iOS REELS AUTOPLAY FEED ====================
+    // ==================== FULL-SCREEN REELS AUTOPLAY FEED ====================
     function pauseAllReelsTabVideos() {
       document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
         try { v.pause(); } catch (_) {}
@@ -1326,14 +1721,19 @@
       const empty = document.getElementById("reelsEmptyState");
       if (!container) return;
 
-      if (!allReels.length) {
+      pauseAllReelsTabVideos();
+      renderReelsQuickFilterStrip();
+
+      const filteredReels = getFilteredReelsForSwipe();
+
+      if (!filteredReels.length) {
         container.innerHTML = "";
         empty.classList.remove("hidden");
         return;
       }
 
       empty.classList.add("hidden");
-      container.innerHTML = allReels
+      container.innerHTML = filteredReels
         .map((reel, idx) => {
           const id = reel.id;
           const title = reel.ai_title || "Untitled Reel";
@@ -1348,7 +1748,7 @@
           const barId = `reelProgBar_${idx}`;
 
           return `
-            <div class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
+            <div data-reel-id="${escapeAttr(id)}" class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
               <video
                 id="${vidId}"
                 data-src="${escapeAttr(streamUrl)}"
@@ -1415,7 +1815,7 @@
                   </button>
                   <button
                     type="button"
-                    onclick="selectCategory('${escapeAttr(category)}'); switchTab('home');"
+                    onclick="openCategorySwipeMode('${escapeAttr(category)}')"
                     class="rounded-lg border border-white/60 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-white/20 transition cursor-pointer"
                   >
                     ${escapeHtml(category)}
@@ -1427,8 +1827,20 @@
                 </p>
               </div>
 
-              <!-- Right-Side: ONLY 3 Dots Button -->
-              <div class="absolute bottom-[106px] right-3.5 z-10">
+              <!-- Right-Side: Face Match & 3 Dots -->
+              <div class="absolute bottom-[106px] right-3.5 z-10 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onclick="openPlayer('${escapeAttr(id)}')"
+                  title="People / Similar Faces"
+                  class="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
+                >
+                  <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </button>
+
                 <button
                   type="button"
                   onclick="openPostOptions('${escapeAttr(id)}', event)"
@@ -1454,6 +1866,18 @@
 
       updateAllReelsMuteIcons();
       setupReelsObserver();
+
+      if (reelsFeedFilter.startReelId) {
+        const targetSlide = container.querySelector(
+          `[data-reel-id="${CSS.escape(String(reelsFeedFilter.startReelId))}"]`
+        );
+        reelsFeedFilter.startReelId = null;
+        if (targetSlide) {
+          targetSlide.scrollIntoView({ behavior: "instant" });
+        }
+      } else {
+        container.scrollTop = 0;
+      }
     }
 
     // ==================== TAB NAVIGATION ====================
@@ -1516,6 +1940,7 @@
       selectedCategory = "All";
       selectedCreator = "";
       renderStoryCategories();
+      updateHomeCategorySwipeBanner();
       updateCreatorBanner();
       switchTab("home");
     }
@@ -1638,6 +2063,7 @@
         }
 
         renderStoryCategories();
+        updateHomeCategorySwipeBanner();
         renderExploreCategoryPills();
         renderHomeFeed();
         renderExploreGrid();
@@ -1784,8 +2210,8 @@
     function applyModalCategoryPillStyle(category) {
       const pillEl = document.getElementById("modalCategoryPill");
       if (!pillEl) return;
-      pillEl.textContent = category || "General";
-      pillEl.className = `rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${getCategoryBadgeClass(category)}`;
+      pillEl.textContent = `${category || "General"} ▶`;
+      pillEl.className = `rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${getCategoryBadgeClass(category)}`;
     }
 
     function formatCategoryLabel(raw) {
@@ -1843,9 +2269,32 @@
       else { box.classList.add("hidden"); input.required = false; input.value = ""; }
     }
 
+    function updateHomeCategorySwipeBanner() {
+      const banner = document.getElementById("homeCategorySwipeBanner");
+      const titleEl = document.getElementById("homeCategorySwipeTitle");
+      const countEl = document.getElementById("homeCategorySwipeCount");
+      if (!banner) return;
+
+      if (!selectedCategory || selectedCategory.toLowerCase() === "all") {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+        return;
+      }
+
+      const matchingCount = allReels.filter(
+        (r) => (r.category || "General").trim().toLowerCase() === selectedCategory.toLowerCase()
+      ).length;
+
+      titleEl.textContent = `${selectedCategory} Collection`;
+      countEl.textContent = `${matchingCount} ${matchingCount === 1 ? "Reel" : "Reels"}`;
+      banner.classList.remove("hidden");
+      banner.classList.add("flex");
+    }
+
     function selectCategory(cat) {
       selectedCategory = cat;
       renderStoryCategories();
+      updateHomeCategorySwipeBanner();
       renderExploreCategoryPills();
       renderHomeFeed();
       renderExploreGrid();
@@ -1960,6 +2409,7 @@
         }
         syncCategorySelectOptions();
         renderStoryCategories();
+        updateHomeCategorySwipeBanner();
         renderExploreCategoryPills();
         updateCreatorBanner();
         renderHomeFeed();
@@ -2040,10 +2490,11 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onclick="selectCategory('${escapeAttr(category)}')"
+                    onclick="openCategorySwipeMode('${escapeAttr(category)}', '${escapeAttr(id)}')"
+                    title="Swipe ${escapeAttr(category)} Reels Full-Screen"
                     class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${badgeClass}"
                   >
-                    ${escapeHtml(category)}
+                    ${escapeHtml(category)} ▶
                   </button>
                   <button
                     type="button"
@@ -2308,6 +2759,10 @@
       if (!reel) return;
       activePlayerReelId = reel.id;
 
+      if (activeTab === "reels") {
+        pauseAllReelsTabVideos();
+      }
+
       const creator = (reel.ig_username || "@reelgram_creator").replace(/^@/, "");
       document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
       document.getElementById("modalCreatorBtn").textContent = creator;
@@ -2337,7 +2792,6 @@
       modal.classList.add("flex");
       document.getElementById("modalScrollBody").scrollTop = 0;
 
-      // Run Apple Photos AI Face Recognition & Matching Reels
       runApplePhotosFaceSuggestions(reel);
     }
 
@@ -2395,6 +2849,7 @@
         for (const item of importedReels) if (item?.id != null && !byId.has(String(item.id))) byId.set(String(item.id), item);
         allReels = Array.from(byId.values());
         renderStoryCategories();
+        updateHomeCategorySwipeBanner();
         renderHomeFeed();
         renderExploreGrid();
         renderProfileTab();
@@ -2417,7 +2872,6 @@
       switchTab("home");
       syncProfileDpUi();
 
-      // Preload AI face detection models quietly in background
       setTimeout(() => { ensureFaceApiReady(); }, 1200);
 
       const params = new URLSearchParams(window.location.search);
