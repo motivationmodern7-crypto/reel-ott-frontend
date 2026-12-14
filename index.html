@@ -6,6 +6,7 @@
   <title>Reelgram — Modern Reel Vault</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -482,13 +483,13 @@
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
         <!-- URL Input Mode -->
         <div id="urlInputGroup">
-          <label for="reelUrlInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Reel URL</label>
+          <label for="reelUrlInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Instagram / YouTube URL</label>
           <input
             id="reelUrlInput"
             type="url"
             required
             oninput="clearDuplicateWarning()"
-            placeholder="https://www.instagram.com/reel/..."
+            placeholder="Instagram Reel ya YouTube Shorts link..."
             class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
         </div>
@@ -613,7 +614,7 @@
     </div>
   </div>
 
-  <!-- ==================== REELGRAM PLAYER MODAL ==================== -->
+  <!-- ==================== REELGRAM PLAYER MODAL (WITH APPLE PHOTOS FACE MATCHING) ==================== -->
   <div
     id="playerModal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 sm:p-4 backdrop-blur-md"
@@ -665,8 +666,27 @@
           </p>
         </div>
 
-        <div id="similarReelsSection" class="border-t border-neutral-200/80 bg-neutral-50/80 px-3.5 py-3 space-y-2">
-          <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Similar Reels</h4>
+        <!-- Apple Photos Style: People / Face Recognition & Matching Reels -->
+        <div id="similarReelsSection" class="border-t border-neutral-200/80 bg-neutral-50/90 px-3.5 py-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-rose-100 text-[11px] text-rose-600">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+              <h4 id="faceSectionTitle" class="text-[11px] font-bold uppercase tracking-wider text-neutral-600">People in this Reel</h4>
+            </div>
+            <span id="faceScanBadge" class="hidden rounded-full bg-neutral-200/80 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600">
+              Scanning...
+            </span>
+          </div>
+
+          <!-- Apple Photos Circular Face Bubbles -->
+          <div id="detectedFacesStrip" class="hidden flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"></div>
+
+          <!-- Matching Face Reels (or Fallback Similar Reels) -->
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
       </div>
@@ -682,6 +702,9 @@
     const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
     const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
+    const FACE_CACHE_STORAGE_KEY = "reelgram_face_cache_v1";
+    const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+    const FACE_MATCH_THRESHOLD = 0.56;
 
     const CATEGORY_COLOR_MAP = {
       bikini: "bg-pink-50 text-pink-700 border-pink-200/80",
@@ -711,6 +734,14 @@
     let reelsObserver = null;
     let reelsMuted = false;
 
+    // Apple Photos Face Recognition State
+    let faceModelsLoaded = false;
+    let faceModelsPromise = null;
+    let activeFaceScanToken = 0;
+    let currentDetectedFaces = [];
+    let selectedFaceIndex = 0;
+    let faceCache = loadFaceCache();
+
     const sbClient =
       window.supabase && SUPABASE_ANON_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -723,6 +754,416 @@
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    // ==================== APPLE PHOTOS AI FACE RECOGNITION ENGINE ====================
+    function loadFaceCache() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(FACE_CACHE_STORAGE_KEY) || "{}");
+        return {
+          reels: parsed && typeof parsed.reels === "object" && parsed.reels ? parsed.reels : {},
+          namedPeople: Array.isArray(parsed.namedPeople) ? parsed.namedPeople : [],
+        };
+      } catch (_) {
+        return { reels: {}, namedPeople: [] };
+      }
+    }
+
+    function saveFaceCache() {
+      try {
+        localStorage.setItem(FACE_CACHE_STORAGE_KEY, JSON.stringify(faceCache));
+      } catch (_) {
+        // Keep only the 60 most recent entries if localStorage is full
+        const keys = Object.keys(faceCache.reels);
+        if (keys.length > 60) {
+          keys.slice(0, keys.length - 60).forEach((k) => delete faceCache.reels[k]);
+          try {
+            localStorage.setItem(FACE_CACHE_STORAGE_KEY, JSON.stringify(faceCache));
+          } catch (__) {}
+        }
+      }
+    }
+
+    function faceDistance(descA, descB) {
+      if (!descA || !descB || descA.length !== descB.length) return 999;
+      let sum = 0;
+      for (let i = 0; i < descA.length; i++) {
+        const diff = descA[i] - descB[i];
+        sum += diff * diff;
+      }
+      return Math.sqrt(sum);
+    }
+
+    function getSavedNameForDescriptor(descriptor) {
+      let bestName = "";
+      let bestDist = FACE_MATCH_THRESHOLD;
+      for (const person of faceCache.namedPeople) {
+        const d = faceDistance(descriptor, person.descriptor);
+        if (d < bestDist) {
+          bestDist = d;
+          bestName = person.name;
+        }
+      }
+      return bestName;
+    }
+
+    function promptNameForActiveFace(faceIdx) {
+      const faceObj = currentDetectedFaces[faceIdx];
+      if (!faceObj) return;
+      const existingName = getSavedNameForDescriptor(faceObj.descriptor);
+      const inputName = window.prompt("Apple Photos jaisa is person ka naam rakhein:", existingName || "");
+      if (inputName === null) return;
+      const cleanName = inputName.trim().slice(0, 28);
+
+      // Update or add in namedPeople list
+      let updated = false;
+      for (const person of faceCache.namedPeople) {
+        if (faceDistance(faceObj.descriptor, person.descriptor) < FACE_MATCH_THRESHOLD) {
+          if (cleanName) {
+            person.name = cleanName;
+          } else {
+            person.name = "";
+          }
+          updated = true;
+          break;
+        }
+      }
+      if (!updated && cleanName) {
+        faceCache.namedPeople.push({
+          name: cleanName,
+          descriptor: faceObj.descriptor,
+        });
+      }
+      faceCache.namedPeople = faceCache.namedPeople.filter((p) => p.name);
+      saveFaceCache();
+      renderDetectedFacesStrip();
+      showToast(cleanName ? `Saved as "${cleanName}"` : "Name cleared");
+    }
+
+    async function ensureFaceApiReady() {
+      if (faceModelsLoaded) return true;
+      if (faceModelsPromise) return faceModelsPromise;
+
+      faceModelsPromise = (async () => {
+        // Wait up to 8s for deferred script if still loading
+        for (let i = 0; i < 40; i++) {
+          if (window.faceapi) break;
+          await new Promise((r) => setTimeout(r, 200));
+        }
+        if (!window.faceapi) return false;
+
+        await Promise.all([
+          window.faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL),
+          window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_API_MODEL_URL),
+          window.faceapi.nets.faceRecognitionNet.loadFromUri(FACE_API_MODEL_URL),
+        ]);
+        faceModelsLoaded = true;
+        return true;
+      })().catch(() => false);
+
+      return faceModelsPromise;
+    }
+
+    function loadCorsImage(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        const timer = setTimeout(() => resolve(null), 8000);
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve(img);
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          resolve(null);
+        };
+        img.src = url;
+      });
+    }
+
+    function cropFaceCircleAvatar(img, box) {
+      try {
+        const padX = box.width * 0.28;
+        const padY = box.height * 0.32;
+        const sx = Math.max(0, box.x - padX);
+        const sy = Math.max(0, box.y - padY);
+        const sw = Math.min(img.naturalWidth - sx, box.width + padX * 2);
+        const sh = Math.min(img.naturalHeight - sy, box.height + padY * 2);
+
+        const size = 96;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        // Center-square crop inside padded face box
+        const side = Math.min(sw, sh);
+        const cx = sx + (sw - side) / 2;
+        const cy = sy + (sh - side) / 2;
+        ctx.drawImage(img, cx, cy, side, side, 0, 0, size, size);
+        return canvas.toDataURL("image/jpeg", 0.82);
+      } catch (_) {
+        return "";
+      }
+    }
+
+    async function extractFacesForReel(reel) {
+      if (!reel || !reel.id) return [];
+      const reelKey = String(reel.id);
+      const thumbUrl = String(reel.thumbnail_url || "").trim();
+
+      const cached = faceCache.reels[reelKey];
+      if (cached && cached.thumb === thumbUrl && Array.isArray(cached.faces)) {
+        return cached.faces;
+      }
+
+      if (!thumbUrl) {
+        faceCache.reels[reelKey] = { thumb: "", faces: [] };
+        return [];
+      }
+
+      const ready = await ensureFaceApiReady();
+      if (!ready) return [];
+
+      const img = await loadCorsImage(thumbUrl);
+      if (!img || !img.naturalWidth) {
+        faceCache.reels[reelKey] = { thumb: thumbUrl, faces: [] };
+        saveFaceCache();
+        return [];
+      }
+
+      try {
+        const detections = await window.faceapi
+          .detectAllFaces(
+            img,
+            new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.42 })
+          )
+          .withFaceLandmarks(true)
+          .withFaceDescriptors();
+
+        // Sort largest face first
+        detections.sort((a, b) => (b.detection.box.width * b.detection.box.height) - (a.detection.box.width * a.detection.box.height));
+
+        const faces = detections.slice(0, 4).map((det) => {
+          const box = det.detection.box;
+          const roundedDesc = Array.from(det.descriptor).map((v) => Math.round(v * 10000) / 10000);
+          return {
+            descriptor: roundedDesc,
+            avatar: cropFaceCircleAvatar(img, box),
+          };
+        });
+
+        faceCache.reels[reelKey] = { thumb: thumbUrl, faces };
+        saveFaceCache();
+        return faces;
+      } catch (_) {
+        faceCache.reels[reelKey] = { thumb: thumbUrl, faces: [] };
+        saveFaceCache();
+        return [];
+      }
+    }
+
+    function selectDetectedFace(idx) {
+      selectedFaceIndex = idx;
+      renderDetectedFacesStrip();
+      renderFaceMatchedReelsGrid();
+    }
+
+    function renderDetectedFacesStrip() {
+      const strip = document.getElementById("detectedFacesStrip");
+      if (!strip) return;
+
+      if (!currentDetectedFaces.length) {
+        strip.classList.add("hidden");
+        strip.innerHTML = "";
+        return;
+      }
+
+      strip.classList.remove("hidden");
+      strip.innerHTML = currentDetectedFaces
+        .map((faceObj, idx) => {
+          const isSelected = idx === selectedFaceIndex;
+          const savedName = getSavedNameForDescriptor(faceObj.descriptor);
+          const label = savedName || `Person ${idx + 1}`;
+          const count = faceObj.matches ? faceObj.matches.length : 0;
+
+          return `
+            <div class="flex shrink-0 flex-col items-center gap-1">
+              <button
+                type="button"
+                onclick="selectDetectedFace(${idx})"
+                class="relative flex flex-col items-center cursor-pointer active:scale-95 transition"
+              >
+                <div class="${isSelected ? "ig-story-ring shadow-md shadow-rose-500/25" : "bg-neutral-300"} h-14 w-14 rounded-full p-[2.5px] transition">
+                  <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white bg-neutral-200">
+                    ${
+                      faceObj.avatar
+                        ? `<img src="${escapeAttr(faceObj.avatar)}" alt="${escapeAttr(label)}" class="h-full w-full object-cover" />`
+                        : `<span class="text-xs font-bold text-neutral-700">P${idx + 1}</span>`
+                    }
+                  </div>
+                </div>
+                <span class="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white ${isSelected ? "bg-rose-600 text-white" : "bg-neutral-800 text-white"} px-1 text-[9px] font-extrabold shadow-xs">
+                  ${count}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onclick="promptNameForActiveFace(${idx})"
+                title="Tap to name this person"
+                class="max-w-[74px] truncate rounded-full bg-white px-2 py-0.5 text-[10px] ${isSelected ? "font-bold text-neutral-900 border border-neutral-300" : "font-medium text-neutral-500"} hover:border-rose-400 cursor-pointer"
+              >
+                ${escapeHtml(label)}
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function buildMatchedGridTile(reel, matchPct = null) {
+      const thumb = reel.thumbnail_url || "";
+      const title = reel.ai_title || "Reel";
+      const creator = (reel.ig_username || "").replace(/^@/, "");
+      return `
+        <button
+          type="button"
+          onclick="openPlayer('${escapeAttr(reel.id)}')"
+          class="group relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-200 cursor-pointer shadow-xs"
+        >
+          ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/75 to-transparent"></div>
+          ${
+            matchPct !== null
+              ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-600/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md shadow-xs">${matchPct}%</span>`
+              : `<span class="absolute right-1.5 top-1.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>`
+          }
+          ${
+            creator
+              ? `<span class="absolute bottom-1.5 left-1.5 right-1.5 truncate text-left text-[9px] font-semibold text-white/95">@${escapeHtml(creator)}</span>`
+              : ""
+          }
+        </button>
+      `;
+    }
+
+    function renderFaceMatchedReelsGrid() {
+      const listEl = document.getElementById("similarReelsList");
+      const titleEl = document.getElementById("faceSectionTitle");
+      if (!listEl) return;
+
+      const currentReel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      if (!currentReel) return;
+
+      const activeFace = currentDetectedFaces[selectedFaceIndex];
+      if (activeFace) {
+        const savedName = getSavedNameForDescriptor(activeFace.descriptor);
+        titleEl.textContent = savedName
+          ? `More of ${savedName} (${activeFace.matches.length})`
+          : `Matching Face (${activeFace.matches.length})`;
+
+        if (activeFace.matches.length > 0) {
+          listEl.innerHTML = activeFace.matches
+            .map((m) => buildMatchedGridTile(m.reel, m.matchPct))
+            .join("");
+          return;
+        }
+      }
+
+      // Fallback if no face detected or 0 other matches found yet
+      if (!currentDetectedFaces.length) {
+        titleEl.textContent = "Similar Reels";
+      }
+      const currentCat = (currentReel.category || "General").toLowerCase();
+      const fallback = allReels
+        .filter((r) => String(r.id) !== String(currentReel.id))
+        .sort((a, b) => Number((b.category || "").toLowerCase() === currentCat) - Number((a.category || "").toLowerCase() === currentCat))
+        .slice(0, 6);
+
+      listEl.innerHTML = fallback.length
+        ? fallback.map((r) => buildMatchedGridTile(r, null)).join("")
+        : `<div class="col-span-3 py-4 text-center text-[11px] text-neutral-400">Abhi is face ki aur reels saved nahi hain.</div>`;
+    }
+
+    async function runApplePhotosFaceSuggestions(currentReel) {
+      const token = ++activeFaceScanToken;
+      const badgeEl = document.getElementById("faceScanBadge");
+      const titleEl = document.getElementById("faceSectionTitle");
+
+      currentDetectedFaces = [];
+      selectedFaceIndex = 0;
+      renderDetectedFacesStrip();
+
+      if (badgeEl) {
+        badgeEl.textContent = "Detecting face...";
+        badgeEl.classList.remove("hidden");
+      }
+
+      const primaryFaces = await extractFacesForReel(currentReel);
+      if (token !== activeFaceScanToken) return;
+
+      if (!primaryFaces.length) {
+        if (badgeEl) badgeEl.classList.add("hidden");
+        titleEl.textContent = "Similar Reels";
+        renderFaceMatchedReelsGrid();
+        return;
+      }
+
+      currentDetectedFaces = primaryFaces.map((f) => ({
+        descriptor: f.descriptor,
+        avatar: f.avatar,
+        matches: [],
+      }));
+
+      renderDetectedFacesStrip();
+      renderFaceMatchedReelsGrid();
+
+      const otherReels = allReels.filter((r) => String(r.id) !== String(currentReel.id));
+      let scanned = 0;
+
+      for (const candidate of otherReels) {
+        if (token !== activeFaceScanToken) return;
+        scanned += 1;
+
+        if (badgeEl) {
+          badgeEl.textContent = `Scanning ${scanned}/${otherReels.length}`;
+        }
+
+        const candFaces = await extractFacesForReel(candidate);
+        if (token !== activeFaceScanToken) return;
+
+        let anyMatchUpdated = false;
+        for (const pFace of currentDetectedFaces) {
+          let bestDist = 999;
+          for (const cFace of candFaces) {
+            const dist = faceDistance(pFace.descriptor, cFace.descriptor);
+            if (dist < bestDist) bestDist = dist;
+          }
+
+          if (bestDist < FACE_MATCH_THRESHOLD) {
+            const pct = Math.min(99, Math.max(70, Math.round((1 - bestDist / 1.1) * 100)));
+            pFace.matches.push({ reel: candidate, distance: bestDist, matchPct: pct });
+            pFace.matches.sort((a, b) => a.distance - b.distance);
+            anyMatchUpdated = true;
+          }
+        }
+
+        if (anyMatchUpdated) {
+          renderDetectedFacesStrip();
+          renderFaceMatchedReelsGrid();
+        }
+
+        // Keep video playback & UI 60fps responsive
+        await new Promise((r) => setTimeout(r, 15));
+      }
+
+      if (token === activeFaceScanToken && badgeEl) {
+        badgeEl.classList.add("hidden");
+        renderDetectedFacesStrip();
+        renderFaceMatchedReelsGrid();
+      }
     }
 
     // ==================== PROFILE DP PHOTO ====================
@@ -920,7 +1361,7 @@
                 class="h-full w-full object-cover cursor-pointer"
               ></video>
 
-              <!-- Exact iOS Center Glass Controls -->
+              <!-- Center Glass Controls (Shown on Tap-Pause) -->
               <div
                 id="${ovlId}"
                 class="reel-center-controls pointer-events-none opacity-0 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 transition-opacity duration-200"
@@ -947,7 +1388,7 @@
               </div>
 
               <!-- Bottom Gradient Overlay -->
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
 
               <!-- Bottom-Left Creator, Category Pill & Caption -->
               <div class="absolute bottom-[104px] left-4 right-16 z-10 space-y-2 text-white">
@@ -1552,14 +1993,12 @@
 
       empty.classList.add("hidden");
 
-      // Agar kisi creator ki profile open hai -> 3-column Profile Grid dikhao
       if (selectedCreator) {
         feed.className = "grid grid-cols-3 gap-[3px] p-[3px]";
         feed.innerHTML = filtered.map(buildGridTile).join("");
         return;
       }
 
-      // Normal Home Feed -> bade cards dikhao
       feed.className = "space-y-4 p-3.5";
       feed.innerHTML = filtered
         .map((reel) => {
@@ -1731,7 +2170,7 @@
       clearDuplicateWarning();
       btn.disabled = true;
       btn.textContent = "Saving...";
-      feedback.textContent = "Reel download aur save ho rahi hai...";
+      feedback.textContent = "Reel save ho rahi hai...";
 
       try {
         const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
@@ -1746,7 +2185,7 @@
         document.getElementById("reelTitleInput").value = "";
         feedback.textContent = "";
         closeAddReelModal();
-        showToast(`Reel saved in ${chosenCategory}!`);
+        showToast(`Saved in ${chosenCategory}!`);
         await fetchReels();
         switchTab("home");
       } catch (err) {
@@ -1864,17 +2303,6 @@
     }
 
     // ==================== PLAYER MODAL ====================
-    function renderSimilarReels(currentReel) {
-      const listEl = document.getElementById("similarReelsList");
-      const currentCat = (currentReel.category || "General").toLowerCase();
-      const similar = allReels
-        .filter((r) => String(r.id) !== String(currentReel.id))
-        .sort((a, b) => Number((b.category || "").toLowerCase() === currentCat) - Number((a.category || "").toLowerCase() === currentCat))
-        .slice(0, 6);
-
-      listEl.innerHTML = similar.map(buildGridTile).join("");
-    }
-
     function openPlayer(reelId) {
       const reel = allReels.find((r) => String(r.id) === String(reelId));
       if (!reel) return;
@@ -1904,14 +2332,17 @@
       video.load();
       video.play().catch(() => {});
 
-      renderSimilarReels(reel);
       const modal = document.getElementById("playerModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       document.getElementById("modalScrollBody").scrollTop = 0;
+
+      // Run Apple Photos AI Face Recognition & Matching Reels
+      runApplePhotosFaceSuggestions(reel);
     }
 
     function closePlayer() {
+      activeFaceScanToken += 1;
       const video = document.getElementById("modalVideo");
       video.pause();
       video.removeAttribute("src");
@@ -1926,6 +2357,8 @@
       try {
         const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}?user_id=${encodeURIComponent(await getCurrentUserId())}`, { method: "DELETE" });
         if (!resp.ok) throw new Error("Delete failed");
+        delete faceCache.reels[String(reelId)];
+        saveFaceCache();
         if (String(activePlayerReelId) === String(reelId)) closePlayer();
         showToast("Reel deleted");
         await fetchReels();
@@ -1984,7 +2417,9 @@
       switchTab("home");
       syncProfileDpUi();
 
-      // Auto-open Add Modal if opened from iPhone Share Sheet (?add_url=...)
+      // Preload AI face detection models quietly in background
+      setTimeout(() => { ensureFaceApiReady(); }, 1200);
+
       const params = new URLSearchParams(window.location.search);
       const sharedUrl = (params.get("add_url") || "").trim();
       if (sharedUrl && /^https?:\/\//i.test(sharedUrl)) {
