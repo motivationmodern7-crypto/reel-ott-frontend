@@ -2927,9 +2927,15 @@
 
       setTimeout(() => { ensureFaceApiReady(); }, 1200);
 
+      // Catch shared links from iOS Shortcut (?add_url=...) & Android Share Sheet (?url=... or ?text=...)
       const params = new URLSearchParams(window.location.search);
-      const sharedUrl = (params.get("add_url") || "").trim();
-      if (sharedUrl && /^https?:\/\//i.test(sharedUrl)) {
+      const rawShared = [params.get("add_url"), params.get("url"), params.get("text"), params.get("title")]
+        .filter(Boolean)
+        .join(" ");
+      const urlMatch = rawShared.match(/https?:\/\/[^\s"'<>]+/i);
+      const sharedUrl = urlMatch ? urlMatch[0].trim() : "";
+
+      if (sharedUrl) {
         setAddModalMode("url");
         document.getElementById("reelUrlInput").value = sharedUrl;
         openAddReelModal();
