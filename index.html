@@ -142,24 +142,9 @@
       </button>
 
       <div class="flex items-center gap-2">
-        <!-- Auto-Upload Creators Button -->
         <button
           type="button"
-          onclick="openAutoCreatorsModal()"
-          title="Auto-Upload Creators"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 hover:bg-rose-100 active:scale-95 transition cursor-pointer"
-        >
-          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-          </svg>
-          <span id="headerAutoCreatorsBadge" class="hidden absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-extrabold text-white shadow">
-            0
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onclick="fetchReels(false)"
+          onclick="fetchReels()"
           title="Sync Reels"
           class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
         >
@@ -167,6 +152,18 @@
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="exportJsonBackup()"
+          title="Export JSON Backup"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
+        >
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
         </button>
       </div>
@@ -197,17 +194,10 @@
         </button>
       </div>
 
-      <!-- Creator Profile Banner with 1-Tap Auto-Upload -->
+      <!-- Creator Profile Banner -->
       <div id="activeCreatorBanner" class="hidden items-center justify-between gap-2 border-b border-neutral-200/70 bg-white/80 px-3.5 py-2 text-xs backdrop-blur-md">
         <span id="activeCreatorText" class="truncate font-semibold text-neutral-800"></span>
         <div class="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onclick="quickFollowSelectedCreator()"
-            class="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-amber-600 cursor-pointer"
-          >
-            ⚡ Auto
-          </button>
           <button
             type="button"
             onclick="openCreatorSwipeMode(selectedCreator)"
@@ -322,7 +312,7 @@
     <!-- ==================== TAB 4: REELGRAM PROFILE ==================== -->
     <main id="tabProfile" class="hidden flex-1 bg-white/80 pb-24">
       <div class="px-4 py-5 space-y-4">
-        <div class="flex items-center justify-between gap-3 rounded-3xl border border-neutral-200/70 bg-white/90 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+        <div class="flex items-center justify-between gap-4 rounded-3xl border border-neutral-200/70 bg-white/90 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           <button
             type="button"
             onclick="triggerProfileDpUpload()"
@@ -340,26 +330,15 @@
             </span>
           </button>
 
-          <!-- Stats right next to Profile DP -->
           <div class="flex flex-1 justify-around text-center">
-            <button type="button" onclick="setProfileGridFilter('all')" class="rounded-xl px-2 py-1 cursor-pointer">
+            <div>
               <div id="profilePostsCount" class="text-lg font-extrabold text-neutral-900">0</div>
               <div class="text-[11px] font-medium text-neutral-500">Reels</div>
-            </button>
-            <div class="px-1 py-1">
+            </div>
+            <div>
               <div id="profileCatsCount" class="text-lg font-extrabold text-neutral-900">4</div>
               <div class="text-[11px] font-medium text-neutral-500">Categories</div>
             </div>
-            <button
-              id="profileAutoStatBtn"
-              type="button"
-              onclick="toggleProfileAutoFilter()"
-              title="Tap to view Auto-Uploaded Reels"
-              class="rounded-2xl border border-rose-200/80 bg-rose-50/70 px-2.5 py-1 transition active:scale-95 cursor-pointer"
-            >
-              <div id="profileAutoUploadedCount" class="text-lg font-extrabold text-rose-600">0</div>
-              <div class="text-[10px] font-bold text-rose-600">Auto-Uploaded</div>
-            </button>
           </div>
         </div>
 
@@ -367,23 +346,6 @@
           <div id="profileDisplayName" class="text-sm font-bold text-neutral-900">Guest Workspace</div>
           <div id="profileEmailText" class="text-xs text-neutral-500">Not signed in (default workspace)</div>
         </div>
-
-        <!-- Auto-Upload Creators Quick Card -->
-        <button
-          type="button"
-          onclick="openAutoCreatorsModal()"
-          class="flex w-full items-center justify-between rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-pink-50 to-indigo-50 px-4 py-3 text-left shadow-xs active:scale-[0.99] transition cursor-pointer"
-        >
-          <div>
-            <div class="text-xs font-extrabold text-neutral-900">
-              ⚡ Auto-Upload Creators (<span id="profileAutoCreatorsSubCount">0</span> active)
-            </div>
-            <div class="text-[11px] text-neutral-600">
-              <span id="profileAutoSummaryText">0 reels auto-uploaded</span> • Tap to manage
-            </div>
-          </div>
-          <span class="rounded-full bg-neutral-900 px-3 py-1 text-[11px] font-bold text-white">Manage →</span>
-        </button>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button
@@ -414,7 +376,7 @@
         <div class="grid grid-cols-3 gap-2">
           <button
             type="button"
-            onclick="fetchReels(false)"
+            onclick="fetchReels()"
             class="rounded-xl border border-neutral-200/80 bg-white/90 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
           >
             ↻ Sync
@@ -436,30 +398,16 @@
         </div>
       </div>
 
-      <!-- Grid Filter Switcher: All Reels vs Auto-Uploaded -->
-      <div class="grid grid-cols-2 border-y border-neutral-200/70 bg-white/90 text-xs font-bold">
-        <button
-          id="profileTabAllBtn"
-          type="button"
-          onclick="setProfileGridFilter('all')"
-          class="flex items-center justify-center gap-1.5 border-b-2 border-neutral-900 py-2.5 text-neutral-900 cursor-pointer"
-        >
-          <span>All Reels</span>
-        </button>
-        <button
-          id="profileTabAutoBtn"
-          type="button"
-          onclick="setProfileGridFilter('auto')"
-          class="flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer"
-        >
-          <span>⚡ Auto-Uploaded (<span id="profileTabAutoCount">0</span>)</span>
-        </button>
+      <div class="flex items-center justify-center border-y border-neutral-200/70 py-2.5 text-neutral-900">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
       </div>
 
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-[3px] p-[3px]"></div>
-      <div id="profileEmptyState" class="hidden px-6 py-16 text-center text-xs text-neutral-400">
-        Abhi tak koi auto-uploaded reel nahi hai.
-      </div>
     </main>
 
     <!-- ==================== FLOATING LIQUID GLASS BOTTOM PILL DOCK ==================== -->
@@ -499,7 +447,7 @@
         id="navBtnAdd"
         type="button"
         onclick="openAddReelModal()"
-        title="Add Reel / Upload / Auto-Fetch"
+        title="Add Reel / Upload"
         class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
       >
         <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-600 text-white shadow-[0_4px_14px_rgba(244,63,94,0.4)]">
@@ -523,118 +471,19 @@
         </svg>
       </button>
 
-      <!-- Profile Tab with Auto-Uploaded Count Badge Next to DP -->
       <button
         id="navBtnProfile"
         type="button"
         onclick="switchTab('profile')"
-        title="Profile & Auto-Uploaded Reels"
-        class="relative flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
+        title="Profile"
+        class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
       >
         <span id="navIconProfile" class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300 shadow-xs">
           <img id="navIconProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
           <span id="navIconProfileFallback" class="text-[10px] font-bold text-neutral-700">G</span>
         </span>
-        <span
-          id="navProfileAutoBadge"
-          class="hidden absolute top-0.5 right-1.5 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-indigo-600 px-1 text-[9px] font-extrabold text-white shadow-sm ring-2 ring-white"
-        >
-          0
-        </span>
       </button>
     </nav>
-  </div>
-
-  <!-- ==================== AUTO-UPLOAD CREATORS MANAGER MODAL ==================== -->
-  <div
-    id="autoCreatorsModal"
-    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 sm:p-4 backdrop-blur-md"
-    onclick="if(event.target.id==='autoCreatorsModal') closeAutoCreatorsModal()"
-  >
-    <div onclick="event.stopPropagation()" class="flex max-h-[90dvh] w-full max-w-[430px] flex-col rounded-t-[30px] sm:rounded-3xl border border-white/60 bg-white/95 p-5 text-neutral-900 shadow-2xl backdrop-blur-2xl">
-      <div class="mx-auto mb-3 h-1.5 w-11 shrink-0 rounded-full bg-neutral-300 sm:hidden"></div>
-
-      <div class="flex shrink-0 items-center justify-between border-b border-neutral-200/80 pb-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-neutral-900">⚡ Auto-Upload Creators</h3>
-          <p class="text-[11px] text-neutral-500">Nayi reel/Short aate hi automatic Telegram & Reelgram mein save</p>
-        </div>
-        <button type="button" onclick="closeAutoCreatorsModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
-      </div>
-
-      <div class="mt-3 flex-1 space-y-4 overflow-y-auto no-scrollbar pr-0.5">
-        <form onsubmit="handleAddFollowedCreator(event)" class="space-y-2.5 rounded-2xl border border-neutral-200/80 bg-neutral-50/90 p-3.5">
-          <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-neutral-200/70 p-1">
-            <button
-              id="creatorPlatIgBtn"
-              type="button"
-              onclick="setCreatorPlatform('instagram')"
-              class="rounded-lg bg-white py-1.5 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
-            >
-              Instagram
-            </button>
-            <button
-              id="creatorPlatYtBtn"
-              type="button"
-              onclick="setCreatorPlatform('youtube')"
-              class="rounded-lg py-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition cursor-pointer"
-            >
-              YouTube
-            </button>
-          </div>
-
-          <input
-            id="followedCreatorHandleInput"
-            type="text"
-            required
-            placeholder="Instagram @username ya profile link..."
-            class="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-          />
-
-          <div class="flex items-center gap-2">
-            <select
-              id="followedCreatorCategorySelect"
-              onchange="handleFollowedCreatorCatChange()"
-              class="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-900 focus:border-neutral-900 focus:outline-none"
-            ></select>
-
-            <button
-              id="addFollowedCreatorBtn"
-              type="submit"
-              class="rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-50 transition cursor-pointer"
-            >
-              + Add Auto
-            </button>
-          </div>
-
-          <div id="followedCreatorCustomCatBox" class="hidden">
-            <input
-              id="followedCreatorCustomCatInput"
-              type="text"
-              placeholder="Nayi category ka naam..."
-              class="w-full rounded-xl border border-rose-400 bg-white px-3 py-2 text-xs text-neutral-900 focus:outline-none"
-            />
-          </div>
-        </form>
-
-        <div class="flex items-center justify-between gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5">
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-indigo-950">Check New Uploads Now</div>
-            <div id="autoCreatorsStatusText" class="truncate text-[11px] text-indigo-700">Live auto-check active hai (har 2 min)</div>
-          </div>
-          <button
-            id="syncAllCreatorsBtn"
-            type="button"
-            onclick="triggerCreatorsSync(null)"
-            class="shrink-0 rounded-xl bg-neutral-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-black active:scale-95 disabled:opacity-50 transition cursor-pointer"
-          >
-            ↻ Sync All
-          </button>
-        </div>
-
-        <div id="followedCreatorsList" class="space-y-2.5 pb-2"></div>
-      </div>
-    </div>
   </div>
 
   <!-- ==================== POST OPTIONS BOTTOM SHEET (THREE DOTS MENU) ==================== -->
@@ -686,14 +535,6 @@
       </div>
 
       <div class="space-y-2 border-t border-neutral-200/80 pt-3">
-        <button
-          type="button"
-          onclick="enableAutoUploadFromOptions()"
-          class="flex w-full items-center justify-center rounded-2xl border border-amber-300 bg-amber-50 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition cursor-pointer"
-        >
-          ⚡ Enable Auto-Upload for this Creator
-        </button>
-
         <a
           id="optionsIgLink"
           href="#"
@@ -716,7 +557,7 @@
     </div>
   </div>
 
-  <!-- ==================== ADD REEL MODAL (+ BUTTON: URL + FILE UPLOAD + AUTO-FETCH) ==================== -->
+  <!-- ==================== ADD REEL MODAL (+ BUTTON: LINK URL & FILE UPLOAD) ==================== -->
   <div
     id="addReelModal"
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 sm:p-4 backdrop-blur-md"
@@ -729,12 +570,13 @@
         <button type="button" onclick="closeAddReelModal()" class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-600 hover:bg-neutral-200 cursor-pointer">✕</button>
       </div>
 
-      <div class="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-100 p-1">
+      <!-- Mode Switcher: Link URL vs Upload File -->
+      <div class="grid grid-cols-2 gap-1 rounded-2xl bg-neutral-100 p-1">
         <button
           id="addModeUrlBtn"
           type="button"
           onclick="setAddModalMode('url')"
-          class="rounded-xl bg-white py-2 text-[11px] font-bold text-neutral-900 shadow-xs transition cursor-pointer"
+          class="rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
         >
           Link URL
         </button>
@@ -742,17 +584,9 @@
           id="addModeFileBtn"
           type="button"
           onclick="setAddModalMode('upload')"
-          class="rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
+          class="rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
         >
-          Upload
-        </button>
-        <button
-          id="addModeAutoBtn"
-          type="button"
-          onclick="setAddModalMode('auto')"
-          class="rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer"
-        >
-          Auto-Fetch
+          Upload File
         </button>
       </div>
 
@@ -790,22 +624,7 @@
           </div>
         </div>
 
-        <div id="autoFetchGroup" class="hidden space-y-2">
-          <div class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800">
-            Neeche apni <b>Category</b> select karein — backend apne aap us category ki 1 nayi Short video dhoondh kar save kar dega.
-          </div>
-          <div>
-            <label for="autoKeywordInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Extra Keyword (Optional)</label>
-            <input
-              id="autoKeywordInput"
-              type="text"
-              placeholder="e.g. dance, look, workout, aesthetic..."
-              class="w-full rounded-2xl border border-neutral-200 bg-neutral-100/80 px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div id="titleInputGroup">
+        <div>
           <label for="reelTitleInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Title / Caption (Optional)</label>
           <input
             id="reelTitleInput"
@@ -992,8 +811,6 @@
     const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
     const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
     const FACE_CACHE_STORAGE_KEY = "reelgram_face_cache_v1";
-    const LAST_AUTO_SYNC_KEY = "reelgram_last_creator_sync_ts";
-    const LAST_SEEN_AUTO_REEL_TS_KEY = "reelgram_last_seen_auto_reel_ts";
     const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
     const FACE_MATCH_THRESHOLD = 0.56;
 
@@ -1012,7 +829,6 @@
     ];
 
     let activeTab = "home";
-    let profileGridMode = "all";
     let addModalMode = "url";
     let selectedCategory = "All";
     let selectedCreator = "";
@@ -1022,12 +838,6 @@
     let pendingDuplicatePayload = null;
     let authMode = "login";
     let currentSessionUser = null;
-
-    // Auto-Upload Creators State
-    let followedCreators = [];
-    let selectedCreatorPlatform = "instagram";
-    let sessionAutoUploadedBonus = 0;
-    let liveSyncInFlight = false;
 
     let reelsObserver = null;
     let reelsMuted = false;
@@ -1087,8 +897,6 @@
         closePostOptions(true);
       } else if (topLayer === "add") {
         closeAddReelModal(true);
-      } else if (topLayer === "creators") {
-        closeAutoCreatorsModal(true);
       } else if (topLayer === "auth") {
         closeAuthModal(true);
       } else if (topLayer === "player") {
@@ -1109,527 +917,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
-    }
-
-    // ==================== AUTO-UPLOADED REELS COUNTER & PROFILE BADGE ====================
-    function getAutoUploadedReels() {
-      if (!followedCreators.length || !allReels.length) return [];
-      const handleSet = new Set(
-        followedCreators
-          .map((c) => (c.creator_handle || "").trim().toLowerCase())
-          .filter(Boolean)
-      );
-      if (!handleSet.size) return [];
-
-      return allReels.filter((r) => {
-        const u = (r.ig_username || "").trim().toLowerCase();
-        return u && handleSet.has(u);
-      });
-    }
-
-    function getUnseenAutoUploadedCount(autoReels) {
-      if (!autoReels.length) return sessionAutoUploadedBonus;
-      const savedSeenTs = Number(localStorage.getItem(LAST_SEEN_AUTO_REEL_TS_KEY) || "0");
-      if (!savedSeenTs) {
-        const latestTs = Math.max(
-          ...autoReels.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0))
-        );
-        if (latestTs > 0) {
-          localStorage.setItem(LAST_SEEN_AUTO_REEL_TS_KEY, String(latestTs));
-        }
-        return sessionAutoUploadedBonus;
-      }
-
-      const newerCount = autoReels.filter((r) => {
-        const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
-        return ts > savedSeenTs;
-      }).length;
-
-      return Math.max(newerCount, sessionAutoUploadedBonus);
-    }
-
-    function markAutoUploadsAsSeen() {
-      sessionAutoUploadedBonus = 0;
-      const autoReels = getAutoUploadedReels();
-      const latestTs = autoReels.length
-        ? Math.max(...autoReels.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0)))
-        : Date.now();
-      localStorage.setItem(LAST_SEEN_AUTO_REEL_TS_KEY, String(Math.max(latestTs, Date.now())));
-      updateAutoUploadCounters();
-    }
-
-    function updateAutoUploadCounters() {
-      const activeCreatorsCount = followedCreators.filter((c) => c.auto_upload).length;
-      const autoReels = getAutoUploadedReels();
-      const totalAutoCount = autoReels.length;
-      const unseenCount = activeTab === "profile" ? 0 : getUnseenAutoUploadedCount(autoReels);
-
-      const headerBadge = document.getElementById("headerAutoCreatorsBadge");
-      if (headerBadge) {
-        headerBadge.textContent = String(activeCreatorsCount);
-        headerBadge.classList.toggle("hidden", activeCreatorsCount === 0);
-      }
-
-      // Bottom Dock: Number badge right next to Profile DP icon
-      const navProfileBadge = document.getElementById("navProfileAutoBadge");
-      if (navProfileBadge) {
-        const displayBadgeNum = unseenCount > 0 ? `+${unseenCount}` : totalAutoCount > 0 ? String(totalAutoCount) : "";
-        if (displayBadgeNum) {
-          navProfileBadge.textContent = displayBadgeNum;
-          navProfileBadge.classList.remove("hidden");
-        } else {
-          navProfileBadge.classList.add("hidden");
-        }
-      }
-
-      // Profile Tab: Right next to Profile DP ("Auto-Uploaded" count)
-      const profAutoNum = document.getElementById("profileAutoUploadedCount");
-      if (profAutoNum) profAutoNum.textContent = String(totalAutoCount);
-
-      const profSubCreators = document.getElementById("profileAutoCreatorsSubCount");
-      if (profSubCreators) profSubCreators.textContent = String(activeCreatorsCount);
-
-      const profSummary = document.getElementById("profileAutoSummaryText");
-      if (profSummary) {
-        profSummary.textContent = `${totalAutoCount} ${totalAutoCount === 1 ? "reel" : "reels"} auto-uploaded`;
-      }
-
-      const tabAutoCount = document.getElementById("profileTabAutoCount");
-      if (tabAutoCount) tabAutoCount.textContent = String(totalAutoCount);
-    }
-
-    function setProfileGridFilter(mode) {
-      profileGridMode = mode === "auto" ? "auto" : "all";
-      renderProfileTab();
-    }
-
-    function toggleProfileAutoFilter() {
-      profileGridMode = profileGridMode === "auto" ? "all" : "auto";
-      renderProfileTab();
-    }
-
-    // ==================== LIVE AUTO-SYNC ENGINE (REAL-TIME POLLING) ====================
-    async function runSilentCreatorAutoSync() {
-      if (liveSyncInFlight || document.hidden) return;
-      const activeCreators = followedCreators.filter((c) => c.auto_upload);
-      if (!activeCreators.length) return;
-
-      liveSyncInFlight = true;
-      try {
-        const userId = await getCurrentUserId();
-        localStorage.setItem(LAST_AUTO_SYNC_KEY, String(Date.now()));
-        const resp = await fetch(`${BACKEND_URL}/api/creators/sync`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId }),
-        });
-        if (!resp.ok) return;
-        const resData = await resp.json();
-        if (resData && resData.uploaded_count > 0) {
-          sessionAutoUploadedBonus += resData.uploaded_count;
-          showToast(`⚡ ${resData.uploaded_count} nayi creator reel auto-upload ho gayi!`);
-          await fetchReels(true);
-          await fetchFollowedCreators(false);
-        }
-      } catch (_) {
-      } finally {
-        liveSyncInFlight = false;
-      }
-    }
-
-    function startLiveAutoSyncLoop() {
-      // 1. Poll Supabase silently every 45s to catch background cron-job uploads immediately
-      setInterval(() => {
-        if (!document.hidden && activeTab !== "reels") {
-          fetchReels(true);
-        }
-      }, 45 * 1000);
-
-      // 2. Scan active followed creators every 2.5 minutes while app is open
-      setInterval(() => {
-        runSilentCreatorAutoSync();
-      }, 150 * 1000);
-
-      // 3. Also trigger check when user returns to the app tab/window
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-          fetchReels(true);
-          const lastTs = Number(localStorage.getItem(LAST_AUTO_SYNC_KEY) || "0");
-          if (Date.now() - lastTs > 90 * 1000) {
-            runSilentCreatorAutoSync();
-          }
-        }
-      });
-    }
-
-    // ==================== AUTO-UPLOAD FOLLOWED CREATORS MANAGER ====================
-    function setCreatorPlatform(plat) {
-      selectedCreatorPlatform = plat === "youtube" ? "youtube" : "instagram";
-      const isIg = selectedCreatorPlatform === "instagram";
-      document.getElementById("creatorPlatIgBtn").className = isIg
-        ? "rounded-lg bg-white py-1.5 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer"
-        : "rounded-lg py-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition cursor-pointer";
-      document.getElementById("creatorPlatYtBtn").className = !isIg
-        ? "rounded-lg bg-white py-1.5 text-xs font-bold text-red-600 shadow-xs transition cursor-pointer"
-        : "rounded-lg py-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition cursor-pointer";
-
-      const input = document.getElementById("followedCreatorHandleInput");
-      if (input) {
-        input.placeholder = isIg
-          ? "Instagram @username ya profile link..."
-          : "YouTube @channelhandle ya channel link...";
-      }
-    }
-
-    function syncFollowedCreatorCategoryOptions(selectedVal = null) {
-      const select = document.getElementById("followedCreatorCategorySelect");
-      if (!select) return;
-      const current = selectedVal || select.value || "General";
-      const options = [...BASE_CATEGORIES, ...getExtraCategories()];
-      select.innerHTML =
-        options.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") +
-        `<option value="__NEW__">+ New Category</option>`;
-      select.value = options.includes(current) ? current : "General";
-      handleFollowedCreatorCatChange();
-    }
-
-    function handleFollowedCreatorCatChange() {
-      const select = document.getElementById("followedCreatorCategorySelect");
-      const box = document.getElementById("followedCreatorCustomCatBox");
-      const input = document.getElementById("followedCreatorCustomCatInput");
-      if (!select || !box) return;
-      if (select.value === "__NEW__") {
-        box.classList.remove("hidden");
-        input.required = true;
-      } else {
-        box.classList.add("hidden");
-        input.required = false;
-        input.value = "";
-      }
-    }
-
-    async function fetchFollowedCreators(runImmediateAutoCheck = false) {
-      try {
-        const userId = await getCurrentUserId();
-        const resp = await fetch(`${BACKEND_URL}/api/creators?user_id=${encodeURIComponent(userId)}`);
-        if (!resp.ok) return;
-        const payload = await resp.json();
-        followedCreators = Array.isArray(payload.data) ? payload.data : [];
-        updateAutoUploadCounters();
-        renderFollowedCreatorsList();
-        if (activeTab === "profile") renderProfileTab();
-
-        if (runImmediateAutoCheck && followedCreators.some((c) => c.auto_upload)) {
-          runSilentCreatorAutoSync();
-        }
-      } catch (_) {}
-    }
-
-    function openAutoCreatorsModal(prefillHandle = "", prefillPlatform = "instagram", prefillCategory = "General") {
-      syncFollowedCreatorCategoryOptions(prefillCategory);
-      setCreatorPlatform(prefillPlatform);
-
-      const input = document.getElementById("followedCreatorHandleInput");
-      if (input && prefillHandle) {
-        input.value = prefillHandle;
-      }
-
-      const modal = document.getElementById("autoCreatorsModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      pushNavLayer("creators");
-      renderFollowedCreatorsList();
-      fetchFollowedCreators(false);
-    }
-
-    function closeAutoCreatorsModal(fromPopState = false) {
-      if (!fromPopState) popNavLayerProgrammatically("creators");
-      const modal = document.getElementById("autoCreatorsModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function quickFollowSelectedCreator() {
-      if (!selectedCreator) return;
-      const sampleReel = allReels.find(
-        (r) => (r.ig_username || "").trim().toLowerCase() === selectedCreator.toLowerCase()
-      );
-      const isYt = (sampleReel?.source_url || "").toLowerCase().includes("youtu");
-      const cat = sampleReel?.category || "General";
-      openAutoCreatorsModal(selectedCreator, isYt ? "youtube" : "instagram", cat);
-    }
-
-    function enableAutoUploadFromOptions() {
-      const reel = allReels.find((r) => String(r.id) === String(activeOptionsReelId));
-      closePostOptions(false);
-      if (!reel) return;
-      const isYt = (reel.source_url || "").toLowerCase().includes("youtu");
-      openAutoCreatorsModal(reel.ig_username || "", isYt ? "youtube" : "instagram", reel.category || "General");
-    }
-
-    async function handleAddFollowedCreator(event) {
-      event.preventDefault();
-      const handleInput = document.getElementById("followedCreatorHandleInput");
-      const select = document.getElementById("followedCreatorCategorySelect");
-      const customInput = document.getElementById("followedCreatorCustomCatInput");
-      const btn = document.getElementById("addFollowedCreatorBtn");
-      const statusEl = document.getElementById("autoCreatorsStatusText");
-
-      const handleVal = handleInput.value.trim();
-      if (!handleVal) return;
-
-      let chosenCat = select.value;
-      if (chosenCat === "__NEW__") {
-        chosenCat = formatCategoryLabel(customInput.value);
-        if (!chosenCat) return;
-        saveCustomCategory(chosenCat);
-        syncFollowedCreatorCategoryOptions(chosenCat);
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Adding...";
-      statusEl.textContent = `${handleVal} add ho raha hai aur latest reel check ho rahi hai...`;
-
-      try {
-        const resp = await fetch(`${BACKEND_URL}/api/creators`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            platform: selectedCreatorPlatform,
-            handle_or_url: handleVal,
-            category: chosenCat,
-            auto_upload: true,
-            sync_now: true,
-            user_id: await getCurrentUserId(),
-          }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Creator add failed");
-
-        handleInput.value = "";
-        const uploadedNow = data.sync?.uploaded_count || 0;
-        const firstErr = (data.sync?.details || []).find((d) => d.error)?.error;
-
-        if (uploadedNow > 0) {
-          sessionAutoUploadedBonus += uploadedNow;
-          statusEl.textContent = `Added! ${uploadedNow} latest reel auto-upload ho gayi.`;
-        } else if (firstErr) {
-          statusEl.textContent = `Added, lekin scan note: ${firstErr}`;
-        } else {
-          statusEl.textContent = "Creator added! Nayi reel aate hi auto-upload hogi.";
-        }
-
-        showToast(uploadedNow > 0 ? `⚡ Added & uploaded ${uploadedNow} reel!` : "Creator added to Auto-Upload!");
-        await fetchFollowedCreators(false);
-        if (uploadedNow > 0) await fetchReels(true);
-      } catch (err) {
-        statusEl.textContent = `Error: ${err.message}`;
-        showToast(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "+ Add Auto";
-      }
-    }
-
-    async function toggleFollowedCreatorAuto(creatorId, newState) {
-      try {
-        const resp = await fetch(`${BACKEND_URL}/api/creators/${encodeURIComponent(creatorId)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ auto_upload: newState, user_id: await getCurrentUserId() }),
-        });
-        if (!resp.ok) throw new Error("Toggle failed");
-        followedCreators = followedCreators.map((c) =>
-          String(c.id) === String(creatorId) ? { ...c, auto_upload: newState } : c
-        );
-        updateAutoUploadCounters();
-        renderFollowedCreatorsList();
-        showToast(newState ? "Auto-Upload ON" : "Auto-Upload OFF");
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
-
-    async function updateFollowedCreatorCategory(creatorId, newCategory) {
-      try {
-        const resp = await fetch(`${BACKEND_URL}/api/creators/${encodeURIComponent(creatorId)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category: newCategory, user_id: await getCurrentUserId() }),
-        });
-        if (!resp.ok) throw new Error("Category update failed");
-        followedCreators = followedCreators.map((c) =>
-          String(c.id) === String(creatorId) ? { ...c, category: newCategory } : c
-        );
-        showToast(`Creator category set to ${newCategory}`);
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
-
-    async function deleteFollowedCreator(creatorId) {
-      try {
-        const resp = await fetch(
-          `${BACKEND_URL}/api/creators/${encodeURIComponent(creatorId)}?user_id=${encodeURIComponent(await getCurrentUserId())}`,
-          { method: "DELETE" }
-        );
-        if (!resp.ok) throw new Error("Delete failed");
-        followedCreators = followedCreators.filter((c) => String(c.id) !== String(creatorId));
-        updateAutoUploadCounters();
-        renderFollowedCreatorsList();
-        if (activeTab === "profile") renderProfileTab();
-        showToast("Creator removed");
-      } catch (err) {
-        showToast(err.message);
-      }
-    }
-
-    async function triggerCreatorsSync(creatorId = null) {
-      const btn = document.getElementById("syncAllCreatorsBtn");
-      const statusEl = document.getElementById("autoCreatorsStatusText");
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Scanning...";
-      }
-      if (statusEl) {
-        statusEl.textContent = creatorId
-          ? "Creator ki nayi reels check ho rahi hain..."
-          : "Saare active creators ki nayi reels check ho rahi hain...";
-      }
-
-      try {
-        const resp = await fetch(`${BACKEND_URL}/api/creators/sync`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: await getCurrentUserId(),
-            creator_id: creatorId,
-          }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "Sync failed");
-
-        localStorage.setItem(LAST_AUTO_SYNC_KEY, String(Date.now()));
-        const uploaded = data.uploaded_count || 0;
-        if (uploaded > 0) {
-          sessionAutoUploadedBonus += uploaded;
-        }
-        const firstErr = (data.details || []).find((d) => d.error)?.error;
-
-        if (statusEl) {
-          if (uploaded > 0) {
-            statusEl.textContent = `Done! ${uploaded} nayi reel(s) auto-upload ho gayi.`;
-          } else if (firstErr) {
-            statusEl.textContent = `Note: ${firstErr}`;
-          } else {
-            statusEl.textContent = "Sab up-to-date hai! Koi nayi reel nahi mili.";
-          }
-        }
-
-        showToast(uploaded > 0 ? `⚡ ${uploaded} new reel(s) uploaded!` : "No new reels yet");
-        await fetchFollowedCreators(false);
-        if (uploaded > 0) await fetchReels(true);
-      } catch (err) {
-        if (statusEl) statusEl.textContent = `Error: ${err.message}`;
-        showToast(err.message);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "↻ Sync All";
-        }
-      }
-    }
-
-    function renderFollowedCreatorsList() {
-      const container = document.getElementById("followedCreatorsList");
-      if (!container) return;
-
-      if (!followedCreators.length) {
-        container.innerHTML = `
-          <div class="rounded-2xl border border-dashed border-neutral-200 py-8 text-center text-xs text-neutral-400">
-            Abhi koi creator added nahi hai.<br/>Upar Instagram ya YouTube creator add karein.
-          </div>
-        `;
-        return;
-      }
-
-      const catOptions = [...BASE_CATEGORIES, ...getExtraCategories()];
-
-      container.innerHTML = followedCreators
-        .map((item) => {
-          const isYt = (item.platform || "").toLowerCase() === "youtube";
-          const isOn = Boolean(item.auto_upload);
-          const currentCat = item.category || "General";
-          const handleLower = (item.creator_handle || "").trim().toLowerCase();
-          const creatorUploadedCount = allReels.filter(
-            (r) => (r.ig_username || "").trim().toLowerCase() === handleLower
-          ).length;
-
-          const optsHtml = catOptions
-            .map(
-              (c) =>
-                `<option value="${escapeAttr(c)}" ${c.toLowerCase() === currentCat.toLowerCase() ? "selected" : ""}>${escapeHtml(c)}</option>`
-            )
-            .join("");
-
-          return `
-            <div class="flex items-center justify-between gap-2 rounded-2xl border border-neutral-200/80 bg-white p-3 shadow-2xs">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[10px] font-extrabold text-white ${
-                  isYt ? "bg-red-600" : "ig-story-ring"
-                }">
-                  ${isYt ? "YT" : "IG"}
-                </span>
-                <div class="min-w-0">
-                  <div class="truncate text-xs font-bold text-neutral-900">${escapeHtml(item.creator_handle)}</div>
-                  <div class="mt-0.5 flex items-center gap-1.5">
-                    <select
-                      onchange="updateFollowedCreatorCategory('${escapeAttr(item.id)}', this.value)"
-                      class="rounded-lg border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700 focus:outline-none"
-                    >
-                      ${optsHtml}
-                    </select>
-                    <span class="text-[10px] font-semibold text-neutral-400">• ${creatorUploadedCount} reels</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onclick="triggerCreatorsSync('${escapeAttr(item.id)}')"
-                  title="Check now"
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-700 hover:bg-neutral-200 cursor-pointer"
-                >
-                  ↻
-                </button>
-
-                <button
-                  type="button"
-                  onclick="toggleFollowedCreatorAuto('${escapeAttr(item.id)}', ${!isOn})"
-                  class="rounded-full px-2.5 py-1 text-[10px] font-extrabold transition cursor-pointer ${
-                    isOn
-                      ? "bg-emerald-500 text-white shadow-2xs"
-                      : "bg-neutral-200 text-neutral-600"
-                  }"
-                >
-                  ${isOn ? "ON" : "OFF"}
-                </button>
-
-                <button
-                  type="button"
-                  onclick="deleteFollowedCreator('${escapeAttr(item.id)}')"
-                  title="Remove"
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-red-50 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
     }
 
     // ==================== AI FACE RECOGNITION ENGINE ====================
@@ -2679,10 +1967,6 @@
 
       activeTab = valid;
 
-      if (valid === "profile") {
-        markAutoUploadsAsSeen();
-      }
-
       const isReels = valid === "reels";
       document.getElementById("mainTopHeader").classList.toggle("hidden", isReels);
       document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
@@ -2892,34 +2176,25 @@
       }
     }
 
-    // ==================== ADD REEL MODAL (URL + FILE UPLOAD + AUTO-FETCH) ====================
+    // ==================== ADD REEL MODAL (LINK URL & FILE UPLOAD) ====================
     function setAddModalMode(mode) {
-      addModalMode = ["url", "upload", "auto"].includes(mode) ? mode : "url";
+      addModalMode = mode === "upload" ? "upload" : "url";
       const isUrl = addModalMode === "url";
       const isUpload = addModalMode === "upload";
-      const isAuto = addModalMode === "auto";
 
       document.getElementById("urlInputGroup").classList.toggle("hidden", !isUrl);
       document.getElementById("fileUploadGroup").classList.toggle("hidden", !isUpload);
-      document.getElementById("autoFetchGroup").classList.toggle("hidden", !isAuto);
-      document.getElementById("titleInputGroup").classList.toggle("hidden", isAuto);
 
       document.getElementById("reelUrlInput").required = isUrl;
       document.getElementById("reelFileInput").required = isUpload;
 
-      const activeCls = "rounded-xl bg-white py-2 text-[11px] font-bold text-neutral-900 shadow-xs transition cursor-pointer";
-      const inactiveCls = "rounded-xl py-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
+      const activeCls = "rounded-xl bg-white py-2 text-xs font-bold text-neutral-900 shadow-xs transition cursor-pointer";
+      const inactiveCls = "rounded-xl py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition cursor-pointer";
 
       document.getElementById("addModeUrlBtn").className = isUrl ? activeCls : inactiveCls;
       document.getElementById("addModeFileBtn").className = isUpload ? activeCls : inactiveCls;
-      document.getElementById("addModeAutoBtn").className = isAuto ? activeCls : inactiveCls;
 
-      document.getElementById("submitReelBtn").textContent = isAuto
-        ? "Auto-Fetch 1 Reel"
-        : isUpload
-        ? "Upload & Save"
-        : "Save Reel";
-
+      document.getElementById("submitReelBtn").textContent = isUpload ? "Upload & Save" : "Save Reel";
       clearDuplicateWarning();
     }
 
@@ -2985,8 +2260,7 @@
         syncAuthUi(res.data?.user || null);
         closeAuthModal(false);
         showToast("Logged in!");
-        await fetchReels(false);
-        await fetchFollowedCreators(false);
+        await fetchReels();
       } catch (err) {
         msg.textContent = err.message || "Auth failed";
       }
@@ -2997,8 +2271,7 @@
       syncAuthUi(null);
       closePlayer(false);
       showToast("Logged out");
-      await fetchReels(false);
-      await fetchFollowedCreators(false);
+      await fetchReels();
     }
 
     // ==================== CATEGORIES ====================
@@ -3201,24 +2474,14 @@
       return DEFAULT_USER_ID;
     }
 
-    async function fetchReels(silent = false) {
+    async function fetchReels() {
       const feed = document.getElementById("homeReelsFeed");
-      if (!silent && !allReels.length) {
-        feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-neutral-400">Syncing Reelgram...</div>`;
-      }
+      feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-neutral-400">Syncing Reelgram...</div>`;
       try {
         if (sbClient) {
-          const prevIds = new Set(allReels.map((r) => String(r.id)));
           const { data, error } = await sbClient.from("user_reels").select("*").order("created_at", { ascending: false });
           if (error) throw error;
-          const nextReels = data || [];
-
-          if (silent && prevIds.size > 0 && nextReels.length === prevIds.size) {
-            const hasDiff = nextReels.some((r) => !prevIds.has(String(r.id)));
-            if (!hasDiff) return;
-          }
-
-          allReels = nextReels;
+          allReels = data || [];
         }
         syncCategorySelectOptions();
         renderStoryCategories();
@@ -3227,15 +2490,11 @@
         updateCreatorBanner();
         renderHomeFeed();
         renderExploreGrid();
-        updateAutoUploadCounters();
-        renderFollowedCreatorsList();
         renderProfileTab();
         syncProfileDpUi();
         if (activeTab === "reels") renderReelsTab();
       } catch (err) {
-        if (!silent) {
-          feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
-        }
+        feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -3262,7 +2521,7 @@
 
       if (selectedCreator) {
         feed.className = "grid grid-cols-3 gap-[3px] p-[3px]";
-        feed.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
+        feed.innerHTML = filtered.map(buildGridTile).join("");
         return;
       }
 
@@ -3353,7 +2612,7 @@
         .join("");
     }
 
-    function buildGridTile(reel, showAutoLightning = false) {
+    function buildGridTile(reel) {
       const thumb = reel.thumbnail_url || "";
       const title = reel.ai_title || "Reel";
       return `
@@ -3363,11 +2622,6 @@
           class="group relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-neutral-200 cursor-pointer"
         >
           ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
-          ${
-            showAutoLightning
-              ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-600/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md">⚡</span>`
-              : ""
-          }
           <span class="absolute right-1.5 top-1.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>
         </button>
       `;
@@ -3394,14 +2648,13 @@
         return;
       }
       empty.classList.add("hidden");
-      grid.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
+      grid.innerHTML = filtered.map(buildGridTile).join("");
     }
 
     function renderProfileTab() {
       const catsCount = getAllCategories().filter((c) => c !== "All").length;
       document.getElementById("profilePostsCount").textContent = String(allReels.length);
       document.getElementById("profileCatsCount").textContent = String(catsCount);
-      updateAutoUploadCounters();
 
       const email = currentSessionUser?.email || "";
       document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
@@ -3411,49 +2664,10 @@
       document.getElementById("profileLogoutBtn").classList.toggle("hidden", !currentSessionUser);
 
       syncProfileDpUi();
-
-      const autoReels = getAutoUploadedReels();
-      const autoIdSet = new Set(autoReels.map((r) => String(r.id)));
-      const isAutoOnly = profileGridMode === "auto";
-
-      const autoStatBtn = document.getElementById("profileAutoStatBtn");
-      if (autoStatBtn) {
-        autoStatBtn.className = isAutoOnly
-          ? "rounded-2xl border border-rose-500 bg-rose-600 px-2.5 py-1 text-white shadow-sm transition active:scale-95 cursor-pointer"
-          : "rounded-2xl border border-rose-200/80 bg-rose-50/70 px-2.5 py-1 transition active:scale-95 cursor-pointer";
-        const numEl = document.getElementById("profileAutoUploadedCount");
-        const lblEl = autoStatBtn.querySelector("div:last-child");
-        if (numEl) numEl.className = isAutoOnly ? "text-lg font-extrabold text-white" : "text-lg font-extrabold text-rose-600";
-        if (lblEl) lblEl.className = isAutoOnly ? "text-[10px] font-bold text-white/95" : "text-[10px] font-bold text-rose-600";
-      }
-
-      const tabAllBtn = document.getElementById("profileTabAllBtn");
-      const tabAutoBtn = document.getElementById("profileTabAutoBtn");
-      if (tabAllBtn && tabAutoBtn) {
-        tabAllBtn.className = !isAutoOnly
-          ? "flex items-center justify-center gap-1.5 border-b-2 border-neutral-900 py-2.5 text-neutral-900 cursor-pointer"
-          : "flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer";
-        tabAutoBtn.className = isAutoOnly
-          ? "flex items-center justify-center gap-1.5 border-b-2 border-rose-600 py-2.5 text-rose-600 cursor-pointer"
-          : "flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer";
-      }
-
-      const listToShow = isAutoOnly ? autoReels : allReels;
-      const gridEl = document.getElementById("profileReelsGrid");
-      const emptyEl = document.getElementById("profileEmptyState");
-
-      if (!listToShow.length) {
-        gridEl.innerHTML = "";
-        emptyEl.classList.remove("hidden");
-      } else {
-        emptyEl.classList.add("hidden");
-        gridEl.innerHTML = listToShow
-          .map((r) => buildGridTile(r, autoIdSet.has(String(r.id))))
-          .join("");
-      }
+      document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
     }
 
-    // ==================== DUPLICATE & ADD REEL / UPLOAD / AUTO-FETCH ====================
+    // ==================== DUPLICATE & ADD REEL / UPLOAD ====================
     function extractShortcode(rawUrl) {
       const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
       return m ? m[1].toLowerCase() : "";
@@ -3499,7 +2713,7 @@
         feedback.textContent = "";
         closeAddReelModal(false);
         showToast(`Saved in ${chosenCategory}!`);
-        await fetchReels(true);
+        await fetchReels();
         switchTab("home");
       } catch (err) {
         feedback.textContent = `Error: ${err.message}`;
@@ -3517,43 +2731,6 @@
         chosenCategory = formatCategoryLabel(document.getElementById("customCategoryInput").value);
         if (!chosenCategory) return;
         saveCustomCategory(chosenCategory);
-      }
-
-      if (addModalMode === "auto") {
-        const btn = document.getElementById("submitReelBtn");
-        const feedback = document.getElementById("formFeedback");
-        const keyword = (document.getElementById("autoKeywordInput").value || "").trim();
-
-        btn.disabled = true;
-        btn.textContent = "Searching & Saving...";
-        feedback.textContent = `${chosenCategory} ke liye nayi reel dhoondh kar save ki ja rahi hai...`;
-
-        try {
-          const resp = await fetch(`${BACKEND_URL}/api/reels/auto-fetch`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              category: chosenCategory,
-              user_id: await getCurrentUserId(),
-              keyword: keyword || null,
-            }),
-          });
-          const data = await resp.json();
-          if (!resp.ok) throw new Error(data.detail || "Auto-fetch failed");
-
-          document.getElementById("autoKeywordInput").value = "";
-          feedback.textContent = "";
-          closeAddReelModal(false);
-          showToast(`New ${chosenCategory} reel added!`);
-          await fetchReels(true);
-          switchTab("home");
-        } catch (err) {
-          feedback.textContent = `Error: ${err.message}`;
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Auto-Fetch 1 Reel";
-        }
-        return;
       }
 
       if (addModalMode === "upload") {
@@ -3589,7 +2766,7 @@
           feedback.textContent = "";
           closeAddReelModal(false);
           showToast(`Uploaded in ${chosenCategory}!`);
-          await fetchReels(true);
+          await fetchReels();
           switchTab("home");
         } catch (err) {
           feedback.textContent = `Error: ${err.message}`;
@@ -3710,7 +2887,7 @@
         saveFaceCache();
         if (String(activePlayerReelId) === String(reelId)) closePlayer(false);
         showToast("Reel deleted");
-        await fetchReels(true);
+        await fetchReels();
       } catch (err) {
         alert(err.message);
       }
@@ -3797,9 +2974,7 @@
         const { data } = await sbClient.auth.getSession();
         syncAuthUi(data?.session?.user || null);
       }
-      await fetchReels(false);
-      await fetchFollowedCreators(false);
-      startLiveAutoSyncLoop();
+      await fetchReels();
     }
 
     initApp();
