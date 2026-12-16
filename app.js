@@ -430,7 +430,7 @@ function updateReelsScrubPosition(clientX, idx, commitJump = false) {
   if (popup && dur > 0) {
     popup.classList.remove("hidden");
     const appRect = document.getElementById("tabReels").getBoundingClientRect();
-    const relX = Math.min(appRect.width - 56, Math.max(56, clientX - appRect.left));
+    const relX = Math.min(appRect.width - 54, Math.max(54, clientX - appRect.left));
     popup.style.left = `${relX}px`;
     queueVideoPreviewSeek(previewVid, targetTime, false);
   }
@@ -892,7 +892,7 @@ function renderDetectedFacesStrip() {
             onclick="selectDetectedFace(${idx})"
             class="relative flex flex-col items-center cursor-pointer active:scale-95 transition"
           >
-            <div class="${isSelected ? "spatial-ring shadow-md shadow-rose-500/30" : "bg-white/20"} h-14 w-14 rounded-full p-[2.5px] transition">
+            <div class="${isSelected ? "spatial-ring shadow-md shadow-rose-500/30" : "bg-white/20"} h-13 w-13 rounded-full p-[2px] transition">
               <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#12131c] bg-white/10">
                 ${
                   faceObj.avatar
@@ -901,7 +901,7 @@ function renderDetectedFacesStrip() {
                 }
               </div>
             </div>
-            <span class="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-white/25 ${isSelected ? "bg-rose-500 text-white" : "bg-[#1e2030] text-white"} px-1 text-[9px] font-extrabold shadow-xs">
+            <span class="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-white/25 ${isSelected ? "bg-rose-500 text-white" : "bg-[#1e2030] text-white"} px-1 text-[9px] font-extrabold shadow">
               ${count}
             </span>
           </button>
@@ -934,7 +934,7 @@ function buildMatchedGridTile(reel, matchPct = null) {
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/80 to-transparent"></div>
       ${
         matchPct !== null
-          ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md shadow-xs">${matchPct}%</span>`
+          ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md">${matchPct}%</span>`
           : `<span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>`
       }
       ${
@@ -1519,16 +1519,16 @@ function renderReelsTab() {
               class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl shadow-lg active:scale-90 transition cursor-pointer"
               title="Toggle Sound"
             >
-              <svg class="reel-mute-svg h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+              <svg class="reel-mute-svg h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
             </button>
 
             <button
               type="button"
               onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')"
-              class="pointer-events-auto spatial-play-orb flex h-16 w-16 items-center justify-center rounded-full text-white active:scale-90 transition cursor-pointer"
+              class="pointer-events-auto spatial-play-orb flex h-14 w-14 items-center justify-center rounded-full text-white active:scale-90 transition cursor-pointer"
               title="Play / Pause"
             >
-              <svg class="h-7 w-7 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+              <svg class="h-6 w-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
               </svg>
             </button>
@@ -1536,12 +1536,12 @@ function renderReelsTab() {
 
           <div class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
 
-          <div class="absolute bottom-[106px] left-4 right-16 z-10 space-y-2 text-white">
-            <div class="flex items-center gap-2.5">
+          <div class="absolute bottom-[98px] left-4 right-16 z-10 space-y-2 text-white">
+            <div class="flex items-center gap-2">
               <button
                 type="button"
                 onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                class="spatial-ring h-9 w-9 shrink-0 rounded-full p-[1.5px] cursor-pointer"
+                class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px] cursor-pointer"
               >
                 <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
                   ${
@@ -1554,32 +1554,32 @@ function renderReelsTab() {
               <button
                 type="button"
                 onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-                class="truncate text-[14px] font-bold text-white drop-shadow hover:underline cursor-pointer"
+                class="truncate text-[13px] font-bold text-white drop-shadow hover:underline cursor-pointer"
               >
                 ${escapeHtml(cleanUser)}
               </button>
               <button
                 type="button"
                 onclick="openCategorySwipeMode('${escapeAttr(category)}')"
-                class="rounded-full border border-white/40 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/25 transition cursor-pointer"
+                class="rounded-full border border-white/40 bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md hover:bg-white/25 transition cursor-pointer"
               >
                 ${escapeHtml(category)}
               </button>
             </div>
 
-            <p class="line-clamp-2 text-[13px] leading-snug text-white/90 drop-shadow">
+            <p class="line-clamp-2 text-[12.5px] leading-snug text-white/90 drop-shadow">
               ${escapeHtml(title)}
             </p>
           </div>
 
-          <div class="absolute bottom-[108px] right-3.5 z-10 flex flex-col items-center gap-3">
+          <div class="absolute bottom-[100px] right-3.5 z-10 flex flex-col items-center gap-2.5">
             <button
               type="button"
               onclick="openPlayer('${escapeAttr(id)}')"
               title="People / Similar Faces"
-              class="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
+              class="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
             >
-              <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
@@ -1589,9 +1589,9 @@ function renderReelsTab() {
               type="button"
               onclick="openPostOptions('${escapeAttr(id)}', event)"
               title="Update Category / Delete"
-              class="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
+              class="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer"
             >
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="5" cy="12" r="1.8"></circle>
                 <circle cx="12" cy="12" r="1.8"></circle>
                 <circle cx="19" cy="12" r="1.8"></circle>
@@ -1609,7 +1609,7 @@ function renderReelsTab() {
             onmousedown="handleReelsScrubStart(event, ${idx})"
             onmousemove="handleReelsScrubMove(event, ${idx})"
             onmouseup="handleReelsScrubEnd(event, ${idx})"
-            class="absolute bottom-[78px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center"
+            class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center"
           >
             <div id="${wrapId}" class="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all">
               <div id="${barId}" class="h-full w-0 rounded-full bg-white"></div>
@@ -1664,8 +1664,12 @@ function switchTab(tab, fromPopState = false) {
   ["home", "reels", "search", "profile"].forEach((t) => {
     const btn = document.getElementById(`navBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     if (!btn) return;
-    btn.classList.remove("bg-white/20", "shadow-inner");
-    if (t === valid) btn.classList.add("bg-white/20", "shadow-inner");
+    btn.classList.remove("bg-white/20", "text-white", "text-white/60");
+    if (t === valid) {
+      btn.classList.add("bg-white/20", "text-white");
+    } else {
+      btn.classList.add("text-white/60");
+    }
   });
 
   const homeIcon = document.getElementById("navIconHome");
@@ -1677,13 +1681,13 @@ function switchTab(tab, fromPopState = false) {
   homeIcon.setAttribute("stroke", "currentColor");
   homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
 
-  searchIcon.setAttribute("stroke-width", valid === "search" ? "2.6" : "1.9");
-  reelsIcon.setAttribute("stroke-width", isReels ? "2.4" : "1.9");
+  searchIcon.setAttribute("stroke-width", valid === "search" ? "2.5" : "1.9");
+  reelsIcon.setAttribute("stroke-width", isReels ? "2.3" : "1.9");
 
   profileIcon.className =
     valid === "profile"
-      ? "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white/15 shadow-xs"
-      : "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-white/15 shadow-xs";
+      ? "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white bg-white/15"
+      : "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-transparent bg-white/15";
 
   if (valid === "home") renderHomeFeed();
   if (valid === "search") {
@@ -1869,7 +1873,7 @@ function setAddModalMode(mode) {
   document.getElementById("reelUrlInput").required = isUrl;
   document.getElementById("reelFileInput").required = isUpload;
 
-  const activeCls = "rounded-xl bg-white/20 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer";
+  const activeCls = "rounded-xl bg-white/20 py-2 text-xs font-bold text-white transition cursor-pointer";
   const inactiveCls = "rounded-xl py-2 text-xs font-semibold text-white/55 hover:text-white transition cursor-pointer";
 
   document.getElementById("addModeUrlBtn").className = isUrl ? activeCls : inactiveCls;
@@ -2076,9 +2080,9 @@ function renderStoryCategories() {
         <button
           type="button"
           onclick="selectCategory('${escapeAttr(cat)}')"
-          class="shrink-0 rounded-full px-3.5 py-1.5 text-xs transition cursor-pointer ${
+          class="shrink-0 rounded-full px-3 py-1 text-[11.5px] transition cursor-pointer ${
             active
-              ? "border border-white/35 bg-gradient-to-r from-rose-500/35 to-indigo-500/35 font-bold text-white shadow-[0_2px_12px_rgba(244,63,94,0.3)]"
+              ? "border border-white/35 bg-gradient-to-r from-rose-500/35 to-indigo-500/35 font-bold text-white shadow-[0_2px_10px_rgba(244,63,94,0.28)]"
               : "font-medium text-white/65 hover:text-white"
           }"
         >
@@ -2097,7 +2101,7 @@ function renderStoryCategories() {
           type="button"
           onclick="openKnownFaceSwipeByIndex(${idx})"
           title="Swipe ${escapeAttr(f.label)}"
-          class="spatial-ring h-7 w-7 shrink-0 rounded-full p-[1.5px] active:scale-90 transition cursor-pointer"
+          class="spatial-ring h-6 w-6 shrink-0 rounded-full p-[1.5px] active:scale-90 transition cursor-pointer"
         >
           <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-[9px] font-bold text-white">
             ${
@@ -2111,7 +2115,7 @@ function renderStoryCategories() {
     )
     .join("");
 
-  strip.innerHTML = `${catPills}${miniFaceAvatars ? `<div class="ml-1 flex shrink-0 items-center gap-1 pl-1 border-l border-white/15">${miniFaceAvatars}</div>` : ""}`;
+  strip.innerHTML = `${catPills}${miniFaceAvatars ? `<div class="ml-1 flex shrink-0 items-center gap-1 pl-1.5 border-l border-white/15">${miniFaceAvatars}</div>` : ""}`;
 }
 
 function renderExploreCategoryPills() {
@@ -2120,7 +2124,7 @@ function renderExploreCategoryPills() {
   el.innerHTML = getAllCategories()
     .map((cat) => {
       const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-      return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${active ? "border-white/35 bg-white text-neutral-950 shadow-sm" : "border-white/12 bg-white/8 text-white/70 hover:bg-white/15"}">${escapeHtml(cat)}</button>`;
+      return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer ${active ? "border-white/35 bg-white text-neutral-950 shadow-sm" : "border-white/12 bg-white/8 text-white/70 hover:bg-white/15"}">${escapeHtml(cat)}</button>`;
     })
     .join("");
 }
@@ -2203,33 +2207,30 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
   return `
     <div
       onclick="openPlayer('${escapeAttr(id)}')"
-      class="group relative ${isTallHero ? "row-span-2 min-h-[280px]" : "aspect-[4/3.6]"} w-full cursor-pointer overflow-hidden rounded-[24px] border border-white/20 bg-gradient-to-br from-indigo-900/60 via-rose-900/40 to-neutral-900 shadow-[0_14px_34px_rgba(0,0,0,0.55)]"
+      class="group relative ${isTallHero ? "row-span-2 min-h-[268px]" : "aspect-[4/3.5]"} w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/18 bg-gradient-to-br from-indigo-900/60 via-rose-900/40 to-neutral-900 shadow-[0_12px_30px_rgba(0,0,0,0.5)]"
     >
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />` : ""}
       <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25"></div>
 
-      <!-- Top Right Options Button -->
       <button
         type="button"
         onclick="openPostOptions('${escapeAttr(id)}', event)"
         title="Reel Options"
-        class="absolute top-2.5 right-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 backdrop-blur-md hover:bg-black/70 cursor-pointer"
+        class="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 backdrop-blur-md hover:bg-black/70 cursor-pointer"
       >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="5" cy="12" r="1.8"></circle>
           <circle cx="12" cy="12" r="1.8"></circle>
           <circle cx="19" cy="12" r="1.8"></circle>
         </svg>
       </button>
 
-      <!-- Center Translucent VisionOS Play Orb -->
-      <span class="spatial-play-orb pointer-events-none absolute top-1/2 left-1/2 flex ${isTallHero ? "h-12 w-12" : "h-10 w-10"} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white transition duration-300 group-hover:scale-110">
-        <svg class="${isTallHero ? "h-5 w-5" : "h-4 w-4"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+      <span class="spatial-play-orb pointer-events-none absolute top-1/2 left-1/2 flex ${isTallHero ? "h-11 w-11" : "h-9 w-9"} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white transition duration-300 group-hover:scale-110">
+        <svg class="${isTallHero ? "h-4 w-4" : "h-3.5 w-3.5"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
           <polygon points="5 3 19 12 5 21 5 3"></polygon>
         </svg>
       </span>
 
-      <!-- Bottom Glass Caption Pill -->
       <div class="absolute inset-x-2.5 bottom-2.5 z-10 space-y-1">
         ${
           isTallHero
@@ -2263,12 +2264,12 @@ function buildPeopleAndFacesSection() {
           class="flex shrink-0 flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
         >
           <div class="relative">
-            <div class="spatial-ring h-[66px] w-[66px] rounded-full p-[2px] shadow-[0_8px_20px_rgba(0,0,0,0.5)]">
+            <div class="spatial-ring h-[62px] w-[62px] rounded-full p-[2px] shadow-[0_8px_20px_rgba(0,0,0,0.5)]">
               <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#0e1018] bg-white/10">
                 ${
                   faceItem.avatar
                     ? `<img src="${escapeAttr(faceItem.avatar)}" alt="${escapeAttr(faceItem.label)}" class="h-full w-full object-cover" />`
-                    : `<span class="text-sm font-bold text-white">F${idx + 1}</span>`
+                    : `<span class="text-xs font-bold text-white">F${idx + 1}</span>`
                 }
               </div>
             </div>
@@ -2276,7 +2277,7 @@ function buildPeopleAndFacesSection() {
               +${count}
             </span>
           </div>
-          <span class="max-w-[70px] truncate text-[11px] font-semibold text-white/85">
+          <span class="max-w-[66px] truncate text-[11px] font-semibold text-white/85">
             ${escapeHtml(faceItem.label)}
           </span>
         </button>
@@ -2287,10 +2288,10 @@ function buildPeopleAndFacesSection() {
   return `
     <section class="space-y-2.5">
       <div class="flex items-center justify-between px-0.5">
-        <h3 class="text-[15px] font-bold tracking-tight text-white">People & Faces</h3>
+        <h3 class="text-[14px] font-bold tracking-tight text-white">People & Faces</h3>
         <span class="text-[11px] font-medium text-white/45">Tap to Swipe</span>
       </div>
-      <div class="flex items-center gap-3.5 overflow-x-auto pb-1 no-scrollbar">
+      <div class="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
         ${bubblesHtml}
       </div>
     </section>
@@ -2308,13 +2309,13 @@ function buildSpatialFeedCard(reel) {
   const badgeClass = getCategoryBadgeClass(category);
 
   return `
-    <article class="spatial-glass overflow-hidden rounded-[26px]">
-      <div class="flex items-center justify-between px-3.5 py-3">
+    <article class="spatial-glass overflow-hidden rounded-[24px]">
+      <div class="flex items-center justify-between px-3.5 py-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
-            class="spatial-ring h-9 w-9 shrink-0 rounded-full p-[2px] cursor-pointer"
+            class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px] cursor-pointer"
           >
             <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#12131c] bg-white/10 text-xs font-bold text-white">
               ${
@@ -2348,7 +2349,7 @@ function buildSpatialFeedCard(reel) {
             title="Update Category / Delete"
             class="flex h-8 w-8 items-center justify-center rounded-full text-white/60 hover:bg-white/15 hover:text-white transition cursor-pointer"
           >
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="5" cy="12" r="1.7"></circle>
               <circle cx="12" cy="12" r="1.7"></circle>
               <circle cx="19" cy="12" r="1.7"></circle>
@@ -2360,18 +2361,18 @@ function buildSpatialFeedCard(reel) {
       <div class="px-2.5">
         <div
           onclick="openPlayer('${escapeAttr(id)}')"
-          class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[20px] border border-white/15 bg-gradient-to-tr from-indigo-900 via-rose-900/50 to-neutral-900 shadow-inner"
+          class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[18px] border border-white/15 bg-gradient-to-tr from-indigo-900 via-rose-900/50 to-neutral-900 shadow-inner"
         >
           ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />` : ""}
           <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-          <span class="spatial-play-orb absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full text-xs text-white transition group-hover:scale-110">
+          <span class="spatial-play-orb absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-xs text-white transition group-hover:scale-110">
             ▶
           </span>
         </div>
       </div>
 
-      <div class="px-4 py-3.5">
-        <p class="line-clamp-2 text-[13px] leading-snug text-white/80">
+      <div class="px-3.5 py-3">
+        <p class="line-clamp-2 text-[12.5px] leading-snug text-white/80">
           <span class="font-bold text-white mr-1.5">${escapeHtml(cleanUser)}</span>
           ${escapeHtml(title)}
         </p>
@@ -2402,12 +2403,12 @@ function renderHomeFeed() {
   empty.classList.add("hidden");
 
   if (selectedCreator) {
-    feed.className = "grid grid-cols-3 gap-1.5 p-2";
+    feed.className = "grid grid-cols-3 gap-1.5 p-3";
     feed.innerHTML = filtered.map(buildGridTile).join("");
     return;
   }
 
-  feed.className = "space-y-5 px-3.5 pt-3";
+  feed.className = "space-y-4 px-3.5 pt-3";
 
   // 1. Featured Memories Bento Grid (Top 3 Reels)
   const bentoReels = filtered.slice(0, 3);
@@ -2416,7 +2417,7 @@ function renderHomeFeed() {
     bentoSectionHtml = `
       <section class="space-y-2.5">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[16px] font-bold tracking-tight text-white">Featured Memories</h2>
+          <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
             ${filtered.length} Reels
           </span>
@@ -2434,7 +2435,7 @@ function renderHomeFeed() {
     bentoSectionHtml = `
       <section class="space-y-2.5">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[16px] font-bold tracking-tight text-white">Featured Memories</h2>
+          <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
             ${filtered.length} Reels
           </span>
@@ -2455,10 +2456,10 @@ function renderHomeFeed() {
     ? `
       <section class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h3 class="text-[15px] font-bold tracking-tight text-white">Recently Saved</h3>
+          <h3 class="text-[14px] font-bold tracking-tight text-white">Recently Saved</h3>
           <span class="text-[11px] text-white/45">${remainingReels.length} more</span>
         </div>
-        <div class="space-y-4">
+        <div class="space-y-3.5">
           ${remainingReels.map(buildSpatialFeedCard).join("")}
         </div>
       </section>
