@@ -3798,7 +3798,7 @@
         syncAuthUi(data?.session?.user || null);
       }
       await fetchReels(false);
-      await fetchFollowedCreators(true);
+      await fetchFollowedCreators(false);
       startLiveAutoSyncLoop();
     }
 
