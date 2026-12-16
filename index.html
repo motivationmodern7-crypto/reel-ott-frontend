@@ -322,7 +322,7 @@
     <!-- ==================== TAB 4: REELGRAM PROFILE ==================== -->
     <main id="tabProfile" class="hidden flex-1 bg-white/80 pb-24">
       <div class="px-4 py-5 space-y-4">
-        <div class="flex items-center justify-between gap-4 rounded-3xl border border-neutral-200/70 bg-white/90 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+        <div class="flex items-center justify-between gap-3 rounded-3xl border border-neutral-200/70 bg-white/90 p-4 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           <button
             type="button"
             onclick="triggerProfileDpUpload()"
@@ -340,18 +340,25 @@
             </span>
           </button>
 
+          <!-- Stats right next to Profile DP -->
           <div class="flex flex-1 justify-around text-center">
-            <div>
+            <button type="button" onclick="setProfileGridFilter('all')" class="rounded-xl px-2 py-1 cursor-pointer">
               <div id="profilePostsCount" class="text-lg font-extrabold text-neutral-900">0</div>
               <div class="text-[11px] font-medium text-neutral-500">Reels</div>
-            </div>
-            <div>
+            </button>
+            <div class="px-1 py-1">
               <div id="profileCatsCount" class="text-lg font-extrabold text-neutral-900">4</div>
               <div class="text-[11px] font-medium text-neutral-500">Categories</div>
             </div>
-            <button type="button" onclick="openAutoCreatorsModal()" class="cursor-pointer">
-              <div id="profileAutoCreatorsCount" class="text-lg font-extrabold text-rose-600">0</div>
-              <div class="text-[11px] font-medium text-neutral-500">Auto-Sync</div>
+            <button
+              id="profileAutoStatBtn"
+              type="button"
+              onclick="toggleProfileAutoFilter()"
+              title="Tap to view Auto-Uploaded Reels"
+              class="rounded-2xl border border-rose-200/80 bg-rose-50/70 px-2.5 py-1 transition active:scale-95 cursor-pointer"
+            >
+              <div id="profileAutoUploadedCount" class="text-lg font-extrabold text-rose-600">0</div>
+              <div class="text-[10px] font-bold text-rose-600">Auto-Uploaded</div>
             </button>
           </div>
         </div>
@@ -368,8 +375,12 @@
           class="flex w-full items-center justify-between rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-pink-50 to-indigo-50 px-4 py-3 text-left shadow-xs active:scale-[0.99] transition cursor-pointer"
         >
           <div>
-            <div class="text-xs font-extrabold text-neutral-900">⚡ Auto-Upload Creators (IG & YouTube)</div>
-            <div class="text-[11px] text-neutral-600">Selected creators ki nayi reels apne aap save hongi</div>
+            <div class="text-xs font-extrabold text-neutral-900">
+              ⚡ Auto-Upload Creators (<span id="profileAutoCreatorsSubCount">0</span> active)
+            </div>
+            <div class="text-[11px] text-neutral-600">
+              <span id="profileAutoSummaryText">0 reels auto-uploaded</span> • Tap to manage
+            </div>
           </div>
           <span class="rounded-full bg-neutral-900 px-3 py-1 text-[11px] font-bold text-white">Manage →</span>
         </button>
@@ -425,16 +436,30 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-center border-y border-neutral-200/70 py-2.5 text-neutral-900">
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"></rect>
-          <rect x="14" y="3" width="7" height="7"></rect>
-          <rect x="14" y="14" width="7" height="7"></rect>
-          <rect x="3" y="14" width="7" height="7"></rect>
-        </svg>
+      <!-- Grid Filter Switcher: All Reels vs Auto-Uploaded -->
+      <div class="grid grid-cols-2 border-y border-neutral-200/70 bg-white/90 text-xs font-bold">
+        <button
+          id="profileTabAllBtn"
+          type="button"
+          onclick="setProfileGridFilter('all')"
+          class="flex items-center justify-center gap-1.5 border-b-2 border-neutral-900 py-2.5 text-neutral-900 cursor-pointer"
+        >
+          <span>All Reels</span>
+        </button>
+        <button
+          id="profileTabAutoBtn"
+          type="button"
+          onclick="setProfileGridFilter('auto')"
+          class="flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+        >
+          <span>⚡ Auto-Uploaded (<span id="profileTabAutoCount">0</span>)</span>
+        </button>
       </div>
 
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-[3px] p-[3px]"></div>
+      <div id="profileEmptyState" class="hidden px-6 py-16 text-center text-xs text-neutral-400">
+        Abhi tak koi auto-uploaded reel nahi hai.
+      </div>
     </main>
 
     <!-- ==================== FLOATING LIQUID GLASS BOTTOM PILL DOCK ==================== -->
@@ -498,16 +523,23 @@
         </svg>
       </button>
 
+      <!-- Profile Tab with Auto-Uploaded Count Badge Next to DP -->
       <button
         id="navBtnProfile"
         type="button"
         onclick="switchTab('profile')"
-        title="Profile"
-        class="flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
+        title="Profile & Auto-Uploaded Reels"
+        class="relative flex items-center justify-center rounded-full py-1.5 active:scale-90 transition cursor-pointer"
       >
         <span id="navIconProfile" class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-transparent bg-neutral-300 shadow-xs">
           <img id="navIconProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
           <span id="navIconProfileFallback" class="text-[10px] font-bold text-neutral-700">G</span>
+        </span>
+        <span
+          id="navProfileAutoBadge"
+          class="hidden absolute top-0.5 right-1.5 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-indigo-600 px-1 text-[9px] font-extrabold text-white shadow-sm ring-2 ring-white"
+        >
+          0
         </span>
       </button>
     </nav>
@@ -531,7 +563,6 @@
       </div>
 
       <div class="mt-3 flex-1 space-y-4 overflow-y-auto no-scrollbar pr-0.5">
-        <!-- Add Creator Form -->
         <form onsubmit="handleAddFollowedCreator(event)" class="space-y-2.5 rounded-2xl border border-neutral-200/80 bg-neutral-50/90 p-3.5">
           <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-neutral-200/70 p-1">
             <button
@@ -586,7 +617,6 @@
           </div>
         </form>
 
-        <!-- Sync All Now Action Bar -->
         <div class="flex items-center justify-between gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5">
           <div class="min-w-0">
             <div class="text-xs font-bold text-indigo-950">Check New Uploads Now</div>
@@ -602,7 +632,6 @@
           </button>
         </div>
 
-        <!-- Saved Followed Creators List -->
         <div id="followedCreatorsList" class="space-y-2.5 pb-2"></div>
       </div>
     </div>
@@ -964,6 +993,7 @@
     const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
     const FACE_CACHE_STORAGE_KEY = "reelgram_face_cache_v1";
     const LAST_AUTO_SYNC_KEY = "reelgram_last_creator_sync_ts";
+    const LAST_SEEN_AUTO_REEL_TS_KEY = "reelgram_last_seen_auto_reel_ts";
     const FACE_API_MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
     const FACE_MATCH_THRESHOLD = 0.56;
 
@@ -982,6 +1012,7 @@
     ];
 
     let activeTab = "home";
+    let profileGridMode = "all"; // "all" | "auto"
     let addModalMode = "url";
     let selectedCategory = "All";
     let selectedCreator = "";
@@ -995,6 +1026,7 @@
     // Auto-Upload Creators State
     let followedCreators = [];
     let selectedCreatorPlatform = "instagram";
+    let sessionAutoUploadedBonus = 0;
 
     let reelsObserver = null;
     let reelsMuted = false;
@@ -1079,6 +1111,105 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
+    // ==================== AUTO-UPLOADED REELS COUNTER & PROFILE BADGE ====================
+    function getAutoUploadedReels() {
+      if (!followedCreators.length || !allReels.length) return [];
+      const handleSet = new Set(
+        followedCreators
+          .map((c) => (c.creator_handle || "").trim().toLowerCase())
+          .filter(Boolean)
+      );
+      if (!handleSet.size) return [];
+
+      return allReels.filter((r) => {
+        const u = (r.ig_username || "").trim().toLowerCase();
+        return u && handleSet.has(u);
+      });
+    }
+
+    function getUnseenAutoUploadedCount(autoReels) {
+      if (!autoReels.length) return sessionAutoUploadedBonus;
+      const savedSeenTs = Number(localStorage.getItem(LAST_SEEN_AUTO_REEL_TS_KEY) || "0");
+      if (!savedSeenTs) {
+        // Initialize baseline on first run so only newly arriving reels show +N badge
+        const latestTs = Math.max(
+          ...autoReels.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0))
+        );
+        if (latestTs > 0) {
+          localStorage.setItem(LAST_SEEN_AUTO_REEL_TS_KEY, String(latestTs));
+        }
+        return sessionAutoUploadedBonus;
+      }
+
+      const newerCount = autoReels.filter((r) => {
+        const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
+        return ts > savedSeenTs;
+      }).length;
+
+      return Math.max(newerCount, sessionAutoUploadedBonus);
+    }
+
+    function markAutoUploadsAsSeen() {
+      sessionAutoUploadedBonus = 0;
+      const autoReels = getAutoUploadedReels();
+      const latestTs = autoReels.length
+        ? Math.max(...autoReels.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0)))
+        : Date.now();
+      localStorage.setItem(LAST_SEEN_AUTO_REEL_TS_KEY, String(Math.max(latestTs, Date.now())));
+      updateAutoUploadCounters();
+    }
+
+    function updateAutoUploadCounters() {
+      const activeCreatorsCount = followedCreators.filter((c) => c.auto_upload).length;
+      const autoReels = getAutoUploadedReels();
+      const totalAutoCount = autoReels.length;
+      const unseenCount = activeTab === "profile" ? 0 : getUnseenAutoUploadedCount(autoReels);
+
+      // Header lightning badge (active creators count)
+      const headerBadge = document.getElementById("headerAutoCreatorsBadge");
+      if (headerBadge) {
+        headerBadge.textContent = String(activeCreatorsCount);
+        headerBadge.classList.toggle("hidden", activeCreatorsCount === 0);
+      }
+
+      // Bottom Dock: Number badge right next to Profile DP icon
+      const navProfileBadge = document.getElementById("navProfileAutoBadge");
+      if (navProfileBadge) {
+        const displayBadgeNum = unseenCount > 0 ? `+${unseenCount}` : totalAutoCount > 0 ? String(totalAutoCount) : "";
+        if (displayBadgeNum) {
+          navProfileBadge.textContent = displayBadgeNum;
+          navProfileBadge.classList.remove("hidden");
+        } else {
+          navProfileBadge.classList.add("hidden");
+        }
+      }
+
+      // Profile Tab: Right next to Profile DP ("Auto-Uploaded" count)
+      const profAutoNum = document.getElementById("profileAutoUploadedCount");
+      if (profAutoNum) profAutoNum.textContent = String(totalAutoCount);
+
+      const profSubCreators = document.getElementById("profileAutoCreatorsSubCount");
+      if (profSubCreators) profSubCreators.textContent = String(activeCreatorsCount);
+
+      const profSummary = document.getElementById("profileAutoSummaryText");
+      if (profSummary) {
+        profSummary.textContent = `${totalAutoCount} ${totalAutoCount === 1 ? "reel" : "reels"} auto-uploaded`;
+      }
+
+      const tabAutoCount = document.getElementById("profileTabAutoCount");
+      if (tabAutoCount) tabAutoCount.textContent = String(totalAutoCount);
+    }
+
+    function setProfileGridFilter(mode) {
+      profileGridMode = mode === "auto" ? "auto" : "all";
+      renderProfileTab();
+    }
+
+    function toggleProfileAutoFilter() {
+      profileGridMode = profileGridMode === "auto" ? "all" : "auto";
+      renderProfileTab();
+    }
+
     // ==================== AUTO-UPLOAD FOLLOWED CREATORS MANAGER ====================
     function setCreatorPlatform(plat) {
       selectedCreatorPlatform = plat === "youtube" ? "youtube" : "instagram";
@@ -1125,20 +1256,6 @@
       }
     }
 
-    function updateFollowedCreatorsCountBadges() {
-      const activeCount = followedCreators.filter((c) => c.auto_upload).length;
-      const headerBadge = document.getElementById("headerAutoCreatorsBadge");
-      const profileCount = document.getElementById("profileAutoCreatorsCount");
-
-      if (headerBadge) {
-        headerBadge.textContent = String(activeCount);
-        headerBadge.classList.toggle("hidden", activeCount === 0);
-      }
-      if (profileCount) {
-        profileCount.textContent = String(activeCount);
-      }
-    }
-
     async function fetchFollowedCreators(runBackgroundAutoCheck = false) {
       try {
         const userId = await getCurrentUserId();
@@ -1146,10 +1263,10 @@
         if (!resp.ok) return;
         const payload = await resp.json();
         followedCreators = Array.isArray(payload.data) ? payload.data : [];
-        updateFollowedCreatorsCountBadges();
+        updateAutoUploadCounters();
         renderFollowedCreatorsList();
+        if (activeTab === "profile") renderProfileTab();
 
-        // Automatically check for new uploads once every 30 minutes when app is opened
         const activeCreators = followedCreators.filter((c) => c.auto_upload);
         if (runBackgroundAutoCheck && activeCreators.length > 0) {
           const lastTs = Number(localStorage.getItem(LAST_AUTO_SYNC_KEY) || "0");
@@ -1163,6 +1280,7 @@
               .then((r) => (r.ok ? r.json() : null))
               .then((resData) => {
                 if (resData && resData.uploaded_count > 0) {
+                  sessionAutoUploadedBonus += resData.uploaded_count;
                   showToast(`⚡ ${resData.uploaded_count} new creator reel(s) auto-uploaded!`);
                   fetchReels();
                 }
@@ -1256,6 +1374,10 @@
 
         handleInput.value = "";
         const uploadedNow = data.sync?.uploaded_count || 0;
+        if (uploadedNow > 0) {
+          sessionAutoUploadedBonus += uploadedNow;
+        }
+
         statusEl.textContent = uploadedNow > 0
           ? `Added! ${uploadedNow} latest reel auto-upload ho gayi.`
           : "Creator added! Nayi reel aate hi auto-upload hogi.";
@@ -1283,7 +1405,7 @@
         followedCreators = followedCreators.map((c) =>
           String(c.id) === String(creatorId) ? { ...c, auto_upload: newState } : c
         );
-        updateFollowedCreatorsCountBadges();
+        updateAutoUploadCounters();
         renderFollowedCreatorsList();
         showToast(newState ? "Auto-Upload ON" : "Auto-Upload OFF");
       } catch (err) {
@@ -1316,8 +1438,9 @@
         );
         if (!resp.ok) throw new Error("Delete failed");
         followedCreators = followedCreators.filter((c) => String(c.id) !== String(creatorId));
-        updateFollowedCreatorsCountBadges();
+        updateAutoUploadCounters();
         renderFollowedCreatorsList();
+        if (activeTab === "profile") renderProfileTab();
         showToast("Creator removed");
       } catch (err) {
         showToast(err.message);
@@ -1351,6 +1474,9 @@
 
         localStorage.setItem(LAST_AUTO_SYNC_KEY, String(Date.now()));
         const uploaded = data.uploaded_count || 0;
+        if (uploaded > 0) {
+          sessionAutoUploadedBonus += uploaded;
+        }
         const firstErr = (data.details || []).find((d) => d.error)?.error;
 
         if (statusEl) {
@@ -1397,6 +1523,11 @@
           const isYt = (item.platform || "").toLowerCase() === "youtube";
           const isOn = Boolean(item.auto_upload);
           const currentCat = item.category || "General";
+          const handleLower = (item.creator_handle || "").trim().toLowerCase();
+          const creatorUploadedCount = allReels.filter(
+            (r) => (r.ig_username || "").trim().toLowerCase() === handleLower
+          ).length;
+
           const optsHtml = catOptions
             .map(
               (c) =>
@@ -1421,6 +1552,7 @@
                     >
                       ${optsHtml}
                     </select>
+                    <span class="text-[10px] font-semibold text-neutral-400">• ${creatorUploadedCount} reels</span>
                   </div>
                 </div>
               </div>
@@ -2509,6 +2641,10 @@
 
       activeTab = valid;
 
+      if (valid === "profile") {
+        markAutoUploadsAsSeen();
+      }
+
       const isReels = valid === "reels";
       document.getElementById("mainTopHeader").classList.toggle("hidden", isReels);
       document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
@@ -3043,6 +3179,8 @@
         updateCreatorBanner();
         renderHomeFeed();
         renderExploreGrid();
+        updateAutoUploadCounters();
+        renderFollowedCreatorsList();
         renderProfileTab();
         syncProfileDpUi();
         if (activeTab === "reels") renderReelsTab();
@@ -3165,7 +3303,7 @@
         .join("");
     }
 
-    function buildGridTile(reel) {
+    function buildGridTile(reel, showAutoLightning = false) {
       const thumb = reel.thumbnail_url || "";
       const title = reel.ai_title || "Reel";
       return `
@@ -3175,6 +3313,11 @@
           class="group relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-neutral-200 cursor-pointer"
         >
           ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
+          ${
+            showAutoLightning
+              ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-600/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md">⚡</span>`
+              : ""
+          }
           <span class="absolute right-1.5 top-1.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>
         </button>
       `;
@@ -3201,14 +3344,14 @@
         return;
       }
       empty.classList.add("hidden");
-      grid.innerHTML = filtered.map(buildGridTile).join("");
+      grid.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
     }
 
     function renderProfileTab() {
       const catsCount = getAllCategories().filter((c) => c !== "All").length;
       document.getElementById("profilePostsCount").textContent = String(allReels.length);
       document.getElementById("profileCatsCount").textContent = String(catsCount);
-      updateFollowedCreatorsCountBadges();
+      updateAutoUploadCounters();
 
       const email = currentSessionUser?.email || "";
       document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
@@ -3218,7 +3361,47 @@
       document.getElementById("profileLogoutBtn").classList.toggle("hidden", !currentSessionUser);
 
       syncProfileDpUi();
-      document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
+
+      const autoReels = getAutoUploadedReels();
+      const autoIdSet = new Set(autoReels.map((r) => String(r.id)));
+      const isAutoOnly = profileGridMode === "auto";
+
+      // Highlight active stat pill & tab underline
+      const autoStatBtn = document.getElementById("profileAutoStatBtn");
+      if (autoStatBtn) {
+        autoStatBtn.className = isAutoOnly
+          ? "rounded-2xl border border-rose-500 bg-rose-600 px-2.5 py-1 text-white shadow-sm transition active:scale-95 cursor-pointer"
+          : "rounded-2xl border border-rose-200/80 bg-rose-50/70 px-2.5 py-1 transition active:scale-95 cursor-pointer";
+        const numEl = document.getElementById("profileAutoUploadedCount");
+        const lblEl = autoStatBtn.querySelector("div:last-child");
+        if (numEl) numEl.className = isAutoOnly ? "text-lg font-extrabold text-white" : "text-lg font-extrabold text-rose-600";
+        if (lblEl) lblEl.className = isAutoOnly ? "text-[10px] font-bold text-white/95" : "text-[10px] font-bold text-rose-600";
+      }
+
+      const tabAllBtn = document.getElementById("profileTabAllBtn");
+      const tabAutoBtn = document.getElementById("profileTabAutoBtn");
+      if (tabAllBtn && tabAutoBtn) {
+        tabAllBtn.className = !isAutoOnly
+          ? "flex items-center justify-center gap-1.5 border-b-2 border-neutral-900 py-2.5 text-neutral-900 cursor-pointer"
+          : "flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer";
+        tabAutoBtn.className = isAutoOnly
+          ? "flex items-center justify-center gap-1.5 border-b-2 border-rose-600 py-2.5 text-rose-600 cursor-pointer"
+          : "flex items-center justify-center gap-1.5 border-b-2 border-transparent py-2.5 text-neutral-400 hover:text-neutral-700 cursor-pointer";
+      }
+
+      const listToShow = isAutoOnly ? autoReels : allReels;
+      const gridEl = document.getElementById("profileReelsGrid");
+      const emptyEl = document.getElementById("profileEmptyState");
+
+      if (!listToShow.length) {
+        gridEl.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+      } else {
+        emptyEl.classList.add("hidden");
+        gridEl.innerHTML = listToShow
+          .map((r) => buildGridTile(r, autoIdSet.has(String(r.id))))
+          .join("");
+      }
     }
 
     // ==================== DUPLICATE & ADD REEL / UPLOAD / AUTO-FETCH ====================
