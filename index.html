@@ -108,6 +108,9 @@
     .safe-bottom-float {
       bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     }
+    .safe-clipboard-float {
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
   </style>
 </head>
 <body class="min-h-dvh text-neutral-900 selection:bg-rose-500/20">
@@ -171,6 +174,37 @@
 
     <!-- Floating Glass Toast -->
     <div id="igToast" class="hidden fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-neutral-900/90 px-4 py-1.5 text-center text-xs font-semibold text-white shadow-xl backdrop-blur-md"></div>
+
+    <!-- Floating 1-Tap Clipboard Quick-Add Pill -->
+    <div
+      id="floatingClipboardPill"
+      class="safe-clipboard-float fixed left-1/2 z-40 hidden w-[calc(100%-32px)] max-w-[396px] -translate-x-1/2 items-center justify-between gap-2 rounded-2xl border border-rose-200/90 bg-white/95 px-3.5 py-2.5 text-neutral-900 shadow-[0_12px_35px_rgba(244,63,94,0.22)] backdrop-blur-xl"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-sm">📋</span>
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold text-neutral-900">Copied Link Detected</div>
+          <div id="floatingClipboardPreview" class="truncate text-[11px] font-medium text-neutral-500">instagram.com/reel/...</div>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onclick="useFloatingClipboardLink()"
+          class="rounded-xl bg-gradient-to-r from-rose-500 to-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs active:scale-95 transition cursor-pointer"
+        >
+          + Add
+        </button>
+        <button
+          type="button"
+          onclick="dismissFloatingClipboardLink()"
+          title="Dismiss"
+          class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-xs font-bold text-neutral-500 hover:bg-neutral-200 cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
 
     <!-- ==================== TAB 1: HOME (ALL REELS FEED + CREATOR PROFILE GRID) ==================== -->
     <main id="tabHome" class="flex-1 pb-24">
@@ -591,8 +625,36 @@
       </div>
 
       <form id="addReelForm" onsubmit="handleAddReel(event)" class="space-y-3">
-        <div id="urlInputGroup">
-          <label for="reelUrlInput" class="mb-1 block text-[11px] font-bold uppercase text-neutral-500">Instagram / YouTube URL</label>
+        <div id="urlInputGroup" class="space-y-2">
+          <!-- 1-Tap Clipboard Detect Banner -->
+          <div
+            id="clipboardDetectBanner"
+            class="hidden items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-indigo-50 px-3 py-2"
+          >
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-wide text-rose-600">📋 Copied Link Found</div>
+              <div id="clipboardDetectPreview" class="truncate text-xs font-semibold text-neutral-800">https://...</div>
+            </div>
+            <button
+              type="button"
+              onclick="applyDetectedClipboardUrl()"
+              class="shrink-0 rounded-xl bg-gradient-to-r from-rose-500 to-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs active:scale-95 transition cursor-pointer"
+            >
+              1-Tap Paste
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <label for="reelUrlInput" class="block text-[11px] font-bold uppercase text-neutral-500">Instagram / YouTube URL</label>
+            <button
+              type="button"
+              onclick="pasteFromClipboardManual()"
+              class="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-bold text-neutral-700 hover:bg-neutral-200 active:scale-95 transition cursor-pointer"
+            >
+              📋 Paste
+            </button>
+          </div>
+
           <input
             id="reelUrlInput"
             type="url"
@@ -839,6 +901,10 @@
     let authMode = "login";
     let currentSessionUser = null;
 
+    // 1-Tap Clipboard Link Detect State
+    let detectedClipboardUrl = "";
+    let dismissedClipboardUrl = "";
+
     let reelsObserver = null;
     let reelsMuted = false;
 
@@ -918,6 +984,155 @@
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    // ==================== 1-TAP CLIPBOARD LINK DETECT ====================
+    function extractSupportedMediaUrl(rawText) {
+      const match = String(rawText || "").match(/https?:\/\/[^\s"'<>]+/i);
+      if (!match) return "";
+      const candidate = match[0].trim();
+      if (/(instagram\.com|instagr\.am|youtube\.com|youtu\.be|facebook\.com|fb\.watch|fb\.com)/i.test(candidate)) {
+        return candidate;
+      }
+      return "";
+    }
+
+    function formatShortUrlPreview(url) {
+      return String(url || "").replace(/^https?:\/\/(www\.)?/i, "").split("?")[0];
+    }
+
+    function showModalClipboardBanner(url) {
+      const banner = document.getElementById("clipboardDetectBanner");
+      const preview = document.getElementById("clipboardDetectPreview");
+      if (!banner || !preview) return;
+      detectedClipboardUrl = url;
+      preview.textContent = formatShortUrlPreview(url);
+      banner.classList.remove("hidden");
+      banner.classList.add("flex");
+    }
+
+    function hideModalClipboardBanner() {
+      const banner = document.getElementById("clipboardDetectBanner");
+      if (!banner) return;
+      banner.classList.add("hidden");
+      banner.classList.remove("flex");
+    }
+
+    function showFloatingClipboardPill(url) {
+      const pill = document.getElementById("floatingClipboardPill");
+      const preview = document.getElementById("floatingClipboardPreview");
+      if (!pill || !preview) return;
+      detectedClipboardUrl = url;
+      preview.textContent = formatShortUrlPreview(url);
+      pill.classList.remove("hidden");
+      pill.classList.add("flex");
+    }
+
+    function hideFloatingClipboardPill() {
+      const pill = document.getElementById("floatingClipboardPill");
+      if (!pill) return;
+      pill.classList.add("hidden");
+      pill.classList.remove("flex");
+    }
+
+    function dismissFloatingClipboardLink() {
+      if (detectedClipboardUrl) {
+        dismissedClipboardUrl = detectedClipboardUrl;
+      }
+      hideFloatingClipboardPill();
+    }
+
+    function useFloatingClipboardLink() {
+      const targetUrl = detectedClipboardUrl;
+      if (!targetUrl) return;
+      dismissedClipboardUrl = targetUrl;
+      hideFloatingClipboardPill();
+      setAddModalMode("url");
+      const input = document.getElementById("reelUrlInput");
+      if (input) input.value = targetUrl;
+      openAddReelModal(true);
+      hideModalClipboardBanner();
+      const existingMatch = findDuplicateReel(targetUrl);
+      if (existingMatch) {
+        showToast(`Note: Already in ${existingMatch.category || "General"}`);
+      }
+    }
+
+    function applyDetectedClipboardUrl() {
+      if (!detectedClipboardUrl) return;
+      const input = document.getElementById("reelUrlInput");
+      if (input) {
+        input.value = detectedClipboardUrl;
+        input.focus();
+      }
+      dismissedClipboardUrl = detectedClipboardUrl;
+      hideModalClipboardBanner();
+      hideFloatingClipboardPill();
+      clearDuplicateWarning();
+      showToast("Link pasted!");
+    }
+
+    async function pasteFromClipboardManual() {
+      if (!navigator.clipboard?.readText) {
+        showToast("Clipboard access supported nahi hai");
+        return;
+      }
+      try {
+        const text = await navigator.clipboard.readText();
+        const urlMatch = String(text || "").match(/https?:\/\/[^\s"'<>]+/i);
+        const pastedUrl = urlMatch ? urlMatch[0].trim() : "";
+        if (!pastedUrl) {
+          showToast("Clipboard mein koi link nahi mila");
+          return;
+        }
+        const input = document.getElementById("reelUrlInput");
+        if (input) {
+          input.value = pastedUrl;
+          input.focus();
+        }
+        detectedClipboardUrl = pastedUrl;
+        dismissedClipboardUrl = pastedUrl;
+        hideModalClipboardBanner();
+        hideFloatingClipboardPill();
+        clearDuplicateWarning();
+        showToast("Link pasted!");
+      } catch (_) {
+        showToast("Browser ne clipboard permission block ki hai");
+      }
+    }
+
+    async function checkClipboardForMediaLink(context = "focus") {
+      if (!navigator.clipboard?.readText || document.hidden) return;
+      try {
+        const text = await navigator.clipboard.readText();
+        const mediaUrl = extractSupportedMediaUrl(text);
+        if (!mediaUrl) return;
+
+        if (context === "modal") {
+          const currentVal = (document.getElementById("reelUrlInput")?.value || "").trim();
+          if (currentVal !== mediaUrl) {
+            showModalClipboardBanner(mediaUrl);
+          }
+          return;
+        }
+
+        // On app focus: show floating quick-add pill only for new unsaved links
+        const addModalOpen = !document.getElementById("addReelModal")?.classList.contains("hidden");
+        if (addModalOpen) {
+          const currentVal = (document.getElementById("reelUrlInput")?.value || "").trim();
+          if (currentVal !== mediaUrl) {
+            showModalClipboardBanner(mediaUrl);
+          }
+          return;
+        }
+
+        if (mediaUrl === dismissedClipboardUrl || findDuplicateReel(mediaUrl)) {
+          return;
+        }
+        showFloatingClipboardPill(mediaUrl);
+      } catch (_) {
+        // Silently ignore if browser requires explicit click gesture
+      }
     }
 
     // ==================== AI FACE RECOGNITION ENGINE ====================
@@ -2198,18 +2413,26 @@
       clearDuplicateWarning();
     }
 
-    function openAddReelModal() {
+    function openAddReelModal(skipClipboardAutoDetect = false) {
+      hideFloatingClipboardPill();
+      hideModalClipboardBanner();
+
       const modal = document.getElementById("addReelModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       pushNavLayer("add");
+
       if (addModalMode === "url") {
+        if (!skipClipboardAutoDetect) {
+          checkClipboardForMediaLink("modal");
+        }
         setTimeout(() => document.getElementById("reelUrlInput")?.focus(), 40);
       }
     }
 
     function closeAddReelModal(fromPopState = false) {
       if (!fromPopState) popNavLayerProgrammatically("add");
+      hideModalClipboardBanner();
       const modal = document.getElementById("addReelModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
@@ -2711,6 +2934,7 @@
         document.getElementById("reelUrlInput").value = "";
         document.getElementById("reelTitleInput").value = "";
         feedback.textContent = "";
+        dismissedClipboardUrl = url;
         closeAddReelModal(false);
         showToast(`Saved in ${chosenCategory}!`);
         await fetchReels();
@@ -2966,7 +3190,7 @@
       if (sharedUrl) {
         setAddModalMode("url");
         document.getElementById("reelUrlInput").value = sharedUrl;
-        openAddReelModal();
+        openAddReelModal(true);
         history.replaceState({ rgBase: true }, "", window.location.pathname);
       }
 
@@ -2975,6 +3199,19 @@
         syncAuthUi(data?.session?.user || null);
       }
       await fetchReels();
+
+      // Check clipboard when app opens or returns to foreground
+      if (!sharedUrl) {
+        checkClipboardForMediaLink("focus");
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          checkClipboardForMediaLink("focus");
+        }
+      });
+      window.addEventListener("focus", () => {
+        checkClipboardForMediaLink("focus");
+      });
     }
 
     initApp();
