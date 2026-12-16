@@ -159,7 +159,7 @@
 
         <button
           type="button"
-          onclick="fetchReels()"
+          onclick="fetchReels(false)"
           title="Sync Reels"
           class="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100/80 text-neutral-800 hover:bg-neutral-200/80 active:scale-95 transition cursor-pointer"
         >
@@ -414,7 +414,7 @@
         <div class="grid grid-cols-3 gap-2">
           <button
             type="button"
-            onclick="fetchReels()"
+            onclick="fetchReels(false)"
             class="rounded-xl border border-neutral-200/80 bg-white/90 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
           >
             ↻ Sync
@@ -620,7 +620,7 @@
         <div class="flex items-center justify-between gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5">
           <div class="min-w-0">
             <div class="text-xs font-bold text-indigo-950">Check New Uploads Now</div>
-            <div id="autoCreatorsStatusText" class="truncate text-[11px] text-indigo-700">Saare active creators scan karein</div>
+            <div id="autoCreatorsStatusText" class="truncate text-[11px] text-indigo-700">Live auto-check active hai (har 2 min)</div>
           </div>
           <button
             id="syncAllCreatorsBtn"
@@ -1012,7 +1012,7 @@
     ];
 
     let activeTab = "home";
-    let profileGridMode = "all"; // "all" | "auto"
+    let profileGridMode = "all";
     let addModalMode = "url";
     let selectedCategory = "All";
     let selectedCreator = "";
@@ -1027,6 +1027,7 @@
     let followedCreators = [];
     let selectedCreatorPlatform = "instagram";
     let sessionAutoUploadedBonus = 0;
+    let liveSyncInFlight = false;
 
     let reelsObserver = null;
     let reelsMuted = false;
@@ -1131,7 +1132,6 @@
       if (!autoReels.length) return sessionAutoUploadedBonus;
       const savedSeenTs = Number(localStorage.getItem(LAST_SEEN_AUTO_REEL_TS_KEY) || "0");
       if (!savedSeenTs) {
-        // Initialize baseline on first run so only newly arriving reels show +N badge
         const latestTs = Math.max(
           ...autoReels.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0))
         );
@@ -1165,7 +1165,6 @@
       const totalAutoCount = autoReels.length;
       const unseenCount = activeTab === "profile" ? 0 : getUnseenAutoUploadedCount(autoReels);
 
-      // Header lightning badge (active creators count)
       const headerBadge = document.getElementById("headerAutoCreatorsBadge");
       if (headerBadge) {
         headerBadge.textContent = String(activeCreatorsCount);
@@ -1208,6 +1207,60 @@
     function toggleProfileAutoFilter() {
       profileGridMode = profileGridMode === "auto" ? "all" : "auto";
       renderProfileTab();
+    }
+
+    // ==================== LIVE AUTO-SYNC ENGINE (REAL-TIME POLLING) ====================
+    async function runSilentCreatorAutoSync() {
+      if (liveSyncInFlight || document.hidden) return;
+      const activeCreators = followedCreators.filter((c) => c.auto_upload);
+      if (!activeCreators.length) return;
+
+      liveSyncInFlight = true;
+      try {
+        const userId = await getCurrentUserId();
+        localStorage.setItem(LAST_AUTO_SYNC_KEY, String(Date.now()));
+        const resp = await fetch(`${BACKEND_URL}/api/creators/sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId }),
+        });
+        if (!resp.ok) return;
+        const resData = await resp.json();
+        if (resData && resData.uploaded_count > 0) {
+          sessionAutoUploadedBonus += resData.uploaded_count;
+          showToast(`⚡ ${resData.uploaded_count} nayi creator reel auto-upload ho gayi!`);
+          await fetchReels(true);
+          await fetchFollowedCreators(false);
+        }
+      } catch (_) {
+      } finally {
+        liveSyncInFlight = false;
+      }
+    }
+
+    function startLiveAutoSyncLoop() {
+      // 1. Poll Supabase silently every 45s to catch background cron-job uploads immediately
+      setInterval(() => {
+        if (!document.hidden && activeTab !== "reels") {
+          fetchReels(true);
+        }
+      }, 45 * 1000);
+
+      // 2. Scan active followed creators every 2.5 minutes while app is open
+      setInterval(() => {
+        runSilentCreatorAutoSync();
+      }, 150 * 1000);
+
+      // 3. Also trigger check when user returns to the app tab/window
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          fetchReels(true);
+          const lastTs = Number(localStorage.getItem(LAST_AUTO_SYNC_KEY) || "0");
+          if (Date.now() - lastTs > 90 * 1000) {
+            runSilentCreatorAutoSync();
+          }
+        }
+      });
     }
 
     // ==================== AUTO-UPLOAD FOLLOWED CREATORS MANAGER ====================
@@ -1256,7 +1309,7 @@
       }
     }
 
-    async function fetchFollowedCreators(runBackgroundAutoCheck = false) {
+    async function fetchFollowedCreators(runImmediateAutoCheck = false) {
       try {
         const userId = await getCurrentUserId();
         const resp = await fetch(`${BACKEND_URL}/api/creators?user_id=${encodeURIComponent(userId)}`);
@@ -1267,26 +1320,8 @@
         renderFollowedCreatorsList();
         if (activeTab === "profile") renderProfileTab();
 
-        const activeCreators = followedCreators.filter((c) => c.auto_upload);
-        if (runBackgroundAutoCheck && activeCreators.length > 0) {
-          const lastTs = Number(localStorage.getItem(LAST_AUTO_SYNC_KEY) || "0");
-          if (Date.now() - lastTs > 30 * 60 * 1000) {
-            localStorage.setItem(LAST_AUTO_SYNC_KEY, String(Date.now()));
-            fetch(`${BACKEND_URL}/api/creators/sync`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ user_id: userId }),
-            })
-              .then((r) => (r.ok ? r.json() : null))
-              .then((resData) => {
-                if (resData && resData.uploaded_count > 0) {
-                  sessionAutoUploadedBonus += resData.uploaded_count;
-                  showToast(`⚡ ${resData.uploaded_count} new creator reel(s) auto-uploaded!`);
-                  fetchReels();
-                }
-              })
-              .catch(() => {});
-          }
+        if (runImmediateAutoCheck && followedCreators.some((c) => c.auto_upload)) {
+          runSilentCreatorAutoSync();
         }
       } catch (_) {}
     }
@@ -1374,17 +1409,20 @@
 
         handleInput.value = "";
         const uploadedNow = data.sync?.uploaded_count || 0;
+        const firstErr = (data.sync?.details || []).find((d) => d.error)?.error;
+
         if (uploadedNow > 0) {
           sessionAutoUploadedBonus += uploadedNow;
+          statusEl.textContent = `Added! ${uploadedNow} latest reel auto-upload ho gayi.`;
+        } else if (firstErr) {
+          statusEl.textContent = `Added, lekin scan note: ${firstErr}`;
+        } else {
+          statusEl.textContent = "Creator added! Nayi reel aate hi auto-upload hogi.";
         }
-
-        statusEl.textContent = uploadedNow > 0
-          ? `Added! ${uploadedNow} latest reel auto-upload ho gayi.`
-          : "Creator added! Nayi reel aate hi auto-upload hogi.";
 
         showToast(uploadedNow > 0 ? `⚡ Added & uploaded ${uploadedNow} reel!` : "Creator added to Auto-Upload!");
         await fetchFollowedCreators(false);
-        if (uploadedNow > 0) await fetchReels();
+        if (uploadedNow > 0) await fetchReels(true);
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
         showToast(err.message);
@@ -1491,7 +1529,7 @@
 
         showToast(uploaded > 0 ? `⚡ ${uploaded} new reel(s) uploaded!` : "No new reels yet");
         await fetchFollowedCreators(false);
-        if (uploaded > 0) await fetchReels();
+        if (uploaded > 0) await fetchReels(true);
       } catch (err) {
         if (statusEl) statusEl.textContent = `Error: ${err.message}`;
         showToast(err.message);
@@ -2947,7 +2985,7 @@
         syncAuthUi(res.data?.user || null);
         closeAuthModal(false);
         showToast("Logged in!");
-        await fetchReels();
+        await fetchReels(false);
         await fetchFollowedCreators(false);
       } catch (err) {
         msg.textContent = err.message || "Auth failed";
@@ -2959,7 +2997,7 @@
       syncAuthUi(null);
       closePlayer(false);
       showToast("Logged out");
-      await fetchReels();
+      await fetchReels(false);
       await fetchFollowedCreators(false);
     }
 
@@ -3163,14 +3201,24 @@
       return DEFAULT_USER_ID;
     }
 
-    async function fetchReels() {
+    async function fetchReels(silent = false) {
       const feed = document.getElementById("homeReelsFeed");
-      feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-neutral-400">Syncing Reelgram...</div>`;
+      if (!silent && !allReels.length) {
+        feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-neutral-400">Syncing Reelgram...</div>`;
+      }
       try {
         if (sbClient) {
+          const prevIds = new Set(allReels.map((r) => String(r.id)));
           const { data, error } = await sbClient.from("user_reels").select("*").order("created_at", { ascending: false });
           if (error) throw error;
-          allReels = data || [];
+          const nextReels = data || [];
+
+          if (silent && prevIds.size > 0 && nextReels.length === prevIds.size) {
+            const hasDiff = nextReels.some((r) => !prevIds.has(String(r.id)));
+            if (!hasDiff) return;
+          }
+
+          allReels = nextReels;
         }
         syncCategorySelectOptions();
         renderStoryCategories();
@@ -3185,7 +3233,9 @@
         syncProfileDpUi();
         if (activeTab === "reels") renderReelsTab();
       } catch (err) {
-        feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
+        if (!silent) {
+          feed.innerHTML = `<div class="p-6 text-center text-xs text-red-500">Error: ${escapeHtml(err.message)}</div>`;
+        }
       }
     }
 
@@ -3212,7 +3262,7 @@
 
       if (selectedCreator) {
         feed.className = "grid grid-cols-3 gap-[3px] p-[3px]";
-        feed.innerHTML = filtered.map(buildGridTile).join("");
+        feed.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
         return;
       }
 
@@ -3366,7 +3416,6 @@
       const autoIdSet = new Set(autoReels.map((r) => String(r.id)));
       const isAutoOnly = profileGridMode === "auto";
 
-      // Highlight active stat pill & tab underline
       const autoStatBtn = document.getElementById("profileAutoStatBtn");
       if (autoStatBtn) {
         autoStatBtn.className = isAutoOnly
@@ -3450,7 +3499,7 @@
         feedback.textContent = "";
         closeAddReelModal(false);
         showToast(`Saved in ${chosenCategory}!`);
-        await fetchReels();
+        await fetchReels(true);
         switchTab("home");
       } catch (err) {
         feedback.textContent = `Error: ${err.message}`;
@@ -3496,7 +3545,7 @@
           feedback.textContent = "";
           closeAddReelModal(false);
           showToast(`New ${chosenCategory} reel added!`);
-          await fetchReels();
+          await fetchReels(true);
           switchTab("home");
         } catch (err) {
           feedback.textContent = `Error: ${err.message}`;
@@ -3540,7 +3589,7 @@
           feedback.textContent = "";
           closeAddReelModal(false);
           showToast(`Uploaded in ${chosenCategory}!`);
-          await fetchReels();
+          await fetchReels(true);
           switchTab("home");
         } catch (err) {
           feedback.textContent = `Error: ${err.message}`;
@@ -3661,7 +3710,7 @@
         saveFaceCache();
         if (String(activePlayerReelId) === String(reelId)) closePlayer(false);
         showToast("Reel deleted");
-        await fetchReels();
+        await fetchReels(true);
       } catch (err) {
         alert(err.message);
       }
@@ -3748,8 +3797,9 @@
         const { data } = await sbClient.auth.getSession();
         syncAuthUi(data?.session?.user || null);
       }
-      await fetchReels();
+      await fetchReels(false);
       await fetchFollowedCreators(true);
+      startLiveAutoSyncLoop();
     }
 
     initApp();
