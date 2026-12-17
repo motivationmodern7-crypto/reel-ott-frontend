@@ -172,6 +172,69 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
 }
 
+// ==================== MODAL VIDEO CONTROLS ====================
+function syncModalPlayOverlay() {
+  const video = document.getElementById("modalVideo");
+  const playBtn = document.getElementById("modalPlayBtn");
+  if (!video || !playBtn) return;
+  playBtn.classList.toggle("hidden", !video.paused);
+}
+
+function syncModalMuteIcon() {
+  const video = document.getElementById("modalVideo");
+  const svg = document.getElementById("modalMuteSvg");
+  if (!video || !svg) return;
+  svg.innerHTML = video.muted
+    ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
+    : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+}
+
+function toggleModalVideoPlay() {
+  const video = document.getElementById("modalVideo");
+  if (!video) return;
+  if (video.paused) {
+    video.play().catch(() => {
+      video.muted = true;
+      syncModalMuteIcon();
+      video.play().catch(() => {});
+    });
+  } else {
+    video.pause();
+  }
+  syncModalPlayOverlay();
+}
+
+function toggleModalVideoMute(event) {
+  if (event) event.stopPropagation();
+  const video = document.getElementById("modalVideo");
+  if (!video) return;
+  video.muted = !video.muted;
+  syncModalMuteIcon();
+}
+
+function openModalFullscreen(event) {
+  if (event) event.stopPropagation();
+  const video = document.getElementById("modalVideo");
+  if (!video) return;
+  if (typeof video.webkitEnterFullscreen === "function") {
+    video.webkitEnterFullscreen();
+  } else if (typeof video.requestFullscreen === "function") {
+    video.requestFullscreen().catch(() => {});
+  }
+}
+
+function ensureModalPreviewLoaded() {
+  const video = document.getElementById("modalVideo");
+  const previewVid = document.getElementById("modalScrubberPreviewVid");
+  if (!video || !previewVid) return;
+  const src = video.dataset.streamSrc || "";
+  if (src && previewVid.dataset.loadedSrc !== src) {
+    previewVid.dataset.loadedSrc = src;
+    previewVid.src = src;
+    previewVid.load();
+  }
+}
+
 // ==================== INTERACTIVE SCENE SCRUBBER ENGINE ====================
 function formatScrubTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -182,7 +245,14 @@ function formatScrubTime(sec) {
 
 function queueVideoPreviewSeek(previewVid, targetTime, isModal) {
   if (!previewVid || !Number.isFinite(targetTime)) return;
-  const clamped = Math.max(0, Math.min((previewVid.duration || targetTime) - 0.05, targetTime));
+  const maxDur = Number.isFinite(previewVid.duration) && previewVid.duration > 0 ? previewVid.duration : targetTime;
+  const clamped = Math.max(0, Math.min(Math.max(0, maxDur - 0.05), targetTime));
+
+  if (previewVid.readyState < 1) {
+    if (isModal) modalPendingSeekTime = clamped;
+    else reelsPendingSeekTime = clamped;
+    return;
+  }
 
   if (isModal) {
     if (modalPreviewSeeking) {
@@ -213,6 +283,13 @@ function initScrubberPreviewListeners() {
   const modalPrev = document.getElementById("modalScrubberPreviewVid");
   if (modalPrev && !modalPrev.dataset.seekBound) {
     modalPrev.dataset.seekBound = "1";
+    modalPrev.addEventListener("loadedmetadata", () => {
+      if (modalPendingSeekTime !== null) {
+        const nextT = modalPendingSeekTime;
+        modalPendingSeekTime = null;
+        queueVideoPreviewSeek(modalPrev, nextT, true);
+      }
+    });
     modalPrev.addEventListener("seeked", () => {
       modalPreviewSeeking = false;
       if (modalPendingSeekTime !== null) {
@@ -230,6 +307,13 @@ function initScrubberPreviewListeners() {
   const reelsPrev = document.getElementById("reelsScrubberPreviewVid");
   if (reelsPrev && !reelsPrev.dataset.seekBound) {
     reelsPrev.dataset.seekBound = "1";
+    reelsPrev.addEventListener("loadedmetadata", () => {
+      if (reelsPendingSeekTime !== null) {
+        const nextT = reelsPendingSeekTime;
+        reelsPendingSeekTime = null;
+        queueVideoPreviewSeek(reelsPrev, nextT, false);
+      }
+    });
     reelsPrev.addEventListener("seeked", () => {
       reelsPreviewSeeking = false;
       if (reelsPendingSeekTime !== null) {
@@ -322,6 +406,7 @@ function setupModalSceneScrubber() {
     if (!e.touches.length) return;
     e.stopPropagation();
     isModalScrubbing = true;
+    ensureModalPreviewLoaded();
     updateFromClientX(e.touches[0].clientX, false);
   }, { passive: true });
 
@@ -347,6 +432,7 @@ function setupModalSceneScrubber() {
     e.preventDefault();
     e.stopPropagation();
     isModalScrubbing = true;
+    ensureModalPreviewLoaded();
     updateFromClientX(e.clientX, false);
 
     const onMouseMove = (mv) => {
@@ -447,7 +533,7 @@ function extractSupportedMediaUrl(rawText) {
   const match = String(rawText || "").match(/https?:\/\/[^\s"'<>]+/i);
   if (!match) return "";
   const candidate = match[0].trim();
-  if (/(instagram\.com|instagr\.am|youtube\.com|youtu\.be|facebook\.com|fb\.watch|fb\.com)/i.test(candidate)) {
+  if (/(instagram\.com|instagr\.am|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com|facebook\.com|fb\.watch|fb\.com)/i.test(candidate)) {
     return candidate;
   }
   return "";
@@ -892,7 +978,7 @@ function renderDetectedFacesStrip() {
             onclick="selectDetectedFace(${idx})"
             class="relative flex flex-col items-center cursor-pointer active:scale-95 transition"
           >
-            <div class="${isSelected ? "spatial-ring shadow-md shadow-rose-500/30" : "bg-white/20"} h-13 w-13 rounded-full p-[2px] transition">
+            <div class="${isSelected ? "spatial-ring shadow-md shadow-rose-500/30" : "bg-white/20"} h-[52px] w-[52px] rounded-full p-[2px] transition">
               <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#12131c] bg-white/10">
                 ${
                   faceObj.avatar
@@ -1503,6 +1589,7 @@ function renderReelsTab() {
             poster="${escapeAttr(thumb)}"
             loop
             playsinline
+            webkit-playsinline
             preload="none"
             ontimeupdate="updateReelProgress(this, '${barId}')"
             onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')"
@@ -2692,8 +2779,14 @@ function openPlayer(reelId) {
     document.getElementById("reelsScrubberPopup")?.classList.add("hidden");
   }
 
-  const creator = (reel.ig_username || "@reelgram_creator").replace(/^@/, "");
-  document.getElementById("modalTitle").textContent = reel.ai_title || "Untitled Reel";
+  const creator = (reel.ig_username || "@reelgram_creator").replace(/^@/, "").trim();
+  const rawTitle = (reel.ai_title || "Untitled Reel").trim();
+  const cleanTitle =
+    creator && rawTitle.toLowerCase().startsWith(creator.toLowerCase())
+      ? rawTitle.slice(creator.length).replace(/^[\s—–\-:|]+/, "").trim() || rawTitle
+      : rawTitle;
+
+  document.getElementById("modalTitle").textContent = cleanTitle;
   document.getElementById("modalCreatorBtn").textContent = creator;
   document.getElementById("modalCaptionUser").textContent = creator;
 
@@ -2713,17 +2806,28 @@ function openPlayer(reelId) {
 
   const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
   const video = document.getElementById("modalVideo");
+  video.poster = reel.thumbnail_url || "";
+  video.dataset.streamSrc = streamUrl;
+  video.muted = false;
   video.src = streamUrl;
   video.load();
-  video.play().catch(() => {});
+  syncModalMuteIcon();
 
+  video.play().catch(() => {
+    syncModalPlayOverlay();
+  });
+
+  // Preview video ko sirf drag start hone par lazy load karein
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (previewVid) {
     modalPreviewSeeking = false;
     modalPendingSeekTime = null;
-    previewVid.src = streamUrl;
+    previewVid.pause();
+    previewVid.removeAttribute("src");
+    previewVid.dataset.loadedSrc = "";
     previewVid.load();
   }
+
   document.getElementById("modalScrubFill").style.width = "0%";
   document.getElementById("modalScrubThumb").style.left = "0%";
   document.getElementById("modalScrubCurTime").textContent = "0:00";
@@ -2747,12 +2851,16 @@ function closePlayer(fromPopState = false) {
   const video = document.getElementById("modalVideo");
   video.pause();
   video.removeAttribute("src");
+  video.removeAttribute("poster");
+  video.dataset.streamSrc = "";
   video.load();
+  syncModalPlayOverlay();
 
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (previewVid) {
     previewVid.pause();
     previewVid.removeAttribute("src");
+    previewVid.dataset.loadedSrc = "";
     previewVid.load();
   }
 
