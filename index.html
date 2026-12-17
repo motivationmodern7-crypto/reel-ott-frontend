@@ -40,7 +40,7 @@
         <button
           type="button"
           onclick="openAddReelModal()"
-          title="Add Reel or Photo"
+          title="Add Reel / Photo"
           class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
         >
           <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,7 +61,7 @@
           <button
             type="button"
             onclick="fetchReels()"
-            title="Sync Vault"
+            title="Sync Reels & Photos"
             class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -87,7 +87,7 @@
     </header>
 
     <!-- Floating Glass Toast -->
-    <div id="igToast" class="spatial-island hidden fixed top-16 left-1/2 z-[60] -translate-x-1/2 rounded-full px-4 py-1.5 text-center text-xs font-semibold text-white"></div>
+    <div id="igToast" class="spatial-island hidden fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-1.5 text-center text-xs font-semibold text-white"></div>
 
     <!-- Floating 1-Tap Clipboard Quick-Add Pill -->
     <div
@@ -120,9 +120,9 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 1: HOME (DYNAMIC ISLAND + MEDIA FILTER + BENTO + FEED) ==================== -->
+    <!-- ==================== TAB 1: HOME (DYNAMIC ISLAND + MEDIA FILTER + BENTO + PEOPLE) ==================== -->
     <main id="tabHome" class="flex-1 pb-24">
-      <!-- Dynamic Island Floating Glass Pill -->
+      <!-- Dynamic Island Floating Glass Pill (Categories + Quick Faces + Add) -->
       <div class="px-3.5 pt-2.5 pb-1">
         <div class="spatial-island flex items-center gap-1.5 rounded-full p-1">
           <div id="storyCategoryStrip" class="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar"></div>
@@ -137,43 +137,51 @@
         </div>
       </div>
 
-      <!-- Compact Instagram-Style Media Type Switcher (All / Reels / Photos) -->
+      <!-- Media Type Filter Bar (All / Reels / Photos) -->
       <div class="px-3.5 pt-2">
-        <div class="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/[0.06] p-1 backdrop-blur-xl">
+        <div id="mediaFilterBar" class="spatial-glass grid grid-cols-3 gap-1 rounded-2xl p-1">
           <button
+            id="mediaFilterBtnAll"
             type="button"
             data-media-filter="all"
             onclick="setMediaTypeFilter('all')"
-            class="media-filter-pill flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-bold transition cursor-pointer"
+            aria-pressed="true"
+            class="media-filter-btn media-filter-active flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 transition active:scale-[0.98] cursor-pointer"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7"></rect>
-              <rect x="14" y="3" width="7" height="7"></rect>
-              <rect x="14" y="14" width="7" height="7"></rect>
-              <rect x="3" y="14" width="7" height="7"></rect>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
             </svg>
             <span>All</span>
           </button>
+
           <button
+            id="mediaFilterBtnReels"
             type="button"
             data-media-filter="video"
             onclick="setMediaTypeFilter('video')"
-            class="media-filter-pill flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-bold transition cursor-pointer"
+            aria-pressed="false"
+            class="media-filter-btn flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
               <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon>
             </svg>
             <span>Reels</span>
           </button>
+
           <button
+            id="mediaFilterBtnPhotos"
             type="button"
             data-media-filter="photo"
             onclick="setMediaTypeFilter('photo')"
-            class="media-filter-pill flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-bold transition cursor-pointer"
+            aria-pressed="false"
+            class="media-filter-btn flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
               <circle cx="8.5" cy="8.5" r="1.5"></circle>
               <polyline points="21 15 16 10 5 21"></polyline>
             </svg>
@@ -222,7 +230,7 @@
       <!-- Spatial Bento Memories + People & Faces + Recently Saved Feed -->
       <div id="homeReelsFeed" class="space-y-4 px-3.5 pt-3"></div>
       <div id="homeEmptyState" class="hidden px-6 py-24 text-center text-sm text-white/45">
-        Koi post nahi mila. Neeche <span class="font-bold text-white">+</span> button dabakar nayi reel ya photo add karein.
+        Is filter mein koi post nahi mili. Neeche <span class="font-bold text-white">+</span> button dabakar nayi reel ya photo add karein.
       </div>
     </main>
 
@@ -242,22 +250,16 @@
             class="w-full rounded-2xl border border-white/15 bg-white/10 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-white/45 focus:border-white/35 focus:bg-white/15 focus:outline-none transition"
           />
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" data-media-filter="all" onclick="setMediaTypeFilter('all')" class="media-filter-pill shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer">All</button>
-          <button type="button" data-media-filter="video" onclick="setMediaTypeFilter('video')" class="media-filter-pill shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer">Reels</button>
-          <button type="button" data-media-filter="photo" onclick="setMediaTypeFilter('photo')" class="media-filter-pill shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition cursor-pointer">Photos</button>
-          <span class="mx-0.5 h-4 w-px shrink-0 bg-white/15"></span>
-          <div id="exploreCategoryPills" class="flex items-center gap-1.5"></div>
-        </div>
+        <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
       <div id="exploreGrid" class="grid grid-cols-3 gap-1.5 p-3"></div>
       <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-white/45">
-        Is search mein koi post nahi mila.
+        Is search mein koi post nahi mili.
       </div>
     </main>
 
-    <!-- ==================== TAB 3: FULL-SCREEN CATEGORY & FACE SWIPE (REELS + PHOTOS) ==================== -->
+    <!-- ==================== TAB 3: FULL-SCREEN CATEGORY & FACE SWIPE REELS ==================== -->
     <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
       <div class="safe-reels-overlay pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pb-5 text-white">
         <div class="flex items-center justify-between">
@@ -336,12 +338,12 @@
           onclick="resetReelsSwipeFilter()"
           class="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 cursor-pointer"
         >
-          Show All
+          Show All Posts
         </button>
       </div>
     </main>
 
-    <!-- ==================== TAB 4: REELGRAM PROFILE (INSTAGRAM-STYLE 3 TABS) ==================== -->
+    <!-- ==================== TAB 4: REELGRAM PROFILE ==================== -->
     <main id="tabProfile" class="hidden flex-1 pb-24">
       <div class="px-3.5 py-3.5 space-y-3.5">
         <div class="spatial-glass flex items-center justify-between gap-4 rounded-3xl p-4">
@@ -364,16 +366,12 @@
 
           <div class="flex flex-1 justify-around text-center">
             <div>
-              <div id="profilePostsCount" class="text-lg font-extrabold text-white">0</div>
-              <div class="text-[10.5px] font-medium text-white/55">Reels</div>
+              <div id="profilePostsCount" class="text-xl font-extrabold text-white">0</div>
+              <div class="text-[11px] font-medium text-white/55">Posts</div>
             </div>
             <div>
-              <div id="profilePhotosCount" class="text-lg font-extrabold text-white">0</div>
-              <div class="text-[10.5px] font-medium text-white/55">Photos</div>
-            </div>
-            <div>
-              <div id="profileCatsCount" class="text-lg font-extrabold text-white">4</div>
-              <div class="text-[10.5px] font-medium text-white/55">Categories</div>
+              <div id="profileCatsCount" class="text-xl font-extrabold text-white">4</div>
+              <div class="text-[11px] font-medium text-white/55">Categories</div>
             </div>
           </div>
         </div>
@@ -434,50 +432,13 @@
         </div>
       </div>
 
-      <!-- Instagram-Style 3-Tab Profile Bar: All | Reels | Photos -->
-      <div class="grid grid-cols-3 border-y border-white/10">
-        <button
-          type="button"
-          data-profile-tab="all"
-          onclick="setMediaTypeFilter('all')"
-          title="All Posts"
-          class="profile-type-tab flex items-center justify-center py-2.5 border-b-2 transition cursor-pointer"
-        >
-          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-        </button>
-        <button
-          type="button"
-          data-profile-tab="video"
-          onclick="setMediaTypeFilter('video')"
-          title="Reels Only"
-          class="profile-type-tab flex items-center justify-center py-2.5 border-b-2 transition cursor-pointer"
-        >
-          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="3" x2="7" y2="9"></line>
-            <line x1="16" y1="3" x2="14" y2="9"></line>
-            <polygon points="10 12 16 15.5 10 19 10 12" fill="currentColor" stroke="none"></polygon>
-          </svg>
-        </button>
-        <button
-          type="button"
-          data-profile-tab="photo"
-          onclick="setMediaTypeFilter('photo')"
-          title="Photos Only"
-          class="profile-type-tab flex items-center justify-center py-2.5 border-b-2 transition cursor-pointer"
-        >
-          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-        </button>
+      <div class="flex items-center justify-center border-y border-white/10 py-2.5 text-white/85">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
       </div>
 
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-1.5 p-3"></div>
@@ -504,7 +465,7 @@
         id="navBtnReels"
         type="button"
         onclick="openReelsTabFromDock()"
-        title="Full-Screen Swipe"
+        title="Full-Screen Feed"
         class="flex h-10 w-10 items-center justify-center rounded-full active:scale-90 transition cursor-pointer"
       >
         <svg id="navIconReels" class="h-[20px] w-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -570,8 +531,8 @@
 
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div class="min-w-0">
-          <h3 id="optionsModalHeading" class="text-sm font-bold text-white">Post Options</h3>
-          <p id="optionsReelTitle" class="truncate text-[11px] text-white/55">Untitled</p>
+          <h3 class="text-sm font-bold text-white">Post Options</h3>
+          <p id="optionsReelTitle" class="truncate text-[11px] text-white/55">Untitled Post</p>
         </div>
         <button type="button" onclick="closePostOptions()" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/75 hover:bg-white/20 cursor-pointer">✕</button>
       </div>
@@ -636,7 +597,7 @@
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div onclick="event.stopPropagation()" class="spatial-modal w-full max-w-[430px] max-h-[92dvh] overflow-y-auto no-scrollbar rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
+    <div onclick="event.stopPropagation()" class="spatial-modal w-full max-w-[430px] rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
       <div class="mx-auto h-1 w-10 rounded-full bg-white/25 sm:hidden"></div>
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <h3 class="text-sm font-bold text-white">Add to Reelgram</h3>
@@ -659,7 +620,7 @@
           onclick="setAddModalMode('upload')"
           class="rounded-xl py-2 text-xs font-semibold text-white/55 hover:text-white transition cursor-pointer"
         >
-          Upload Photo / Video
+          Upload File
         </button>
       </div>
 
@@ -684,7 +645,7 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <label for="reelUrlInput" class="block text-[11px] font-bold uppercase text-white/55">IG / YT / TikTok URL</label>
+            <label for="reelUrlInput" class="block text-[11px] font-bold uppercase text-white/55">Instagram / YouTube / TikTok URL</label>
             <button
               type="button"
               onclick="pasteFromClipboardManual()"
@@ -699,31 +660,21 @@
             type="url"
             required
             oninput="clearDuplicateWarning()"
-            placeholder="Instagram, YouTube ya TikTok link..."
+            placeholder="Instagram Reel/Photo, YouTube ya TikTok link..."
             class="w-full rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-white/40 focus:bg-white/15 focus:outline-none"
           />
         </div>
 
         <div id="fileUploadGroup" class="hidden space-y-2.5">
           <div>
-            <label for="reelFileInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Photo(s) / Carousel ya Video</label>
+            <label for="reelFileInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Video / Photo File</label>
             <input
               id="reelFileInput"
               type="file"
               accept="video/*,image/*"
-              multiple
-              onchange="handleUploadFileSelection()"
               class="w-full rounded-2xl border border-dashed border-white/25 bg-white/8 px-3 py-2.5 text-xs text-white/80 file:mr-3 file:rounded-xl file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-neutral-950 cursor-pointer"
             />
-            <p class="mt-1 text-[10.5px] text-white/45">2 ya zyada photos select karne par Instagram-style Carousel post banega.</p>
           </div>
-
-          <!-- Selected Files Live Preview Strip -->
-          <div id="uploadPreviewWrap" class="hidden space-y-1.5 rounded-2xl border border-white/12 bg-white/[0.04] p-2.5">
-            <div id="uploadPreviewBadge" class="text-[11px] font-bold text-rose-300"></div>
-            <div id="uploadPreviewStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
-          </div>
-
           <div>
             <label for="reelCreatorInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Creator Username (Optional)</label>
             <input
@@ -736,11 +687,11 @@
         </div>
 
         <div>
-          <label for="reelTitleInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Caption / Title (Optional)</label>
+          <label for="reelTitleInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Title / Caption (Optional)</label>
           <input
             id="reelTitleInput"
             type="text"
-            placeholder="Post caption..."
+            placeholder="Title..."
             class="w-full rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-white/40 focus:bg-white/15 focus:outline-none"
           />
         </div>
@@ -817,7 +768,7 @@
     </div>
   </div>
 
-  <!-- ==================== SPATIAL REELGRAM PLAYER & PHOTO/CAROUSEL MODAL ==================== -->
+  <!-- ==================== SPATIAL REELGRAM PLAYER & PHOTO MODAL ==================== -->
   <div
     id="playerModal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 sm:p-4 backdrop-blur-xl"
@@ -865,12 +816,17 @@
           >General</button>
         </div>
 
-        <!-- Clean Video Player (Shown for Reels / Videos) -->
+        <!-- Clean Video / Photo Stage (No native video controls — sirf custom Scene Scrubber) -->
         <div
-          id="modalVideoBox"
           onclick="toggleModalVideoPlay()"
           class="relative flex aspect-[9/16] max-h-[56dvh] w-full cursor-pointer items-center justify-center overflow-hidden bg-black"
         >
+          <img
+            id="modalPhotoImg"
+            alt="Photo post"
+            class="spatial-photo-img hidden"
+          />
+
           <video
             id="modalVideo"
             playsinline
@@ -881,11 +837,10 @@
             onplaying="syncModalPlayOverlay()"
             onpause="syncModalPlayOverlay()"
             onended="syncModalPlayOverlay()"
-            onerror="handleModalVideoError()"
             class="h-full w-full object-contain bg-black"
           ></video>
 
-          <!-- Minimal Center Play Button (Sirf Pause hone par dikhega) -->
+          <!-- Minimal Center Play Button (Sirf video pause hone par dikhega) -->
           <button
             id="modalPlayBtn"
             type="button"
@@ -929,55 +884,8 @@
           </button>
         </div>
 
-        <!-- Instagram-Style Photo / Carousel Viewer (Shown for Photos) -->
-        <div id="modalPhotoBox" class="hidden relative w-full bg-black">
-          <div
-            id="modalCarouselTrack"
-            onscroll="syncModalCarouselUI()"
-            class="ig-carousel-track aspect-[4/5] max-h-[58dvh] w-full bg-black"
-          ></div>
-
-          <!-- Expand Photo Lightbox Button -->
-          <button
-            type="button"
-            onclick="openPhotoLightbox(event)"
-            title="Full View"
-            class="absolute top-3 left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md hover:bg-black/75 active:scale-90 transition cursor-pointer"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <polyline points="9 21 3 21 3 15"></polyline>
-              <line x1="21" y1="3" x2="14" y2="10"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
-            </svg>
-          </button>
-
-          <!-- Carousel Counter Pill (e.g. 1/3) -->
-          <span
-            id="modalCarouselCounter"
-            class="hidden absolute top-3 right-3 z-20 rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md"
-          >1/1</span>
-
-          <!-- Prev / Next Arrows for Multi-Photo Carousel -->
-          <button
-            id="modalCarouselPrevBtn"
-            type="button"
-            onclick="stepModalCarousel(-1, event)"
-            class="hidden absolute left-2.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-base font-bold text-white backdrop-blur-md hover:bg-black/75 active:scale-90 transition cursor-pointer"
-          >‹</button>
-          <button
-            id="modalCarouselNextBtn"
-            type="button"
-            onclick="stepModalCarousel(1, event)"
-            class="hidden absolute right-2.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-base font-bold text-white backdrop-blur-md hover:bg-black/75 active:scale-90 transition cursor-pointer"
-          >›</button>
-
-          <!-- Instagram Dots Indicator -->
-          <div id="modalCarouselDots" class="hidden flex items-center justify-center gap-1.5 bg-[#08090e] py-2"></div>
-        </div>
-
-        <!-- Single Interactive Scene Scrubber Bar (Video Only) -->
-        <div id="modalScrubberWrap" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2 text-white select-none">
+        <!-- Single Interactive Scene Scrubber Bar (Photo view mein auto-hide hota hai) -->
+        <div id="modalScrubberBar" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2 text-white select-none">
           <div
             id="modalScrubberPopup"
             class="pointer-events-none hidden absolute bottom-11 z-30 w-[88px] overflow-hidden rounded-2xl border-2 border-white/85 bg-black shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
@@ -1063,51 +971,6 @@
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ==================== FULL-SCREEN PHOTO LIGHTBOX ==================== -->
-  <div
-    id="photoLightbox"
-    class="fixed inset-0 z-[55] hidden flex-col items-center justify-center bg-black/95 backdrop-blur-xl"
-    onclick="if(event.target.id==='photoLightbox') closePhotoLightbox()"
-  >
-    <div class="safe-top-header absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 pb-2">
-      <button
-        type="button"
-        onclick="closePhotoLightbox()"
-        class="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md cursor-pointer"
-      >
-        ← Close
-      </button>
-      <span id="lightboxCounter" class="rounded-full border border-white/20 bg-black/60 px-3 py-1 text-xs font-bold text-white">1/1</span>
-      <a
-        id="lightboxDownloadBtn"
-        href="#"
-        download="reelgram-photo.jpg"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md"
-      >
-        Save
-      </a>
-    </div>
-
-    <div class="relative flex h-full w-full items-center justify-center px-2">
-      <img id="lightboxImg" src="" alt="Full Photo" class="max-h-[86dvh] max-w-full rounded-xl object-contain transition-transform duration-200 cursor-zoom-in" onclick="toggleLightboxZoom(event)" />
-
-      <button
-        id="lightboxPrevBtn"
-        type="button"
-        onclick="stepLightboxCarousel(-1, event)"
-        class="hidden absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-xl font-bold text-white backdrop-blur-md cursor-pointer"
-      >‹</button>
-      <button
-        id="lightboxNextBtn"
-        type="button"
-        onclick="stepLightboxCarousel(1, event)"
-        class="hidden absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-xl font-bold text-white backdrop-blur-md cursor-pointer"
-      >›</button>
     </div>
   </div>
 
