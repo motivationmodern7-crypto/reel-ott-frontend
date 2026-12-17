@@ -72,6 +72,7 @@ let selectedCategory = "All";
 let selectedCreator = "";
 let allReels = [];
 let activePlayerReelId = null;
+let activePlayerIsPhoto = false;
 let activeOptionsReelId = null;
 let pendingDuplicatePayload = null;
 let authMode = "login";
@@ -172,11 +173,58 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
 }
 
-// ==================== MODAL VIDEO CONTROLS ====================
-function syncModalPlayOverlay() {
+// ==================== PHOTO DETECTION HELPERS ====================
+function isPhotoItem(reel) {
+  if (!reel) return false;
+  const mediaType = String(reel.media_type || reel.mime_type || reel.type || "").toLowerCase();
+  if (mediaType.includes("image") || mediaType === "photo") return true;
+
+  const fileCandidate = String(reel.file_url || reel.media_url || reel.video_url || "")
+    .toLowerCase()
+    .split("?")[0];
+  if (/\.(jpe?g|png|webp|gif|heic|avif)$/i.test(fileCandidate)) return true;
+
+  return false;
+}
+
+function getOrCreateModalPhotoEl() {
   const video = document.getElementById("modalVideo");
+  const container = video?.parentElement;
+  if (!container) return null;
+
+  let img = document.getElementById("modalPhotoImg");
+  if (!img) {
+    img = document.createElement("img");
+    img.id = "modalPhotoImg";
+    img.alt = "Photo post";
+    img.className = "spatial-photo-img hidden";
+    container.insertBefore(img, video);
+  }
+  return img;
+}
+
+function toggleSinglePhotoFit(imgId) {
+  const img = document.getElementById(imgId);
+  if (!img) return;
+  if (img.classList.contains("object-cover")) {
+    img.classList.remove("object-cover");
+    img.classList.add("object-contain");
+  } else {
+    img.classList.remove("object-contain");
+    img.classList.add("object-cover");
+  }
+}
+
+// ==================== MODAL VIDEO / PHOTO CONTROLS ====================
+function syncModalPlayOverlay() {
   const playBtn = document.getElementById("modalPlayBtn");
-  if (!video || !playBtn) return;
+  if (!playBtn) return;
+  if (activePlayerIsPhoto) {
+    playBtn.classList.add("hidden");
+    return;
+  }
+  const video = document.getElementById("modalVideo");
+  if (!video) return;
   playBtn.classList.toggle("hidden", !video.paused);
 }
 
@@ -190,6 +238,12 @@ function syncModalMuteIcon() {
 }
 
 function toggleModalVideoPlay() {
+  if (activePlayerIsPhoto) {
+    const img = document.getElementById("modalPhotoImg");
+    if (img) img.classList.toggle("is-zoomed");
+    return;
+  }
+
   const video = document.getElementById("modalVideo");
   if (!video) return;
   if (video.paused) {
@@ -206,6 +260,7 @@ function toggleModalVideoPlay() {
 
 function toggleModalVideoMute(event) {
   if (event) event.stopPropagation();
+  if (activePlayerIsPhoto) return;
   const video = document.getElementById("modalVideo");
   if (!video) return;
   video.muted = !video.muted;
@@ -214,6 +269,17 @@ function toggleModalVideoMute(event) {
 
 function openModalFullscreen(event) {
   if (event) event.stopPropagation();
+  if (activePlayerIsPhoto) {
+    const img = document.getElementById("modalPhotoImg");
+    if (!img) return;
+    if (typeof img.requestFullscreen === "function") {
+      img.requestFullscreen().catch(() => img.classList.toggle("is-zoomed"));
+    } else {
+      img.classList.toggle("is-zoomed");
+    }
+    return;
+  }
+
   const video = document.getElementById("modalVideo");
   if (!video) return;
   if (typeof video.webkitEnterFullscreen === "function") {
@@ -330,7 +396,7 @@ function initScrubberPreviewListeners() {
 }
 
 function syncModalScrubberProgress() {
-  if (isModalScrubbing) return;
+  if (isModalScrubbing || activePlayerIsPhoto) return;
   const video = document.getElementById("modalVideo");
   const fill = document.getElementById("modalScrubFill");
   const thumb = document.getElementById("modalScrubThumb");
@@ -355,6 +421,7 @@ function setupModalSceneScrubber() {
   initScrubberPreviewListeners();
 
   const updateFromClientX = (clientX, commitJump = false) => {
+    if (activePlayerIsPhoto) return;
     const video = document.getElementById("modalVideo");
     const previewVid = document.getElementById("modalScrubberPreviewVid");
     const popup = document.getElementById("modalScrubberPopup");
@@ -403,7 +470,7 @@ function setupModalSceneScrubber() {
   };
 
   track.addEventListener("touchstart", (e) => {
-    if (!e.touches.length) return;
+    if (activePlayerIsPhoto || !e.touches.length) return;
     e.stopPropagation();
     isModalScrubbing = true;
     ensureModalPreviewLoaded();
@@ -429,6 +496,7 @@ function setupModalSceneScrubber() {
   }, { passive: true });
 
   track.addEventListener("mousedown", (e) => {
+    if (activePlayerIsPhoto) return;
     e.preventDefault();
     e.stopPropagation();
     isModalScrubbing = true;
@@ -1010,6 +1078,7 @@ function buildMatchedGridTile(reel, matchPct = null) {
   const thumb = reel.thumbnail_url || "";
   const title = reel.ai_title || "Reel";
   const creator = (reel.ig_username || "").replace(/^@/, "");
+  const isPhoto = isPhotoItem(reel);
   return `
     <button
       type="button"
@@ -1021,7 +1090,7 @@ function buildMatchedGridTile(reel, matchPct = null) {
       ${
         matchPct !== null
           ? `<span class="absolute left-1.5 top-1.5 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-md">${matchPct}%</span>`
-          : `<span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>`
+          : `<span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>`
       }
       ${
         creator
@@ -1066,7 +1135,7 @@ function renderFaceMatchedReelsGrid() {
 
   listEl.innerHTML = fallback.length
     ? fallback.map((r) => buildMatchedGridTile(r, null)).join("")
-    : `<div class="col-span-3 py-4 text-center text-[11px] text-white/45">Abhi is face ki aur reels saved nahi hain.</div>`;
+    : `<div class="col-span-3 py-4 text-center text-[11px] text-white/45">Abhi is face ki aur posts saved nahi hain.</div>`;
 }
 
 async function runApplePhotosFaceSuggestions(currentReel) {
@@ -1460,7 +1529,7 @@ function handleProfileDpUpload(event) {
   reader.readAsDataURL(file);
 }
 
-// ==================== FULL-SCREEN REELS AUTOPLAY FEED ====================
+// ==================== FULL-SCREEN REELS & PHOTO AUTOPLAY FEED ====================
 function pauseAllReelsTabVideos() {
   document.querySelectorAll("#reelsSnapContainer video").forEach((v) => {
     try { v.pause(); } catch (_) {}
@@ -1568,21 +1637,40 @@ function renderReelsTab() {
   container.innerHTML = filteredReels
     .map((reel, idx) => {
       const id = reel.id;
-      const title = reel.ai_title || "Untitled Reel";
-      const creator = reel.ig_username || "@reelgram_creator";
-      const cleanUser = creator.replace(/^@/, "");
-      const initial = (cleanUser[0] || "R").toUpperCase();
+      const creator = (reel.ig_username || "@reelgram_creator").replace(/^@/, "").trim();
+      const rawTitle = (reel.ai_title || "Untitled Reel").trim();
+      const title =
+        creator && rawTitle.toLowerCase().startsWith(creator.toLowerCase())
+          ? rawTitle.slice(creator.length).replace(/^[\s—–\-:|]+/, "").trim() || rawTitle
+          : rawTitle;
+      const fullCreator = reel.ig_username || "@reelgram_creator";
+      const initial = (creator[0] || "R").toUpperCase();
       const category = reel.category || "General";
       const thumb = reel.thumbnail_url || "";
       const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(id)}/stream`;
+      const isPhoto = isPhotoItem(reel);
       const vidId = `reelSnapVid_${idx}`;
+      const imgId = `reelSnapImg_${idx}`;
       const ovlId = `reelCenterOvl_${idx}`;
       const barId = `reelProgBar_${idx}`;
       const wrapId = `reelProgWrap_${idx}`;
       const trackId = `reelScrubTrack_${idx}`;
+      const photoSrc = thumb || reel.file_url || streamUrl;
 
-      return `
-        <div data-reel-id="${escapeAttr(id)}" class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
+      const mediaMarkup = isPhoto
+        ? `
+          <img
+            id="${imgId}"
+            src="${escapeAttr(photoSrc)}"
+            alt="${escapeAttr(title)}"
+            loading="lazy"
+            onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='${escapeAttr(streamUrl)}';}"
+            onclick="toggleSinglePhotoFit('${imgId}')"
+            class="reel-photo-slide-img object-contain cursor-pointer"
+          />
+          <span class="spatial-photo-badge absolute top-[92px] right-3.5 z-10">Photo</span>
+        `
+        : `
           <video
             id="${vidId}"
             data-src="${escapeAttr(streamUrl)}"
@@ -1620,6 +1708,31 @@ function renderReelsTab() {
               </svg>
             </button>
           </div>
+        `;
+
+      const scrubberMarkup = isPhoto
+        ? ""
+        : `
+          <div
+            id="${trackId}"
+            style="touch-action: none;"
+            ontouchstart="handleReelsScrubStart(event, ${idx})"
+            ontouchmove="handleReelsScrubMove(event, ${idx})"
+            ontouchend="handleReelsScrubEnd(event, ${idx})"
+            onmousedown="handleReelsScrubStart(event, ${idx})"
+            onmousemove="handleReelsScrubMove(event, ${idx})"
+            onmouseup="handleReelsScrubEnd(event, ${idx})"
+            class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center"
+          >
+            <div id="${wrapId}" class="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all">
+              <div id="${barId}" class="h-full w-0 rounded-full bg-white"></div>
+            </div>
+          </div>
+        `;
+
+      return `
+        <div data-reel-id="${escapeAttr(id)}" class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
+          ${mediaMarkup}
 
           <div class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
 
@@ -1627,23 +1740,23 @@ function renderReelsTab() {
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                onclick="selectCreatorFilter('${escapeAttr(fullCreator)}', event)"
                 class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px] cursor-pointer"
               >
                 <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
                   ${
                     thumb
-                      ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(cleanUser)}" class="h-full w-full object-cover" />`
+                      ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(creator)}" class="h-full w-full object-cover" />`
                       : escapeHtml(initial)
                   }
                 </div>
               </button>
               <button
                 type="button"
-                onclick="selectCreatorFilter('${escapeAttr(creator)}', event)"
+                onclick="selectCreatorFilter('${escapeAttr(fullCreator)}', event)"
                 class="truncate text-[13px] font-bold text-white drop-shadow hover:underline cursor-pointer"
               >
-                ${escapeHtml(cleanUser)}
+                ${escapeHtml(creator)}
               </button>
               <button
                 type="button"
@@ -1686,22 +1799,7 @@ function renderReelsTab() {
             </button>
           </div>
 
-          <!-- Interactive Touch Scene Scrubber Track -->
-          <div
-            id="${trackId}"
-            style="touch-action: none;"
-            ontouchstart="handleReelsScrubStart(event, ${idx})"
-            ontouchmove="handleReelsScrubMove(event, ${idx})"
-            ontouchend="handleReelsScrubEnd(event, ${idx})"
-            onmousedown="handleReelsScrubStart(event, ${idx})"
-            onmousemove="handleReelsScrubMove(event, ${idx})"
-            onmouseup="handleReelsScrubEnd(event, ${idx})"
-            class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center"
-          >
-            <div id="${wrapId}" class="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all">
-              <div id="${barId}" class="h-full w-0 rounded-full bg-white"></div>
-            </div>
-          </div>
+          ${scrubberMarkup}
         </div>
       `;
     })
@@ -1948,7 +2046,7 @@ async function confirmDeleteFromOptions() {
   }
 }
 
-// ==================== ADD REEL MODAL (LINK URL & FILE UPLOAD) ====================
+// ==================== ADD REEL / PHOTO MODAL ====================
 function setAddModalMode(mode) {
   addModalMode = mode === "upload" ? "upload" : "url";
   const isUrl = addModalMode === "url";
@@ -2142,7 +2240,7 @@ function updateHomeCategorySwipeBanner() {
   ).length;
 
   titleEl.textContent = `${selectedCategory} Collection`;
-  countEl.textContent = `${matchingCount} ${matchingCount === 1 ? "Reel" : "Reels"}`;
+  countEl.textContent = `${matchingCount} ${matchingCount === 1 ? "Post" : "Posts"}`;
   banner.classList.remove("hidden");
   banner.classList.add("flex");
 }
@@ -2238,7 +2336,7 @@ function updateCreatorBanner() {
       (r) => (r.ig_username || "@reelgram_creator").trim().toLowerCase() === selectedCreator.toLowerCase()
     );
     const cleanName = selectedCreator.replace(/^@/, "");
-    text.textContent = `${cleanName} • ${creatorReels.length} Reels`;
+    text.textContent = `${cleanName} • ${creatorReels.length} Posts`;
     bar.classList.remove("hidden");
     bar.classList.add("flex");
   } else {
@@ -2290,6 +2388,7 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
   const cleanUser = creator.replace(/^@/, "");
   const category = reel.category || "General";
   const thumb = reel.thumbnail_url || "";
+  const isPhoto = isPhotoItem(reel);
 
   return `
     <div
@@ -2299,10 +2398,12 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />` : ""}
       <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25"></div>
 
+      ${isPhoto ? `<span class="spatial-photo-badge absolute top-2 left-2 z-10">Photo</span>` : ""}
+
       <button
         type="button"
         onclick="openPostOptions('${escapeAttr(id)}', event)"
-        title="Reel Options"
+        title="Options"
         class="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 backdrop-blur-md hover:bg-black/70 cursor-pointer"
       >
         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
@@ -2312,11 +2413,17 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
         </svg>
       </button>
 
-      <span class="spatial-play-orb pointer-events-none absolute top-1/2 left-1/2 flex ${isTallHero ? "h-11 w-11" : "h-9 w-9"} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white transition duration-300 group-hover:scale-110">
-        <svg class="${isTallHero ? "h-4 w-4" : "h-3.5 w-3.5"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-        </svg>
-      </span>
+      ${
+        isPhoto
+          ? ""
+          : `
+            <span class="spatial-play-orb pointer-events-none absolute top-1/2 left-1/2 flex ${isTallHero ? "h-11 w-11" : "h-9 w-9"} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white transition duration-300 group-hover:scale-110">
+              <svg class="${isTallHero ? "h-4 w-4" : "h-3.5 w-3.5"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+            </span>
+          `
+      }
 
       <div class="absolute inset-x-2.5 bottom-2.5 z-10 space-y-1">
         ${
@@ -2387,13 +2494,18 @@ function buildPeopleAndFacesSection() {
 
 function buildSpatialFeedCard(reel) {
   const id = reel.id;
-  const title = reel.ai_title || "Untitled Reel";
   const creator = reel.ig_username || "@reelgram_creator";
-  const cleanUser = creator.replace(/^@/, "");
+  const cleanUser = creator.replace(/^@/, "").trim();
+  const rawTitle = (reel.ai_title || "Untitled Reel").trim();
+  const title =
+    cleanUser && rawTitle.toLowerCase().startsWith(cleanUser.toLowerCase())
+      ? rawTitle.slice(cleanUser.length).replace(/^[\s—–\-:|]+/, "").trim() || rawTitle
+      : rawTitle;
   const initial = (cleanUser[0] || "R").toUpperCase();
   const category = reel.category || "General";
   const thumb = reel.thumbnail_url || "";
   const badgeClass = getCategoryBadgeClass(category);
+  const isPhoto = isPhotoItem(reel);
 
   return `
     <article class="spatial-glass overflow-hidden rounded-[24px]">
@@ -2425,7 +2537,7 @@ function buildSpatialFeedCard(reel) {
           <button
             type="button"
             onclick="openCategorySwipeMode('${escapeAttr(category)}', '${escapeAttr(id)}')"
-            title="Swipe ${escapeAttr(category)} Reels Full-Screen"
+            title="Swipe ${escapeAttr(category)} Full-Screen"
             class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${badgeClass}"
           >
             ${escapeHtml(category)} ▶
@@ -2452,9 +2564,15 @@ function buildSpatialFeedCard(reel) {
         >
           ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />` : ""}
           <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-          <span class="spatial-play-orb absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-xs text-white transition group-hover:scale-110">
-            ▶
-          </span>
+          ${
+            isPhoto
+              ? `<span class="spatial-photo-badge absolute bottom-3 right-3">Photo</span>`
+              : `
+                <span class="spatial-play-orb absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-xs text-white transition group-hover:scale-110">
+                  ▶
+                </span>
+              `
+          }
         </div>
       </div>
 
@@ -2497,7 +2615,6 @@ function renderHomeFeed() {
 
   feed.className = "space-y-4 px-3.5 pt-3";
 
-  // 1. Featured Memories Bento Grid (Top 3 Reels)
   const bentoReels = filtered.slice(0, 3);
   let bentoSectionHtml = "";
   if (bentoReels.length >= 3) {
@@ -2506,7 +2623,7 @@ function renderHomeFeed() {
         <div class="flex items-center justify-between px-0.5">
           <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
-            ${filtered.length} Reels
+            ${filtered.length} Posts
           </span>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
@@ -2524,7 +2641,7 @@ function renderHomeFeed() {
         <div class="flex items-center justify-between px-0.5">
           <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
-            ${filtered.length} Reels
+            ${filtered.length} Posts
           </span>
         </div>
         <div class="grid grid-cols-${bentoReels.length === 1 ? "1" : "2"} gap-2.5">
@@ -2534,10 +2651,8 @@ function renderHomeFeed() {
     `;
   }
 
-  // 2. People & Faces Circular Strip
   const peopleSectionHtml = buildPeopleAndFacesSection();
 
-  // 3. Recently Saved Spatial Glass Cards
   const remainingReels = filtered.slice(3);
   const recentlySavedHtml = remainingReels.length
     ? `
@@ -2558,7 +2673,8 @@ function renderHomeFeed() {
 
 function buildGridTile(reel) {
   const thumb = reel.thumbnail_url || "";
-  const title = reel.ai_title || "Reel";
+  const title = reel.ai_title || "Post";
+  const isPhoto = isPhotoItem(reel);
   return `
     <button
       type="button"
@@ -2566,7 +2682,7 @@ function buildGridTile(reel) {
       class="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-white/5 cursor-pointer shadow-md"
     >
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
-      <span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">▶</span>
+      <span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
     </button>
   `;
 }
@@ -2611,10 +2727,22 @@ function renderProfileTab() {
   document.getElementById("profileReelsGrid").innerHTML = allReels.map(buildGridTile).join("");
 }
 
-// ==================== DUPLICATE & ADD REEL / UPLOAD ====================
+// ==================== DUPLICATE & ADD REEL / PHOTO / UPLOAD ====================
 function extractShortcode(rawUrl) {
   const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
   return m ? m[1].toLowerCase() : "";
+}
+
+function extractYoutubeVideoId(rawUrl) {
+  const m = String(rawUrl || "").match(
+    /(?:youtube\.com\/shorts\/|youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i
+  );
+  return m ? m[1] : "";
+}
+
+function extractTiktokVideoId(rawUrl) {
+  const m = String(rawUrl || "").match(/tiktok\.com\/(?:@[^/]*\/)?(?:video|photo)\/(\d+)/i);
+  return m ? m[1] : "";
 }
 
 function normalizeUrlComparable(rawUrl) {
@@ -2624,9 +2752,17 @@ function normalizeUrlComparable(rawUrl) {
 function findDuplicateReel(url) {
   const targetNorm = normalizeUrlComparable(url);
   const targetCode = extractShortcode(url);
+  const targetYt = extractYoutubeVideoId(url);
+  const targetTt = extractTiktokVideoId(url);
   return allReels.find((r) => {
     const src = String(r.source_url || r.reel_url || r.url || "");
-    return src && ((targetNorm && normalizeUrlComparable(src) === targetNorm) || (targetCode && extractShortcode(src) === targetCode));
+    if (!src) return false;
+    return (
+      (targetNorm && normalizeUrlComparable(src) === targetNorm) ||
+      (targetCode && extractShortcode(src) === targetCode) ||
+      (targetYt && extractYoutubeVideoId(src) === targetYt) ||
+      (targetTt && extractTiktokVideoId(src) === targetTt)
+    );
   }) || null;
 }
 
@@ -2641,7 +2777,7 @@ async function submitReelPayload({ url, customTitle, chosenCategory }) {
   clearDuplicateWarning();
   btn.disabled = true;
   btn.textContent = "Saving...";
-  feedback.textContent = "Reel save ho rahi hai...";
+  feedback.textContent = "Save ho raha hai...";
 
   try {
     const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
@@ -2773,6 +2909,7 @@ function openPlayer(reelId) {
   const reel = allReels.find((r) => String(r.id) === String(reelId));
   if (!reel) return;
   activePlayerReelId = reel.id;
+  activePlayerIsPhoto = isPhotoItem(reel);
 
   if (activeTab === "reels") {
     pauseAllReelsTabVideos();
@@ -2806,18 +2943,11 @@ function openPlayer(reelId) {
 
   const streamUrl = `${BACKEND_URL}/api/reels/${encodeURIComponent(reel.id)}/stream`;
   const video = document.getElementById("modalVideo");
-  video.poster = reel.thumbnail_url || "";
-  video.dataset.streamSrc = streamUrl;
-  video.muted = false;
-  video.src = streamUrl;
-  video.load();
-  syncModalMuteIcon();
+  const photoImg = getOrCreateModalPhotoEl();
+  const muteBtn = document.getElementById("modalMuteBtn");
+  const scrubBar = document.getElementById("modalScrubTrack")?.closest(".border-b");
 
-  video.play().catch(() => {
-    syncModalPlayOverlay();
-  });
-
-  // Preview video ko sirf drag start hone par lazy load karein
+  // Reset preview video (lazy load only on scrub drag)
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (previewVid) {
     modalPreviewSeeking = false;
@@ -2828,10 +2958,57 @@ function openPlayer(reelId) {
     previewVid.load();
   }
 
-  document.getElementById("modalScrubFill").style.width = "0%";
-  document.getElementById("modalScrubThumb").style.left = "0%";
-  document.getElementById("modalScrubCurTime").textContent = "0:00";
-  document.getElementById("modalScrubDurTime").textContent = "0:00";
+  if (activePlayerIsPhoto) {
+    // Photo Post View
+    video.pause();
+    video.removeAttribute("src");
+    video.removeAttribute("poster");
+    video.dataset.streamSrc = "";
+    video.load();
+    video.classList.add("hidden");
+
+    if (muteBtn) muteBtn.classList.add("hidden");
+    if (scrubBar) scrubBar.classList.add("hidden");
+
+    if (photoImg) {
+      photoImg.dataset.triedStream = "";
+      photoImg.classList.remove("hidden", "is-zoomed");
+      photoImg.onerror = () => {
+        if (!photoImg.dataset.triedStream) {
+          photoImg.dataset.triedStream = "1";
+          photoImg.src = streamUrl;
+        }
+      };
+      photoImg.src = reel.thumbnail_url || reel.file_url || streamUrl;
+    }
+    syncModalPlayOverlay();
+  } else {
+    // Video Reel View
+    if (photoImg) {
+      photoImg.classList.add("hidden");
+      photoImg.classList.remove("is-zoomed");
+      photoImg.removeAttribute("src");
+    }
+    video.classList.remove("hidden");
+    if (muteBtn) muteBtn.classList.remove("hidden");
+    if (scrubBar) scrubBar.classList.remove("hidden");
+
+    video.poster = reel.thumbnail_url || "";
+    video.dataset.streamSrc = streamUrl;
+    video.muted = false;
+    video.src = streamUrl;
+    video.load();
+    syncModalMuteIcon();
+
+    video.play().catch(() => {
+      syncModalPlayOverlay();
+    });
+
+    document.getElementById("modalScrubFill").style.width = "0%";
+    document.getElementById("modalScrubThumb").style.left = "0%";
+    document.getElementById("modalScrubCurTime").textContent = "0:00";
+    document.getElementById("modalScrubDurTime").textContent = "0:00";
+  }
 
   const modal = document.getElementById("playerModal");
   modal.classList.remove("hidden");
@@ -2846,6 +3023,7 @@ function closePlayer(fromPopState = false) {
   if (!fromPopState) popNavLayerProgrammatically("player");
   activeFaceScanToken += 1;
   isModalScrubbing = false;
+  activePlayerIsPhoto = false;
   document.getElementById("modalScrubberPopup")?.classList.add("hidden");
 
   const video = document.getElementById("modalVideo");
@@ -2853,8 +3031,20 @@ function closePlayer(fromPopState = false) {
   video.removeAttribute("src");
   video.removeAttribute("poster");
   video.dataset.streamSrc = "";
+  video.classList.remove("hidden");
   video.load();
   syncModalPlayOverlay();
+
+  const photoImg = document.getElementById("modalPhotoImg");
+  if (photoImg) {
+    photoImg.classList.add("hidden");
+    photoImg.classList.remove("is-zoomed");
+    photoImg.removeAttribute("src");
+  }
+
+  const scrubBar = document.getElementById("modalScrubTrack")?.closest(".border-b");
+  if (scrubBar) scrubBar.classList.remove("hidden");
+  document.getElementById("modalMuteBtn")?.classList.remove("hidden");
 
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (previewVid) {
@@ -2877,7 +3067,7 @@ async function deleteReel(reelId) {
     delete faceCache.reels[String(reelId)];
     saveFaceCache();
     if (String(activePlayerReelId) === String(reelId)) closePlayer(false);
-    showToast("Reel deleted");
+    showToast("Deleted");
     await fetchReels();
   } catch (err) {
     alert(err.message);
@@ -2894,7 +3084,7 @@ function exportJsonBackup() {
   a.download = `reelgram-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast(`Exported ${allReels.length} reels`);
+  showToast(`Exported ${allReels.length} items`);
 }
 
 function triggerJsonImport() {
@@ -2918,7 +3108,7 @@ async function handleJsonImportFile(event) {
     renderProfileTab();
     syncProfileDpUi();
     if (activeTab === "reels") renderReelsTab();
-    showToast(`Imported ${importedReels.length} reels`);
+    showToast(`Imported ${importedReels.length} items`);
   } catch (err) {
     showToast(`Import error: ${err.message}`);
   }
