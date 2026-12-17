@@ -44,6 +44,11 @@ body {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
+.spatial-dock svg,
+#mainTopHeader svg {
+  flex-shrink: 0;
+}
+
 .spatial-modal {
   background: linear-gradient(175deg, rgba(28, 30, 42, 0.95) 0%, rgba(14, 15, 22, 0.98) 100%);
   backdrop-filter: blur(34px) saturate(200%);
@@ -64,6 +69,49 @@ body {
   background: linear-gradient(135deg, #fb7185 0%, #c084fc 50%, #60a5fa 100%);
 }
 
+/* Instagram-style Photo Post View & Badges */
+.spatial-photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 12, 18, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f8fafc;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 7px;
+}
+
+.spatial-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: #000000;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.spatial-photo-img.is-zoomed {
+  transform: scale(1.65);
+  cursor: zoom-out;
+}
+
+.reel-photo-slide-img {
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  transition: object-fit 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -73,6 +121,7 @@ body {
   scrollbar-width: none;
 }
 
+/* Mobile Safe-Area Insets */
 .safe-top-header {
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
 }
