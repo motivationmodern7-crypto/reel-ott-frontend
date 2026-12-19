@@ -572,7 +572,7 @@ function extractSupportedMediaUrl(rawText) {
   const match = String(rawText || "").match(/https?:\/\/[^\s"'<>]+/i);
   if (!match) return "";
   const candidate = match[0].trim();
-  return /(instagram\.com|instagr\.am|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com|facebook\.com|fb\.watch|fb\.com)/i.test(candidate)
+  return /(instagram\.com|instagr\.am|youtube\.com|youtu\.be|tiktok\.com|vm\.tiktok\.com|facebook\.com|fb\.watch|fb\.com|pornhub\.(?:com|org|net)|pornhubpremium\.com)/i.test(candidate)
     ? candidate
     : "";
 }
@@ -1550,7 +1550,7 @@ async function saveOptionsCategory() {
       body: JSON.stringify({ category: finalCat, user_id: userId }),
     });
     if (resp.ok) {
-      const data = await resp.json();
+      const data = await resp.json().catch(() => ({}));
       updatedCat = data.category || finalCat;
     } else if (resp.status === 404 && sbClient) {
       const { data: sbData, error: sbErr } = await sbClient.from("user_reels").update({ category: finalCat }).eq("id", activeOptionsReelId).select();
@@ -2107,6 +2107,12 @@ function extractTiktokVideoId(rawUrl) {
   const m = String(rawUrl || "").match(/tiktok\.com\/(?:@[^/]*\/)?(?:video|photo)\/(\d+)/i);
   return m ? m[1] : "";
 }
+function extractPornhubKey(rawUrl) {
+  const m = String(rawUrl || "").match(
+    /pornhub(?:premium)?\.(?:com|org|net)\/(?:shorties\/|embed\/|(?:view_video\.php|video\/show)\?(?:.*&)?viewkey=)([A-Za-z0-9]+)/i
+  );
+  return m ? m[1].toLowerCase() : "";
+}
 function normalizeUrlComparable(rawUrl) {
   return String(rawUrl || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, "").split("?")[0].replace(/\/+$/, "");
 }
@@ -2116,6 +2122,7 @@ function findDuplicateReel(url) {
   const tIg = extractShortcode(url);
   const tYt = extractYoutubeVideoId(url);
   const tTt = extractTiktokVideoId(url);
+  const tPh = extractPornhubKey(url);
   return allReels.find((r) => {
     const src = String(r.source_url || r.reel_url || r.url || "");
     if (!src) return false;
@@ -2123,7 +2130,8 @@ function findDuplicateReel(url) {
       (tNorm && normalizeUrlComparable(src) === tNorm) ||
       (tIg && extractShortcode(src) === tIg) ||
       (tYt && extractYoutubeVideoId(src) === tYt) ||
-      (tTt && extractTiktokVideoId(src) === tTt)
+      (tTt && extractTiktokVideoId(src) === tTt) ||
+      (tPh && extractPornhubKey(src) === tPh)
     );
   }) || null;
 }
@@ -2146,14 +2154,15 @@ async function submitReelPayload({ url, customTitle, chosenCategory }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, user_id: await getCurrentUserId(), title: customTitle, category: chosenCategory }),
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail?.message || data.detail || "Failed");
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail?.message || data.detail || `Failed (${resp.status})`);
     document.getElementById("reelUrlInput").value = "";
     document.getElementById("reelTitleInput").value = "";
     feedback.textContent = "";
     dismissedClipboardUrl = url;
     closeAddReelModal(false);
-    showToast(`Saved in ${chosenCategory}!`);
+    const savedCount = Number(data?.count || 0);
+    showToast(savedCount > 1 ? `Saved ${savedCount} photos in ${chosenCategory}!` : `Saved in ${chosenCategory}!`);
     await fetchReels();
     switchTab("home");
   } catch (err) {
@@ -2191,8 +2200,8 @@ async function handleAddReel(event) {
       const creator = (document.getElementById("reelCreatorInput").value || "").trim();
       if (creator) fd.append("creator", creator);
       const resp = await fetch(`${BACKEND_URL}/api/reels/upload`, { method: "POST", body: fd });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.detail || "Upload failed");
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
       fileInput.value = "";
       document.getElementById("reelTitleInput").value = "";
       document.getElementById("reelCreatorInput").value = "";
