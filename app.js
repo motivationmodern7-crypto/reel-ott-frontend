@@ -41,6 +41,10 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const BACKEND_URL = "https://insta-reel-ott-backend.onrender.com";
 const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
 
+const IS_IOS =
+  /iP(ad|hone|od)/i.test(navigator.userAgent || "") ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
 const ADULT_CATEGORY = "Adult";
 const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
@@ -92,9 +96,13 @@ let activeReelsScrubIdx = null;
 let reelsPreviewSeeking = false;
 let reelsPendingSeekTime = null;
 
+// Single Shared Video Player State (iOS Decoder-Safe)
+let sharedReelVideo = null;
+let currentRenderedSwipeReels = [];
+let activeReelSlideIdx = -1;
 let reelsObserver = null;
-let preloadAheadTimer = null;
-let reelsMuted = false;
+let reelsScrollTimer = null;
+let reelsMuted = IS_IOS;
 
 let reelsFeedFilter = {
   scope: "normal", // "normal" | "adult"
@@ -160,7 +168,11 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+  window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function isSwipeTabActive() {
+  return activeTab === "reels" || activeTab === "adult";
 }
 
 // ==================== 18+ ADULT & PORNHUB ISOLATION HELPERS ====================
@@ -177,8 +189,7 @@ function isAdultItem(reel) {
   if (!reel) return false;
   if (isAdultCategoryName(reel.category)) return true;
   const src = String(reel.source_url || reel.reel_url || reel.url || "");
-  if (isPornhubUrl(src)) return true;
-  return false;
+  return isPornhubUrl(src);
 }
 
 function getNormalReels() {
@@ -258,7 +269,7 @@ function matchesMediaType(reel, type = selectedMediaType) {
   return true;
 }
 
-// ==================== VIDEO LOADING SPINNERS ====================
+// ==================== VIDEO LOADING SPINNERS & ERROR OVERLAY ====================
 function setModalVideoLoading(isLoading) {
   const loader = document.getElementById("modalVideoLoader");
   if (!loader) return;
@@ -270,15 +281,223 @@ function setModalVideoLoading(isLoading) {
 }
 
 function setSlideVideoLoading(idx, isLoading) {
+  if (idx < 0) return;
   const loader = document.getElementById(`reelLoader_${idx}`);
   if (!loader) return;
   loader.classList.toggle("is-hidden", !isLoading);
 }
 
-function handleSlideWaiting(idx) {
-  const slide = document.getElementById(`reelSnapVid_${idx}`)?.closest(".reel-snap-slide");
-  if (slide && slide.dataset.active === "1") {
+function setSlideVideoError(idx, show, msg = "") {
+  if (idx < 0) return;
+  const errEl = document.getElementById(`reelErrOvl_${idx}`);
+  if (!errEl) return;
+  if (msg) {
+    const msgEl = errEl.querySelector(".reel-err-msg");
+    if (msgEl) msgEl.textContent = msg;
+  }
+  errEl.classList.toggle("hidden", !show);
+  errEl.classList.toggle("flex", show);
+}
+
+// ==================== SINGLE SHARED VIDEO ENGINE (iOS SAFARI OPTIMIZED) ====================
+function getOrCreateSharedReelVideo() {
+  if (sharedReelVideo) return sharedReelVideo;
+  const v = document.createElement("video");
+  v.id = "sharedReelVideo";
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
+  v.setAttribute("loop", "");
+  v.setAttribute("preload", "auto");
+  if (reelsMuted) {
+    v.setAttribute("muted", "");
+  }
+  v.playsInline = true;
+  v.loop = true;
+  v.preload = "auto";
+  v.muted = reelsMuted;
+  v.defaultMuted = reelsMuted;
+  v.controls = false;
+  v.className = "absolute inset-0 h-full w-full object-cover cursor-pointer transition-opacity duration-200";
+  v.style.opacity = "0";
+  v.style.backgroundColor = "transparent";
+  v.style.webkitTransform = "translateZ(0)";
+  v.style.transform = "translateZ(0)";
+
+  v.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (activeReelSlideIdx >= 0) {
+      toggleSingleReelPlay(activeReelSlideIdx);
+    }
+  });
+
+  v.addEventListener("waiting", () => {
+    if (isSwipeTabActive() && activeReelSlideIdx >= 0 && v.getAttribute("src")) {
+      setSlideVideoLoading(activeReelSlideIdx, true);
+    }
+  });
+
+  v.addEventListener("stalled", () => {
+    if (isSwipeTabActive() && activeReelSlideIdx >= 0 && v.getAttribute("src")) {
+      setSlideVideoLoading(activeReelSlideIdx, true);
+    }
+  });
+
+  const markReady = () => {
+    if (!v.getAttribute("src")) return;
+    v.style.opacity = "1";
+    if (activeReelSlideIdx >= 0) {
+      setSlideVideoLoading(activeReelSlideIdx, false);
+      setSlideVideoError(activeReelSlideIdx, false);
+    }
+  };
+
+  v.addEventListener("loadeddata", markReady);
+  v.addEventListener("canplay", markReady);
+
+  v.addEventListener("playing", () => {
+    markReady();
+    if (activeReelSlideIdx >= 0) {
+      document.getElementById(`reelCenterOvl_${activeReelSlideIdx}`)?.classList.add("opacity-0", "pointer-events-none");
+    }
+  });
+
+  v.addEventListener("timeupdate", () => {
+    if (activeReelSlideIdx >= 0) {
+      updateReelProgress(v, `reelProgBar_${activeReelSlideIdx}`);
+    }
+  });
+
+  v.addEventListener("error", () => {
+    if (!v.getAttribute("src") || !isSwipeTabActive() || activeReelSlideIdx < 0) return;
+    v.style.opacity = "0";
+    setSlideVideoLoading(activeReelSlideIdx, false);
+    document.getElementById(`reelCenterOvl_${activeReelSlideIdx}`)?.classList.add("opacity-0", "pointer-events-none");
+    setSlideVideoError(
+      activeReelSlideIdx,
+      true,
+      "Video play nahi hui — retry karein ya Player kholein"
+    );
+  });
+
+  sharedReelVideo = v;
+  return v;
+}
+
+function playSharedReelVideo(idx) {
+  const v = sharedReelVideo;
+  if (!v || activeReelSlideIdx !== idx || !isSwipeTabActive()) return;
+  const ovl = document.getElementById(`reelCenterOvl_${idx}`);
+
+  const playPromise = v.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      if (activeReelSlideIdx !== idx || !isSwipeTabActive()) return;
+      if (!v.muted) {
+        reelsMuted = true;
+        v.muted = true;
+        v.defaultMuted = true;
+        v.setAttribute("muted", "");
+        updateAllReelsMuteIcons();
+        const retryPromise = v.play();
+        if (retryPromise && typeof retryPromise.catch === "function") {
+          retryPromise.catch(() => {
+            if (activeReelSlideIdx !== idx) return;
+            setSlideVideoLoading(idx, false);
+            ovl?.classList.remove("opacity-0", "pointer-events-none");
+          });
+        }
+      } else {
+        // Low Power Mode or iOS readiness race: show Play Orb cleanly
+        setSlideVideoLoading(idx, false);
+        ovl?.classList.remove("opacity-0", "pointer-events-none");
+      }
+    });
+  }
+}
+
+function activateReelSlide(idx, forceReload = false) {
+  const container = document.getElementById("reelsSnapContainer");
+  if (!container || idx < 0 || idx >= currentRenderedSwipeReels.length) return;
+  const slide = container.querySelector(`.reel-snap-slide[data-slide-idx="${idx}"]`);
+  const reel = currentRenderedSwipeReels[idx];
+  if (!slide || !reel) return;
+
+  // Hide loaders on all other slides
+  container.querySelectorAll(".reel-snap-slide").forEach((s) => {
+    const sIdx = Number(s.dataset.slideIdx ?? -1);
+    const active = sIdx === idx;
+    s.dataset.active = active ? "1" : "0";
+    if (!active && sIdx >= 0) {
+      setSlideVideoLoading(sIdx, false);
+      setSlideVideoError(sIdx, false);
+    }
+  });
+
+  activeReelSlideIdx = idx;
+
+  if (isPhotoItem(reel)) {
+    if (sharedReelVideo) {
+      sharedReelVideo.pause();
+      sharedReelVideo.style.opacity = "0";
+      sharedReelVideo.style.pointerEvents = "none";
+    }
+    return;
+  }
+
+  const slot = slide.querySelector(".reel-video-slot");
+  if (!slot) return;
+
+  const v = getOrCreateSharedReelVideo();
+  const streamUrl = getStreamUrl(reel.id);
+  const sameReel = v.dataset.activeReelId === String(reel.id) && Boolean(v.getAttribute("src"));
+
+  setSlideVideoError(idx, false);
+  document.getElementById(`reelCenterOvl_${idx}`)?.classList.add("opacity-0", "pointer-events-none");
+
+  if (v.parentElement !== slot) {
+    slot.appendChild(v);
+  }
+  v.style.pointerEvents = "auto";
+  v.muted = reelsMuted;
+  v.defaultMuted = reelsMuted;
+  if (reelsMuted) v.setAttribute("muted", "");
+  else v.removeAttribute("muted");
+  v.playsInline = true;
+  v.poster = getMediaThumbUrl(reel) || "";
+
+  if (!sameReel || forceReload) {
+    v.style.opacity = "0";
     setSlideVideoLoading(idx, true);
+    const bar = document.getElementById(`reelProgBar_${idx}`);
+    if (bar) bar.style.width = "0%";
+    v.dataset.activeReelId = String(reel.id);
+    v.src = streamUrl;
+    v.load();
+  } else if (v.readyState >= 2) {
+    v.style.opacity = "1";
+    setSlideVideoLoading(idx, false);
+  }
+
+  playSharedReelVideo(idx);
+}
+
+function retryReelSlide(event, idx) {
+  if (event) event.stopPropagation();
+  activateReelSlide(idx, true);
+}
+
+function syncActiveSlideFromScroll() {
+  const container = document.getElementById("reelsSnapContainer");
+  if (!container || !currentRenderedSwipeReels.length || !isSwipeTabActive()) return;
+  const h = container.clientHeight || window.innerHeight || 1;
+  const bestIdx = Math.max(
+    0,
+    Math.min(currentRenderedSwipeReels.length - 1, Math.round(container.scrollTop / h))
+  );
+  if (bestIdx !== activeReelSlideIdx || !sharedReelVideo?.getAttribute("src")) {
+    const reel = currentRenderedSwipeReels[bestIdx];
+    if (reel && isPhotoItem(reel) && bestIdx === activeReelSlideIdx) return;
+    activateReelSlide(bestIdx);
   }
 }
 
@@ -349,6 +568,7 @@ function toggleModalVideoPlay() {
   if (video.paused) {
     video.play().catch(() => {
       video.muted = true;
+      video.defaultMuted = true;
       syncModalMuteIcon();
       video.play().catch(() => {});
     });
@@ -364,6 +584,7 @@ function toggleModalVideoMute(event) {
   const video = document.getElementById("modalVideo");
   if (!video) return;
   video.muted = !video.muted;
+  video.defaultMuted = video.muted;
   syncModalMuteIcon();
 }
 
@@ -395,6 +616,14 @@ function ensureModalPreviewLoaded() {
     previewVid.src = src;
     previewVid.load();
   }
+}
+
+function unloadPreviewVideo(previewVid, attrName) {
+  if (!previewVid) return;
+  previewVid.pause();
+  previewVid.removeAttribute("src");
+  previewVid.dataset[attrName] = "";
+  previewVid.load();
 }
 
 // ==================== INTERACTIVE SCENE SCRUBBER ENGINE ====================
@@ -522,6 +751,9 @@ function setupModalSceneScrubber() {
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
     const thumb = document.getElementById("modalScrubThumb");
     if (thumb) thumb.style.transform = "translate(-50%, -50%) scale(1)";
+    if (IS_IOS) {
+      unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
+    }
   };
 
   track.addEventListener("touchstart", (e) => {
@@ -544,6 +776,7 @@ function setupModalSceneScrubber() {
   track.addEventListener("touchcancel", () => {
     isModalScrubbing = false;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
+    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   }, { passive: true });
 
   track.addEventListener("mousedown", (e) => {
@@ -566,46 +799,55 @@ function setupModalSceneScrubber() {
 
 function handleReelsScrubStart(event, idx) {
   event.stopPropagation();
+  if (activeReelSlideIdx !== idx || !sharedReelVideo?.getAttribute("src")) return;
   initScrubberPreviewListeners();
-  const video = document.getElementById(`reelSnapVid_${idx}`);
   const previewVid = document.getElementById("reelsScrubberPreviewVid");
-  if (!video) return;
+
   isReelsScrubbing = true;
   activeReelsScrubIdx = idx;
-  const streamSrc = video.currentSrc || video.dataset.src || "";
+  const streamSrc = sharedReelVideo.currentSrc || sharedReelVideo.src || "";
   if (previewVid && streamSrc && previewVid.dataset.activeSrc !== streamSrc) {
     previewVid.dataset.activeSrc = streamSrc;
     previewVid.src = streamSrc;
     previewVid.load();
   }
-  updateReelsScrubPosition(event.touches ? event.touches[0].clientX : event.clientX, idx, false);
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+  updateReelsScrubPosition(clientX, idx, false);
 }
 
 function handleReelsScrubMove(event, idx) {
   if (!isReelsScrubbing || activeReelsScrubIdx !== idx) return;
   event.stopPropagation();
-  updateReelsScrubPosition(event.touches ? event.touches[0].clientX : event.clientX, idx, false);
+  const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+  updateReelsScrubPosition(clientX, idx, false);
 }
 
 function handleReelsScrubEnd(event, idx) {
   if (!isReelsScrubbing || activeReelsScrubIdx !== idx) return;
   event.stopPropagation();
-  updateReelsScrubPosition(event.changedTouches ? event.changedTouches[0].clientX : event.clientX, idx, true);
+  const clientX = event.changedTouches?.[0]?.clientX ?? event.clientX;
+  if (typeof clientX === "number" && !Number.isNaN(clientX)) {
+    updateReelsScrubPosition(clientX, idx, true);
+  }
   isReelsScrubbing = false;
   activeReelsScrubIdx = null;
+  reelsPreviewSeeking = false;
+  reelsPendingSeekTime = null;
   document.getElementById("reelsScrubberPopup")?.classList.add("hidden");
   document.getElementById(`reelProgWrap_${idx}`)?.classList.remove("h-2");
+  // Free preview decoder immediately (critical on iPhone Safari)
+  unloadPreviewVideo(document.getElementById("reelsScrubberPreviewVid"), "activeSrc");
 }
 
 function updateReelsScrubPosition(clientX, idx, commitJump = false) {
   const track = document.getElementById(`reelScrubTrack_${idx}`);
-  const video = document.getElementById(`reelSnapVid_${idx}`);
+  const video = sharedReelVideo;
   const bar = document.getElementById(`reelProgBar_${idx}`);
   const barWrap = document.getElementById(`reelProgWrap_${idx}`);
   const popup = document.getElementById("reelsScrubberPopup");
   const previewVid = document.getElementById("reelsScrubberPreviewVid");
   const timeBadge = document.getElementById("reelsScrubberTimeBadge");
-  if (!track || !video) return;
+  if (!track || !video || activeReelSlideIdx !== idx) return;
 
   const rect = track.getBoundingClientRect();
   const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / Math.max(1, rect.width)));
@@ -857,7 +1099,7 @@ function buildUniqueKnownFacesList(pool = null) {
     avatar: c.avatar,
     label: getSavedNameForDescriptor(c.descriptor) || `Face ${idx + 1}`,
     reels: c.reels,
-    isAdultScope: sourcePool === getAdultReels() || (sourcePool.length > 0 && sourcePool.every((r) => isAdultItem(r))),
+    isAdultScope: sourcePool.length > 0 && sourcePool.every((r) => isAdultItem(r)),
   }));
   return knownSwipeFacesList;
 }
@@ -1464,14 +1706,28 @@ function handleProfileDpUpload(event) {
   reader.readAsDataURL(file);
 }
 
-// ==================== FULL-SCREEN FEED + SMART PRELOAD-AHEAD ====================
-function pauseAllReelsTabVideos() {
-  clearTimeout(preloadAheadTimer);
-  document.querySelectorAll("#reelsSnapContainer video").forEach((v) => { try { v.pause(); } catch (_) {} });
+// ==================== FULL-SCREEN FEED CONTROLS ====================
+function pauseAllReelsTabVideos(releaseDecoder = false) {
+  clearTimeout(reelsScrollTimer);
+  if (sharedReelVideo) {
+    try { sharedReelVideo.pause(); } catch (_) {}
+    if (releaseDecoder) {
+      sharedReelVideo.removeAttribute("src");
+      sharedReelVideo.dataset.activeReelId = "";
+      sharedReelVideo.style.opacity = "0";
+      sharedReelVideo.load();
+    }
+  }
+  unloadPreviewVideo(document.getElementById("reelsScrubberPreviewVid"), "activeSrc");
 }
 
 function updateAllReelsMuteIcons() {
-  document.querySelectorAll("#reelsSnapContainer video").forEach((v) => { v.muted = reelsMuted; });
+  if (sharedReelVideo) {
+    sharedReelVideo.muted = reelsMuted;
+    sharedReelVideo.defaultMuted = reelsMuted;
+    if (reelsMuted) sharedReelVideo.setAttribute("muted", "");
+    else sharedReelVideo.removeAttribute("muted");
+  }
   document.querySelectorAll(".reel-mute-svg").forEach((svg) => {
     svg.innerHTML = reelsMuted
       ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
@@ -1483,19 +1739,43 @@ function toggleReelsMute(event = null) {
   if (event) event.stopPropagation();
   reelsMuted = !reelsMuted;
   updateAllReelsMuteIcons();
+  if (!reelsMuted && sharedReelVideo && sharedReelVideo.paused && activeReelSlideIdx >= 0) {
+    const reel = currentRenderedSwipeReels[activeReelSlideIdx];
+    if (reel && !isPhotoItem(reel)) {
+      sharedReelVideo.play().catch(() => {});
+    }
+  }
 }
 
-function toggleSingleReelPlay(videoId, overlayId) {
-  const video = document.getElementById(videoId);
-  const overlay = document.getElementById(overlayId);
-  if (!video) return;
-  if (video.paused) {
-    video.muted = reelsMuted;
-    video.play().catch(() => {});
-    overlay?.classList.add("opacity-0", "pointer-events-none");
+function toggleSingleReelPlay(idx) {
+  const reel = currentRenderedSwipeReels[idx];
+  if (!reel || isPhotoItem(reel)) return;
+  const ovl = document.getElementById(`reelCenterOvl_${idx}`);
+
+  if (activeReelSlideIdx !== idx || !sharedReelVideo || !sharedReelVideo.getAttribute("src")) {
+    activateReelSlide(idx, true);
+    return;
+  }
+
+  if (sharedReelVideo.paused) {
+    setSlideVideoError(idx, false);
+    ovl?.classList.add("opacity-0", "pointer-events-none");
+    sharedReelVideo.muted = reelsMuted;
+    const p = sharedReelVideo.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        reelsMuted = true;
+        sharedReelVideo.muted = true;
+        sharedReelVideo.defaultMuted = true;
+        updateAllReelsMuteIcons();
+        sharedReelVideo.play().catch(() => {
+          ovl?.classList.remove("opacity-0", "pointer-events-none");
+        });
+      });
+    }
   } else {
-    video.pause();
-    overlay?.classList.remove("opacity-0", "pointer-events-none");
+    sharedReelVideo.pause();
+    ovl?.classList.remove("opacity-0", "pointer-events-none");
   }
 }
 
@@ -1506,70 +1786,49 @@ function updateReelProgress(video, barId) {
   bar.style.width = `${Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100))}%`;
 }
 
-function preloadUpcomingSlide(rootEl, activeIdx) {
-  clearTimeout(preloadAheadTimer);
-  preloadAheadTimer = setTimeout(() => {
-    const nextVid = rootEl.querySelector(`#reelSnapVid_${activeIdx + 1}`);
-    if (nextVid && !nextVid.dataset.loaded && nextVid.dataset.src) {
-      nextVid.preload = "auto";
-      nextVid.src = nextVid.dataset.src;
-      nextVid.dataset.loaded = "1";
-      nextVid.load();
-    }
-    const prevVid = rootEl.querySelector(`#reelSnapVid_${activeIdx - 1}`);
-    if (prevVid && !prevVid.dataset.loaded && prevVid.dataset.src) {
-      prevVid.preload = "metadata";
-      prevVid.src = prevVid.dataset.src;
-      prevVid.dataset.loaded = "1";
-    }
-  }, 450);
-}
-
 function setupReelsObserver() {
   if (reelsObserver) reelsObserver.disconnect();
   const rootEl = document.getElementById("reelsSnapContainer");
   if (!rootEl) return;
+
   reelsObserver = new IntersectionObserver(
     (entries) => {
-      entries.forEach((entry) => {
-        const slide = entry.target;
-        const video = slide.querySelector("video");
-        const overlay = slide.querySelector(".reel-center-controls");
-        const idx = Number(slide.dataset.slideIdx ?? -1);
-        if (!video) return;
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-          slide.dataset.active = "1";
-          if (!video.dataset.loaded && video.dataset.src) {
-            video.preload = "auto";
-            video.src = video.dataset.src;
-            video.dataset.loaded = "1";
-            video.load();
+      let bestEntry = null;
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.62) {
+          if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
+            bestEntry = entry;
           }
-          if (video.readyState < 3 && idx >= 0) setSlideVideoLoading(idx, true);
-          video.muted = reelsMuted;
-          const p = video.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(() => {
-              reelsMuted = true;
-              video.muted = true;
-              updateAllReelsMuteIcons();
-              video.play().catch(() => {
-                if (idx >= 0) setSlideVideoLoading(idx, false);
-              });
-            });
-          }
-          overlay?.classList.add("opacity-0", "pointer-events-none");
-          if (idx >= 0) preloadUpcomingSlide(rootEl, idx);
-        } else {
-          slide.dataset.active = "0";
-          video.pause();
-          if (idx >= 0) setSlideVideoLoading(idx, false);
         }
-      });
+      }
+      if (bestEntry) {
+        const idx = Number(bestEntry.target.dataset.slideIdx ?? -1);
+        if (idx >= 0 && (idx !== activeReelSlideIdx || !sharedReelVideo?.getAttribute("src"))) {
+          activateReelSlide(idx);
+        }
+      }
     },
-    { root: rootEl, threshold: [0.2, 0.65] }
+    { root: rootEl, threshold: [0.62, 0.85] }
   );
+
   rootEl.querySelectorAll(".reel-snap-slide").forEach((s) => reelsObserver.observe(s));
+
+  // iOS Safari momentum-scroll fallback when IntersectionObserver misses quick flicks
+  if (!rootEl.dataset.scrollBound) {
+    rootEl.dataset.scrollBound = "1";
+    rootEl.addEventListener(
+      "scroll",
+      () => {
+        clearTimeout(reelsScrollTimer);
+        reelsScrollTimer = setTimeout(() => syncActiveSlideFromScroll(), 130);
+      },
+      { passive: true }
+    );
+    rootEl.addEventListener("scrollend", () => {
+      clearTimeout(reelsScrollTimer);
+      syncActiveSlideFromScroll();
+    });
+  }
 }
 
 function renderReelsTab() {
@@ -1579,12 +1838,15 @@ function renderReelsTab() {
   const emptyBtn = document.getElementById("reelsEmptyActionBtn");
   if (!container) return;
 
-  pauseAllReelsTabVideos();
+  pauseAllReelsTabVideos(false);
   renderReelsQuickFilterStrip();
   const isAdultScope = reelsFeedFilter.scope === "adult" || activeTab === "adult";
   const filteredReels = getFilteredReelsForSwipe();
+  currentRenderedSwipeReels = filteredReels;
+  activeReelSlideIdx = -1;
 
   if (!filteredReels.length) {
+    pauseAllReelsTabVideos(true);
     container.innerHTML = "";
     if (isAdultScope) {
       if (reelsFeedFilter.type !== "all") {
@@ -1614,7 +1876,6 @@ function renderReelsTab() {
     const photoFallback = getPhotoFallbackUrl(reel);
     const streamUrl = getStreamUrl(id);
     const isPhoto = isPhotoItem(reel);
-    const vidId = `reelSnapVid_${idx}`;
     const imgId = `reelSnapImg_${idx}`;
     const ovlId = `reelCenterOvl_${idx}`;
     const barId = `reelProgBar_${idx}`;
@@ -1627,32 +1888,23 @@ function renderReelsTab() {
         <img id="${imgId}" src="${escapeAttr(thumb || streamUrl)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(photoFallback)}')" onclick="toggleSinglePhotoFit('${imgId}')" class="reel-photo-slide-img object-contain cursor-pointer" />
         <span class="spatial-photo-badge absolute top-[92px] right-3.5 z-10">Photo</span>`
       : `
-        <video
-          id="${vidId}"
-          data-src="${escapeAttr(streamUrl)}"
-          poster="${escapeAttr(thumb)}"
-          loop
-          playsinline
-          webkit-playsinline
-          preload="none"
-          onwaiting="handleSlideWaiting(${idx})"
-          onstalled="handleSlideWaiting(${idx})"
-          oncanplay="setSlideVideoLoading(${idx}, false)"
-          onloadeddata="setSlideVideoLoading(${idx}, false)"
-          onplaying="setSlideVideoLoading(${idx}, false)"
-          onerror="setSlideVideoLoading(${idx}, false)"
-          ontimeupdate="updateReelProgress(this, '${barId}')"
-          onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')"
-          class="h-full w-full object-cover cursor-pointer"
-        ></video>
+        ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="pointer-events-none absolute inset-0 h-full w-full object-cover" />` : `<div class="pointer-events-none absolute inset-0 bg-neutral-950"></div>`}
+        <div class="reel-video-slot absolute inset-0 cursor-pointer" onclick="toggleSingleReelPlay(${idx})"></div>
         <div id="reelLoader_${idx}" class="reel-slide-loader is-hidden">
           <span class="spatial-spinner"></span>
+        </div>
+        <div id="reelErrOvl_${idx}" class="hidden absolute inset-0 z-20 flex-col items-center justify-center gap-2.5 bg-black/70 px-6 text-center backdrop-blur-sm">
+          <p class="reel-err-msg text-xs font-semibold text-white/90">Video load nahi hui</p>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="retryReelSlide(event, ${idx})" class="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-neutral-950 active:scale-95 transition cursor-pointer">↻ Retry</button>
+            <button type="button" onclick="event.stopPropagation(); openPlayer('${escapeAttr(id)}')" class="rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white active:scale-95 transition cursor-pointer">Open Player</button>
+          </div>
         </div>
         <div id="${ovlId}" class="reel-center-controls pointer-events-none opacity-0 absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 transition-opacity duration-200">
           <button type="button" onclick="toggleReelsMute(event)" class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-xl shadow-lg active:scale-90 transition cursor-pointer" title="Toggle Sound">
             <svg class="reel-mute-svg h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
           </button>
-          <button type="button" onclick="toggleSingleReelPlay('${vidId}', '${ovlId}')" class="pointer-events-auto spatial-play-orb flex h-14 w-14 items-center justify-center rounded-full text-white active:scale-90 transition cursor-pointer" title="Play / Pause">
+          <button type="button" onclick="event.stopPropagation(); toggleSingleReelPlay(${idx})" class="pointer-events-auto spatial-play-orb flex h-14 w-14 items-center justify-center rounded-full text-white active:scale-90 transition cursor-pointer" title="Play / Pause">
             <svg class="h-6 w-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
           </button>
         </div>`;
@@ -1660,7 +1912,7 @@ function renderReelsTab() {
     const scrubberMarkup = isPhoto
       ? ""
       : `
-        <div id="${trackId}" style="touch-action: none;" ontouchstart="handleReelsScrubStart(event, ${idx})" ontouchmove="handleReelsScrubMove(event, ${idx})" ontouchend="handleReelsScrubEnd(event, ${idx})" onmousedown="handleReelsScrubStart(event, ${idx})" onmousemove="handleReelsScrubMove(event, ${idx})" onmouseup="handleReelsScrubEnd(event, ${idx})" class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center">
+        <div id="${trackId}" style="touch-action: none;" ontouchstart="handleReelsScrubStart(event, ${idx})" ontouchmove="handleReelsScrubMove(event, ${idx})" ontouchend="handleReelsScrubEnd(event, ${idx})" ontouchcancel="handleReelsScrubEnd(event, ${idx})" onmousedown="handleReelsScrubStart(event, ${idx})" onmousemove="handleReelsScrubMove(event, ${idx})" onmouseup="handleReelsScrubEnd(event, ${idx})" class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center">
           <div id="${wrapId}" class="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all"><div id="${barId}" class="h-full w-0 rounded-full bg-white"></div></div>
         </div>`;
 
@@ -1697,23 +1949,33 @@ function renderReelsTab() {
   updateAllReelsMuteIcons();
   setupReelsObserver();
 
+  let startIdx = 0;
   if (reelsFeedFilter.startReelId) {
-    const targetSlide = container.querySelector(`[data-reel-id="${CSS.escape(String(reelsFeedFilter.startReelId))}"]`);
+    const foundIdx = filteredReels.findIndex((r) => String(r.id) === String(reelsFeedFilter.startReelId));
+    if (foundIdx >= 0) startIdx = foundIdx;
     reelsFeedFilter.startReelId = null;
-    if (targetSlide) targetSlide.scrollIntoView({ behavior: "instant" });
+  }
+
+  const targetSlide = container.querySelector(`.reel-snap-slide[data-slide-idx="${startIdx}"]`);
+  if (startIdx > 0 && targetSlide) {
+    targetSlide.scrollIntoView({ behavior: "instant" });
   } else {
     container.scrollTop = 0;
   }
+
+  // Activate the visible slide immediately (don't wait for iOS IntersectionObserver)
+  requestAnimationFrame(() => activateReelSlide(startIdx, true));
 }
 
 // ==================== TAB NAVIGATION ====================
 function switchTab(tab, fromPopState = false) {
   const valid = ["home", "search", "reels", "adult", "profile"].includes(tab) ? tab : "home";
-  const wasSwipe = activeTab === "reels" || activeTab === "adult";
+  const wasSwipe = isSwipeTabActive();
   const isSwipe = valid === "reels" || valid === "adult";
 
   if (wasSwipe && !isSwipe) {
-    pauseAllReelsTabVideos();
+    pauseAllReelsTabVideos(true);
+    activeReelSlideIdx = -1;
     document.getElementById("reelsScrubberPopup")?.classList.add("hidden");
   }
   if (!fromPopState) {
@@ -1881,7 +2143,7 @@ async function saveOptionsCategory() {
     renderHomeFeed();
     renderExploreGrid();
     renderProfileTab();
-    if (activeTab === "reels" || activeTab === "adult") renderReelsTab();
+    if (isSwipeTabActive()) renderReelsTab();
     closePostOptions(false);
     showToast(`Category updated to ${updatedCat}`);
   } catch (err) {
@@ -2006,7 +2268,7 @@ async function handleLogout() {
   await fetchReels();
 }
 
-// ==================== CATEGORIES (NORMAL VS DROPDOWN WITH ADULT) ====================
+// ==================== CATEGORIES ====================
 function getCategoryBadgeClass(category) {
   const key = String(category || "General").trim().toLowerCase();
   if (isAdultCategoryName(key)) return CATEGORY_COLOR_MAP.adult;
@@ -2179,11 +2441,8 @@ function filterByCreatorFromModal() {
   const isAdult = reel ? isAdultItem(reel) : activePlayerIsAdult;
   const handle = reel?.ig_username || (isAdult ? "@pornhub" : "@reelgram_creator");
   closePlayer(false);
-  if (isAdult) {
-    openCreatorSwipeMode(handle, null, "adult");
-  } else {
-    selectCreatorFilter(handle);
-  }
+  if (isAdult) openCreatorSwipeMode(handle, null, "adult");
+  else selectCreatorFilter(handle);
 }
 
 // ==================== FETCH & RENDER FEEDS ====================
@@ -2210,7 +2469,7 @@ async function fetchReels() {
     renderExploreGrid();
     renderProfileTab();
     syncProfileDpUi();
-    if (activeTab === "reels" || activeTab === "adult") renderReelsTab();
+    if (isSwipeTabActive()) renderReelsTab();
   } catch (err) {
     feed.innerHTML = `<div class="p-6 text-center text-xs text-red-400">Error: ${escapeHtml(err.message)}</div>`;
   }
@@ -2544,11 +2803,8 @@ async function submitReelPayload({ url, customTitle, chosenCategory }) {
         : (savedCount > 1 ? `Saved ${savedCount} photos in ${finalCategory}!` : `Saved in ${finalCategory}!`)
     );
     await fetchReels();
-    if (savedToAdult) {
-      openAdultTabFromDock(data?.reel?.id || null);
-    } else {
-      switchTab("home");
-    }
+    if (savedToAdult) openAdultTabFromDock(data?.reel?.id || null);
+    else switchTab("home");
   } catch (err) {
     feedback.textContent = `Error: ${err.message}`;
   } finally {
@@ -2649,8 +2905,8 @@ function openPlayer(reelId) {
   activePlayerIsPhoto = isPhotoItem(reel);
   activePlayerIsAdult = isAdultItem(reel);
 
-  if (activeTab === "reels" || activeTab === "adult") {
-    pauseAllReelsTabVideos();
+  if (isSwipeTabActive()) {
+    pauseAllReelsTabVideos(true);
     document.getElementById("reelsScrubberPopup")?.classList.add("hidden");
   }
 
@@ -2689,17 +2945,12 @@ function openPlayer(reelId) {
   const muteBtn = document.getElementById("modalMuteBtn");
   const scrubBar = document.getElementById("modalScrubberBar");
 
-  const previewVid = document.getElementById("modalScrubberPreviewVid");
-  if (previewVid) {
-    modalPreviewSeeking = false;
-    modalPendingSeekTime = null;
-    previewVid.pause();
-    previewVid.removeAttribute("src");
-    previewVid.dataset.loadedSrc = "";
-    previewVid.load();
-  }
+  unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
+  modalPreviewSeeking = false;
+  modalPendingSeekTime = null;
 
   if (activePlayerIsPhoto) {
+    video.onerror = null;
     video.pause();
     video.removeAttribute("src");
     video.removeAttribute("poster");
@@ -2722,16 +2973,46 @@ function openPlayer(reelId) {
     muteBtn?.classList.remove("hidden");
     scrubBar?.classList.remove("hidden");
     setModalVideoLoading(true);
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
     video.preload = "auto";
     video.poster = thumb;
     video.dataset.streamSrc = streamUrl;
-    video.muted = false;
+    video.muted = IS_IOS;
+    video.defaultMuted = IS_IOS;
+    if (IS_IOS) video.setAttribute("muted", "");
+    else video.removeAttribute("muted");
+
+    video.onerror = () => {
+      if (!video.getAttribute("src") || !activePlayerReelId) return;
+      setModalVideoLoading(false);
+      syncModalPlayOverlay();
+      showToast("Video load nahi hui (codec ya 20 MB limit check karein)");
+    };
+
     video.src = streamUrl;
     video.load();
     syncModalMuteIcon();
-    video.play().catch(() => {
-      syncModalPlayOverlay();
-    });
+    const p = video.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (!video.muted) {
+          video.muted = true;
+          video.defaultMuted = true;
+          video.setAttribute("muted", "");
+          syncModalMuteIcon();
+          showToast("Muted — sound ke liye speaker tap karein");
+          video.play().catch(() => {
+            setModalVideoLoading(false);
+            syncModalPlayOverlay();
+          });
+        } else {
+          setModalVideoLoading(false);
+          syncModalPlayOverlay();
+        }
+      });
+    }
     document.getElementById("modalScrubFill").style.width = "0%";
     document.getElementById("modalScrubThumb").style.left = "0%";
     document.getElementById("modalScrubCurTime").textContent = "0:00";
@@ -2756,6 +3037,7 @@ function closePlayer(fromPopState = false) {
   document.getElementById("modalScrubberPopup")?.classList.add("hidden");
 
   const video = document.getElementById("modalVideo");
+  video.onerror = null;
   video.pause();
   video.removeAttribute("src");
   video.removeAttribute("poster");
@@ -2769,13 +3051,16 @@ function closePlayer(fromPopState = false) {
   document.getElementById("modalScrubberBar")?.classList.remove("hidden");
   document.getElementById("modalMuteBtn")?.classList.remove("hidden");
 
-  const previewVid = document.getElementById("modalScrubberPreviewVid");
-  if (previewVid) { previewVid.pause(); previewVid.removeAttribute("src"); previewVid.dataset.loadedSrc = ""; previewVid.load(); }
+  unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
 
   activePlayerReelId = null;
   const modal = document.getElementById("playerModal");
   modal.classList.add("hidden");
   modal.classList.remove("flex");
+
+  if (isSwipeTabActive() && activeReelSlideIdx >= 0) {
+    setTimeout(() => activateReelSlide(activeReelSlideIdx, true), 80);
+  }
 }
 
 async function deleteReel(reelId) {
@@ -2824,7 +3109,7 @@ async function handleJsonImportFile(event) {
     renderExploreGrid();
     renderProfileTab();
     syncProfileDpUi();
-    if (activeTab === "reels" || activeTab === "adult") renderReelsTab();
+    if (isSwipeTabActive()) renderReelsTab();
     showToast(`Imported ${imported.length} items`);
   } catch (err) {
     showToast(`Import error: ${err.message}`);
