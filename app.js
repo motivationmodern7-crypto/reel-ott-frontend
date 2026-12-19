@@ -96,12 +96,11 @@ let activeReelsScrubIdx = null;
 let reelsPreviewSeeking = false;
 let reelsPendingSeekTime = null;
 
-// 3-Slide Windowed Playback Engine (Android + iPhone Zero-Buffer)
+// Direct Single-Active-Slide Video Engine (Zero Background Pre-Buffering)
 let currentRenderedSwipeReels = [];
 let activeReelSlideIdx = -1;
 let reelsObserver = null;
 let reelsScrollTimer = null;
-let preloadNeighborTimer = null;
 let reelsMuted = IS_IOS;
 
 let reelsFeedFilter = {
@@ -270,22 +269,10 @@ function matchesMediaType(reel, type = selectedMediaType) {
   return true;
 }
 
-// ==================== VIDEO LOADING SPINNERS & ERROR OVERLAY ====================
-function setModalVideoLoading(isLoading) {
+// Keep modal loader permanently hidden (compatible with index.html inline attributes)
+function setModalVideoLoading() {
   const loader = document.getElementById("modalVideoLoader");
-  if (!loader) return;
-  if (activePlayerIsPhoto) {
-    loader.classList.add("hidden");
-    return;
-  }
-  loader.classList.toggle("hidden", !isLoading);
-}
-
-function setSlideVideoLoading(idx, isLoading) {
-  if (idx < 0) return;
-  const loader = document.getElementById(`reelLoader_${idx}`);
-  if (!loader) return;
-  loader.classList.toggle("is-hidden", !isLoading);
+  if (loader) loader.classList.add("hidden");
 }
 
 function setSlideVideoError(idx, show, msg = "") {
@@ -300,7 +287,7 @@ function setSlideVideoError(idx, show, msg = "") {
   errEl.classList.toggle("flex", show);
 }
 
-// ==================== 3-SLIDE WINDOWED VIDEO ENGINE (ANDROID + IPHONE) ====================
+// ==================== DIRECT SINGLE-SLIDE VIDEO ENGINE ====================
 function getSlideVideo(idx) {
   return document.getElementById(`reelSnapVid_${idx}`);
 }
@@ -319,21 +306,6 @@ function unmountSlideVideo(idx) {
   if (v) teardownVideoEl(v);
 }
 
-function scheduleNeighborPreload(centerIdx) {
-  clearTimeout(preloadNeighborTimer);
-  preloadNeighborTimer = setTimeout(() => {
-    if (!isSwipeTabActive() || activeReelSlideIdx !== centerIdx) return;
-    // Pre-buffer next slide with preload="auto" for instant swipe
-    if (centerIdx + 1 < currentRenderedSwipeReels.length) {
-      mountSlideVideo(centerIdx + 1, false, "auto");
-    }
-    // Keep previous slide ready with metadata
-    if (centerIdx - 1 >= 0) {
-      mountSlideVideo(centerIdx - 1, false, "metadata");
-    }
-  }, 260);
-}
-
 function attemptPlaySlideVideo(v, idx) {
   if (!v || v.dataset.unmounting === "1" || activeReelSlideIdx !== idx || !isSwipeTabActive()) return;
   const ovl = document.getElementById(`reelCenterOvl_${idx}`);
@@ -349,7 +321,6 @@ function attemptPlaySlideVideo(v, idx) {
       if (v.dataset.unmounting === "1" || activeReelSlideIdx !== idx || !isSwipeTabActive()) return;
       if (err && err.name === "AbortError") return;
 
-      // Autoplay with audio blocked -> fallback cleanly to muted autoplay
       if (!v.muted) {
         reelsMuted = true;
         v.muted = true;
@@ -360,20 +331,17 @@ function attemptPlaySlideVideo(v, idx) {
         if (mutedRetry && typeof mutedRetry.catch === "function") {
           mutedRetry.catch(() => {
             if (activeReelSlideIdx !== idx) return;
-            setSlideVideoLoading(idx, false);
             ovl?.classList.remove("opacity-0", "pointer-events-none");
           });
         }
       } else {
-        // Low Power Mode on iOS: show Play button
-        setSlideVideoLoading(idx, false);
         ovl?.classList.remove("opacity-0", "pointer-events-none");
       }
     });
   }
 }
 
-function mountSlideVideo(idx, shouldPlay = false, preloadMode = "auto") {
+function mountActiveSlideVideo(idx) {
   const reel = currentRenderedSwipeReels[idx];
   if (!reel || isPhotoItem(reel)) return null;
 
@@ -384,19 +352,9 @@ function mountSlideVideo(idx, shouldPlay = false, preloadMode = "auto") {
 
   let v = getSlideVideo(idx);
   if (v && v.dataset.unmounting !== "1") {
-    v.preload = preloadMode;
-    if (shouldPlay) {
-      setSlideVideoError(idx, false);
-      document.getElementById(`reelCenterOvl_${idx}`)?.classList.add("opacity-0", "pointer-events-none");
-      if (v.readyState < 3) setSlideVideoLoading(idx, true);
-      else setSlideVideoLoading(idx, false);
-      attemptPlaySlideVideo(v, idx);
-      if (v.readyState >= 3) scheduleNeighborPreload(idx);
-    } else {
-      try { v.pause(); } catch (_) {}
-      v.muted = true;
-      v.setAttribute("muted", "");
-    }
+    setSlideVideoError(idx, false);
+    document.getElementById(`reelCenterOvl_${idx}`)?.classList.add("opacity-0", "pointer-events-none");
+    attemptPlaySlideVideo(v, idx);
     return v;
   }
 
@@ -405,14 +363,13 @@ function mountSlideVideo(idx, shouldPlay = false, preloadMode = "auto") {
   v.setAttribute("playsinline", "");
   v.setAttribute("webkit-playsinline", "");
   v.setAttribute("loop", "");
-  v.setAttribute("preload", preloadMode);
-  const startMuted = !shouldPlay || reelsMuted;
-  if (startMuted) v.setAttribute("muted", "");
+  v.setAttribute("preload", "auto");
+  if (reelsMuted) v.setAttribute("muted", "");
   v.playsInline = true;
   v.loop = true;
-  v.preload = preloadMode;
-  v.muted = startMuted;
-  v.defaultMuted = startMuted;
+  v.preload = "auto";
+  v.muted = reelsMuted;
+  v.defaultMuted = reelsMuted;
   v.controls = false;
   v.poster = getMediaThumbUrl(reel) || "";
   v.dataset.reelId = String(reel.id);
@@ -425,41 +382,12 @@ function mountSlideVideo(idx, shouldPlay = false, preloadMode = "auto") {
     toggleSingleReelPlay(idx);
   });
 
-  v.addEventListener("waiting", () => {
-    if (v.dataset.unmounting === "1") return;
-    if (activeReelSlideIdx === idx && isSwipeTabActive()) {
-      setSlideVideoLoading(idx, true);
-    }
-  });
-
-  v.addEventListener("stalled", () => {
-    if (v.dataset.unmounting === "1") return;
-    if (activeReelSlideIdx === idx && isSwipeTabActive() && v.readyState < 3) {
-      setSlideVideoLoading(idx, true);
-    }
-  });
-
-  const onReady = () => {
-    if (v.dataset.unmounting === "1") return;
-    if (activeReelSlideIdx === idx) {
-      setSlideVideoLoading(idx, false);
-      setSlideVideoError(idx, false);
-      scheduleNeighborPreload(idx);
-    }
-  };
-
-  v.addEventListener("loadeddata", onReady);
-  v.addEventListener("canplay", onReady);
-
   v.addEventListener("playing", () => {
     if (v.dataset.unmounting === "1") return;
     if (activeReelSlideIdx === idx) {
-      setSlideVideoLoading(idx, false);
       setSlideVideoError(idx, false);
       document.getElementById(`reelCenterOvl_${idx}`)?.classList.add("opacity-0", "pointer-events-none");
-      scheduleNeighborPreload(idx);
     } else {
-      // Never allow background preloaded slide to keep playing
       try { v.pause(); } catch (_) {}
     }
   });
@@ -473,32 +401,26 @@ function mountSlideVideo(idx, shouldPlay = false, preloadMode = "auto") {
     if (v.dataset.unmounting === "1" || !v.getAttribute("src") || !isSwipeTabActive()) return;
     if (activeReelSlideIdx !== idx) return;
 
-    // Silent auto-retry once for transient Render/Telegram stream hiccups
     if (v.dataset.retried !== "1") {
       v.dataset.retried = "1";
-      setSlideVideoLoading(idx, true);
       setTimeout(() => {
         if (v.dataset.unmounting === "1" || activeReelSlideIdx !== idx || !isSwipeTabActive()) return;
         v.src = getStreamUrl(reel.id, Date.now());
         v.load();
         attemptPlaySlideVideo(v, idx);
-      }, 650);
+      }, 500);
       return;
     }
 
-    setSlideVideoLoading(idx, false);
     document.getElementById(`reelCenterOvl_${idx}`)?.classList.add("opacity-0", "pointer-events-none");
-    setSlideVideoError(idx, true, "Stream slow ya file limit — Retry dabayein");
+    setSlideVideoError(idx, true, "Video play nahi hui — Retry dabayein");
   });
 
   v.src = getStreamUrl(reel.id);
   slot.appendChild(v);
 
-  if (shouldPlay) {
-    setSlideVideoError(idx, false);
-    setSlideVideoLoading(idx, true);
-    attemptPlaySlideVideo(v, idx);
-  }
+  setSlideVideoError(idx, false);
+  attemptPlaySlideVideo(v, idx);
   return v;
 }
 
@@ -508,36 +430,20 @@ function activateReelSlide(idx, forceReload = false) {
   const reel = currentRenderedSwipeReels[idx];
   if (!reel) return;
 
-  clearTimeout(preloadNeighborTimer);
   activeReelSlideIdx = idx;
 
-  // Enforce strict 3-slide window: unmount any video further than 1 slide away
+  // Unmount ALL other slides immediately — zero background downloading, 100% bandwidth for active video
   container.querySelectorAll(".reel-snap-slide").forEach((s) => {
     const sIdx = Number(s.dataset.slideIdx ?? -1);
     const isActive = sIdx === idx;
     s.dataset.active = isActive ? "1" : "0";
-
-    if (Math.abs(sIdx - idx) > 1) {
-      unmountSlideVideo(sIdx);
-    } else if (!isActive) {
-      const nv = getSlideVideo(sIdx);
-      if (nv) {
-        try { nv.pause(); } catch (_) {}
-        nv.muted = true;
-        nv.setAttribute("muted", "");
-      }
-    }
-
     if (!isActive && sIdx >= 0) {
-      setSlideVideoLoading(sIdx, false);
+      unmountSlideVideo(sIdx);
       setSlideVideoError(sIdx, false);
     }
   });
 
-  if (isPhotoItem(reel)) {
-    scheduleNeighborPreload(idx);
-    return;
-  }
+  if (isPhotoItem(reel)) return;
 
   if (forceReload) {
     unmountSlideVideo(idx);
@@ -545,9 +451,7 @@ function activateReelSlide(idx, forceReload = false) {
     if (bar) bar.style.width = "0%";
   }
 
-  mountSlideVideo(idx, true, "auto");
-  // Fallback preload trigger in case video is already cached
-  scheduleNeighborPreload(idx);
+  mountActiveSlideVideo(idx);
 }
 
 function retryReelSlide(event, idx) {
@@ -821,9 +725,7 @@ function setupModalSceneScrubber() {
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
     const thumb = document.getElementById("modalScrubThumb");
     if (thumb) thumb.style.transform = "translate(-50%, -50%) scale(1)";
-    if (IS_IOS) {
-      unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
-    }
+    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   };
 
   track.addEventListener("touchstart", (e) => {
@@ -1779,7 +1681,6 @@ function handleProfileDpUpload(event) {
 // ==================== FULL-SCREEN FEED CONTROLS ====================
 function pauseAllReelsTabVideos(releaseAll = false) {
   clearTimeout(reelsScrollTimer);
-  clearTimeout(preloadNeighborTimer);
   const vids = document.querySelectorAll("#reelsSnapContainer video");
   vids.forEach((v) => {
     if (releaseAll) teardownVideoEl(v);
@@ -1850,7 +1751,7 @@ function setupReelsObserver() {
     (entries) => {
       let bestEntry = null;
       for (const entry of entries) {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
           if (!bestEntry || entry.intersectionRatio > bestEntry.intersectionRatio) {
             bestEntry = entry;
           }
@@ -1863,7 +1764,7 @@ function setupReelsObserver() {
         }
       }
     },
-    { root: rootEl, threshold: [0.6, 0.85] }
+    { root: rootEl, threshold: [0.65, 0.85] }
   );
 
   rootEl.querySelectorAll(".reel-snap-slide").forEach((s) => reelsObserver.observe(s));
@@ -1874,7 +1775,7 @@ function setupReelsObserver() {
       "scroll",
       () => {
         clearTimeout(reelsScrollTimer);
-        reelsScrollTimer = setTimeout(() => syncActiveSlideFromScroll(), 120);
+        reelsScrollTimer = setTimeout(() => syncActiveSlideFromScroll(), 110);
       },
       { passive: true }
     );
@@ -1943,11 +1844,8 @@ function renderReelsTab() {
       : `
         ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" class="pointer-events-none absolute inset-0 h-full w-full object-cover" />` : `<div class="pointer-events-none absolute inset-0 bg-neutral-950"></div>`}
         <div class="reel-video-slot absolute inset-0 cursor-pointer" onclick="toggleSingleReelPlay(${idx})"></div>
-        <div id="reelLoader_${idx}" class="reel-slide-loader is-hidden">
-          <span class="spatial-spinner"></span>
-        </div>
         <div id="reelErrOvl_${idx}" class="hidden absolute inset-0 z-20 flex-col items-center justify-center gap-2.5 bg-black/70 px-6 text-center backdrop-blur-sm">
-          <p class="reel-err-msg text-xs font-semibold text-white/90">Video load nahi hui</p>
+          <p class="reel-err-msg text-xs font-semibold text-white/90">Video play nahi hui</p>
           <div class="flex items-center gap-2">
             <button type="button" onclick="retryReelSlide(event, ${idx})" class="rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-neutral-950 active:scale-95 transition cursor-pointer">↻ Retry</button>
             <button type="button" onclick="event.stopPropagation(); openPlayer('${escapeAttr(id)}')" class="rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white active:scale-95 transition cursor-pointer">Open Player</button>
@@ -2016,7 +1914,6 @@ function renderReelsTab() {
     container.scrollTop = 0;
   }
 
-  // Mount & start active slide immediately
   activateReelSlide(startIdx, false);
 }
 
@@ -3001,6 +2898,7 @@ function openPlayer(reelId) {
   unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   modalPreviewSeeking = false;
   modalPendingSeekTime = null;
+  setModalVideoLoading();
 
   if (activePlayerIsPhoto) {
     video.dataset.closing = "1";
@@ -3011,7 +2909,6 @@ function openPlayer(reelId) {
     video.dataset.streamSrc = "";
     video.load();
     video.classList.add("hidden");
-    setModalVideoLoading(false);
     muteBtn?.classList.add("hidden");
     scrubBar?.classList.add("hidden");
     if (photoImg) {
@@ -3028,14 +2925,12 @@ function openPlayer(reelId) {
     video.classList.remove("hidden");
     muteBtn?.classList.remove("hidden");
     scrubBar?.classList.remove("hidden");
-    setModalVideoLoading(true);
     video.playsInline = true;
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
     video.preload = "auto";
     video.poster = thumb;
     video.dataset.streamSrc = streamUrl;
-    // Direct tap opens modal -> try unmuted first (works on both Android & iPhone Safari), fallback to muted
     video.muted = false;
     video.defaultMuted = false;
     video.removeAttribute("muted");
@@ -3044,18 +2939,16 @@ function openPlayer(reelId) {
       if (video.dataset.closing === "1" || !video.getAttribute("src") || !activePlayerReelId) return;
       if (video.dataset.retried !== "1") {
         video.dataset.retried = "1";
-        setModalVideoLoading(true);
         setTimeout(() => {
           if (video.dataset.closing === "1" || !activePlayerReelId) return;
           video.src = getStreamUrl(reel.id, Date.now());
           video.load();
           video.play().catch(() => {});
-        }, 650);
+        }, 500);
         return;
       }
-      setModalVideoLoading(false);
       syncModalPlayOverlay();
-      showToast("Video load nahi hui — retry ya back karke try karein");
+      showToast("Video load nahi hui");
     };
 
     video.src = streamUrl;
@@ -3069,10 +2962,7 @@ function openPlayer(reelId) {
         video.defaultMuted = true;
         video.setAttribute("muted", "");
         syncModalMuteIcon();
-        video.play().catch(() => {
-          setModalVideoLoading(false);
-          syncModalPlayOverlay();
-        });
+        video.play().catch(() => syncModalPlayOverlay());
       });
     }
     document.getElementById("modalScrubFill").style.width = "0%";
@@ -3095,7 +2985,7 @@ function closePlayer(fromPopState = false) {
   isModalScrubbing = false;
   activePlayerIsPhoto = false;
   activePlayerIsAdult = false;
-  setModalVideoLoading(false);
+  setModalVideoLoading();
   document.getElementById("modalScrubberPopup")?.classList.add("hidden");
 
   const video = document.getElementById("modalVideo");
