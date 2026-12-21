@@ -38,7 +38,7 @@
 
 const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
-const BACKEND_URL = "https://rental-divisible-endorphin.ngrok-free.dev";
+const BACKEND_URL = "https://reelgram.dpdns.org";
 const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
 
 const IS_IOS =
