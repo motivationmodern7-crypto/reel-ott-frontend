@@ -972,6 +972,7 @@ async function checkClipboardForMediaLink(context = "focus") {
       if (currentVal !== mediaUrl) showModalClipboardBanner(mediaUrl);
       return;
     }
+    if (rgJobState.active) return;
     if (mediaUrl === dismissedClipboardUrl || findDuplicateReel(mediaUrl)) return;
     showFloatingClipboardPill(mediaUrl);
   } catch (_) {}
@@ -2127,13 +2128,18 @@ function setAddModalMode(mode) {
   const inactiveCls = "rounded-xl py-2 text-xs font-semibold text-white/55 hover:text-white transition cursor-pointer";
   document.getElementById("addModeUrlBtn").className = isUrl ? activeCls : inactiveCls;
   document.getElementById("addModeFileBtn").className = !isUrl ? activeCls : inactiveCls;
-  document.getElementById("submitReelBtn").textContent = isUrl ? "Save Post" : "Upload & Save";
+  const submitBtn = document.getElementById("submitReelBtn");
+  if (submitBtn && !rgJobState.active) {
+    submitBtn.textContent = isUrl ? "Save Post" : "Upload & Save";
+  }
   clearDuplicateWarning();
 }
 
 function openAddReelModal(skipClipboardAutoDetect = false, forceAdult = false) {
+  ensureProgressDom();
   hideFloatingClipboardPill();
   hideModalClipboardBanner();
+  syncFloatingJobPillVisibility(false);
 
   if (forceAdult || activeTab === "adult" || (activeTab === "profile" && profileSubTab === "adult")) {
     syncCategorySelectOptions(ADULT_CATEGORY);
@@ -2141,11 +2147,25 @@ function openAddReelModal(skipClipboardAutoDetect = false, forceAdult = false) {
     syncCategorySelectOptions();
   }
 
+  const submitBtn = document.getElementById("submitReelBtn");
+  const feedback = document.getElementById("formFeedback");
+  if (!rgJobState.active) {
+    resetProgressUI();
+    if (feedback) feedback.textContent = "";
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = addModalMode === "upload" ? "Upload & Save" : "Save Post";
+    }
+  } else if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = rgJobState.kind === "upload" ? "Uploading..." : "Saving...";
+  }
+
   const modal = document.getElementById("addReelModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
   pushNavLayer("add");
-  if (addModalMode === "url") {
+  if (addModalMode === "url" && !rgJobState.active) {
     if (!skipClipboardAutoDetect) checkClipboardForMediaLink("modal");
     setTimeout(() => document.getElementById("reelUrlInput")?.focus(), 40);
   }
@@ -2157,6 +2177,13 @@ function closeAddReelModal(fromPopState = false) {
   const modal = document.getElementById("addReelModal");
   modal.classList.add("hidden");
   modal.classList.remove("flex");
+  if (rgJobState.active) {
+    syncFloatingJobPillVisibility(true);
+  }
+}
+
+function openActiveJobModal() {
+  openAddReelModal(true, rgJobState.savedToAdult);
 }
 
 // ==================== AUTH ====================
@@ -2722,66 +2749,535 @@ function clearDuplicateWarning() {
   document.getElementById("duplicateWarningBox")?.classList.add("hidden");
 }
 
-async function submitReelPayload({ url, customTitle, chosenCategory }) {
+// ==================== LIVE ASYNC JOB & PROGRESS BAR ENGINE ====================
+const RG_ACTIVE_JOB_KEY = "rg_active_job_meta_v1";
+const STAGE_LABELS = {
+  queued: "Queued",
+  downloading: "Downloading",
+  optimizing: "Optimizing",
+  thumbnail: "Thumbnail",
+  uploading: "Telegram Upload",
+  device_upload: "Uploading",
+  saving: "Saving",
+  done: "Done",
+  error: "Error",
+};
+
+let rgJobState = {
+  active: false,
+  jobId: "",
+  kind: "link",
+  category: "General",
+  savedToAdult: false,
+  lastPct: 0,
+};
+let rgAutoCloseTimer = null;
+
+function ensureProgressDom() {
+  // No-op when index.html (v3.2) is deployed; injects fallback bar if an older index.html is still cached
+  if (!document.getElementById("rgProgressWrap")) {
+    const feedback = document.getElementById("formFeedback");
+    if (feedback && feedback.parentNode) {
+      const wrap = document.createElement("div");
+      wrap.id = "rgProgressWrap";
+      wrap.className = "rg-progress-wrap hidden";
+      wrap.dataset.pct = "0";
+      wrap.innerHTML =
+        `<div class="rg-progress-head">` +
+          `<span id="rgProgressText" class="rg-progress-label">Queue mein hai...</span>` +
+          `<span id="rgProgressPct" class="rg-progress-pct">0%</span>` +
+        `</div>` +
+        `<div class="rg-progress-track">` +
+          `<div id="rgProgressFill" class="rg-progress-fill"></div>` +
+        `</div>` +
+        `<div class="rg-progress-meta">` +
+          `<span id="rgProgressStage" class="rg-progress-stage">Queued</span>` +
+          `<span id="rgProgressMetaText" class="truncate text-right"></span>` +
+        `</div>`;
+      feedback.parentNode.insertBefore(wrap, feedback);
+    }
+  }
+
+  if (!document.getElementById("rgFloatingJobPill")) {
+    const clipPill = document.getElementById("floatingClipboardPill");
+    if (clipPill && clipPill.parentNode) {
+      const pill = document.createElement("div");
+      pill.id = "rgFloatingJobPill";
+      pill.setAttribute("role", "button");
+      pill.setAttribute("tabindex", "0");
+      pill.className =
+        "safe-job-float spatial-island fixed left-1/2 z-40 hidden w-[calc(100%-32px)] max-w-[392px] -translate-x-1/2 flex-col gap-1.5 rounded-2xl px-3.5 py-2.5 text-white cursor-pointer active:scale-[0.99] transition";
+      pill.onclick = () => openActiveJobModal();
+      pill.innerHTML =
+        `<div class="flex items-center justify-between gap-2">` +
+          `<span id="rgFloatJobText" class="min-w-0 truncate text-[11.5px] font-bold text-white">Saving in background...</span>` +
+          `<span id="rgFloatJobPct" class="shrink-0 text-[11px] font-extrabold tabular-nums text-rose-300">0%</span>` +
+        `</div>` +
+        `<div class="rg-progress-track">` +
+          `<div id="rgFloatJobFill" class="rg-progress-fill"></div>` +
+        `</div>` +
+        `<div id="rgFloatJobMeta" class="truncate text-[10px] text-white/60">Tap to view details</div>`;
+      clipPill.parentNode.insertBefore(pill, clipPill.nextSibling);
+    }
+  }
+}
+
+function isAddModalOpen() {
+  const modal = document.getElementById("addReelModal");
+  return Boolean(modal && !modal.classList.contains("hidden"));
+}
+
+function saveActiveJobMeta(meta) {
+  try {
+    if (meta) localStorage.setItem(RG_ACTIVE_JOB_KEY, JSON.stringify(meta));
+    else localStorage.removeItem(RG_ACTIVE_JOB_KEY);
+  } catch (_) {}
+}
+
+function loadActiveJobMeta() {
+  try {
+    const raw = localStorage.getItem(RG_ACTIVE_JOB_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.jobId ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function syncFloatingJobPillVisibility(forceShow = null) {
+  const pill = document.getElementById("rgFloatingJobPill");
+  if (!pill) return;
+  const shouldShow = forceShow === null ? (rgJobState.active && !isAddModalOpen()) : Boolean(forceShow);
+  pill.classList.toggle("hidden", !shouldShow);
+  pill.classList.toggle("flex", shouldShow);
+  if (shouldShow) hideFloatingClipboardPill();
+}
+
+function setProgressUI(pct, text, meta = "", stage = "", state = "") {
+  ensureProgressDom();
+  const wrap = document.getElementById("rgProgressWrap");
+  const fill = document.getElementById("rgProgressFill");
+  const label = document.getElementById("rgProgressText");
+  const pctEl = document.getElementById("rgProgressPct");
+  const stageEl = document.getElementById("rgProgressStage");
+  const metaEl = document.getElementById("rgProgressMetaText");
+
+  const fFill = document.getElementById("rgFloatJobFill");
+  const fText = document.getElementById("rgFloatJobText");
+  const fPct = document.getElementById("rgFloatJobPct");
+  const fMeta = document.getElementById("rgFloatJobMeta");
+
+  if (wrap) wrap.classList.remove("hidden");
+
+  if (typeof pct === "number" && Number.isFinite(pct)) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    const safePct = state === "done" || state === "error" ? clamped : Math.max(rgJobState.lastPct, clamped);
+    rgJobState.lastPct = safePct;
+    if (wrap) wrap.dataset.pct = String(safePct);
+    if (fill) {
+      fill.classList.remove("is-indeterminate");
+      fill.style.width = `${safePct}%`;
+    }
+    if (pctEl) pctEl.textContent = `${safePct}%`;
+    if (fFill) {
+      fFill.classList.remove("is-indeterminate");
+      fFill.style.width = `${safePct}%`;
+    }
+    if (fPct) fPct.textContent = `${safePct}%`;
+  }
+
+  if (text != null) {
+    if (label) label.textContent = String(text);
+    if (fText) fText.textContent = String(text);
+  }
+
+  if (stage && stageEl) {
+    stageEl.textContent = STAGE_LABELS[stage] || String(stage);
+    stageEl.classList.toggle("is-done", state === "done");
+    stageEl.classList.toggle("is-error", state === "error");
+  }
+
+  if (meta != null) {
+    if (metaEl) metaEl.textContent = String(meta);
+    if (fMeta) fMeta.textContent = meta ? `${meta} • Tap to open` : "Tap to view details";
+  }
+
+  [fill, fFill].forEach((bar) => {
+    if (!bar) return;
+    bar.classList.toggle("is-done", state === "done");
+    bar.classList.toggle("is-error", state === "error");
+  });
+
+  if (rgJobState.active && !isAddModalOpen()) {
+    syncFloatingJobPillVisibility(true);
+  }
+}
+
+function resetProgressUI() {
+  clearTimeout(rgAutoCloseTimer);
+  rgJobState.lastPct = 0;
+  const wrap = document.getElementById("rgProgressWrap");
+  const fill = document.getElementById("rgProgressFill");
+  const label = document.getElementById("rgProgressText");
+  const pctEl = document.getElementById("rgProgressPct");
+  const stageEl = document.getElementById("rgProgressStage");
+  const metaEl = document.getElementById("rgProgressMetaText");
+
+  if (wrap) {
+    wrap.classList.add("hidden");
+    wrap.dataset.pct = "0";
+  }
+  if (fill) {
+    fill.style.width = "0%";
+    fill.classList.remove("is-done", "is-error", "is-indeterminate");
+  }
+  if (label) label.textContent = "Queue mein hai...";
+  if (pctEl) pctEl.textContent = "0%";
+  if (stageEl) {
+    stageEl.textContent = "Queued";
+    stageEl.classList.remove("is-done", "is-error");
+  }
+  if (metaEl) metaEl.textContent = "";
+  syncFloatingJobPillVisibility(false);
+}
+
+function makeJobError(message) {
+  const err = new Error(message || "Job failed");
+  err.isJobError = true;
+  return err;
+}
+
+function syncSubmitButtonForJob(isBusy, kind = "link") {
   const btn = document.getElementById("submitReelBtn");
+  if (!btn) return;
+  btn.disabled = Boolean(isBusy);
+  if (isBusy) {
+    btn.textContent = kind === "upload" ? "Uploading..." : "Saving...";
+  } else {
+    btn.textContent = addModalMode === "upload" ? "Upload & Save" : "Save Post";
+  }
+}
+
+async function pollReelJob(jobId, opts = {}) {
+  const mapPct = opts.mapPct || ((p) => p);
+  const maxRetries = opts.maxRetries || 18;
+  let missed = 0;
+
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, document.hidden ? 2000 : 1000));
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/reels/jobs/${encodeURIComponent(jobId)}`, {
+        cache: "no-store",
+      });
+
+      if (res.status === 404) {
+        throw makeJobError("Job expire ho gayi ya Termux server restart hua — feed refresh karke check karein.");
+      }
+      if (!res.ok) {
+        const httpErr = new Error(`Status HTTP ${res.status}`);
+        httpErr.isTransient = true;
+        throw httpErr;
+      }
+
+      const data = await res.json();
+      const job = data.job;
+      if (!job) throw makeJobError("Invalid job response.");
+      missed = 0;
+
+      const metaParts = [];
+      if (job.speed) metaParts.push(job.speed);
+      if (job.eta) metaParts.push(`ETA ${job.eta}`);
+
+      if (job.status === "done") {
+        setProgressUI(100, job.message || "Saved successfully!", "", "done", "done");
+        return job;
+      }
+      if (job.status === "error") {
+        const msg = job.error || job.message || "Processing failed.";
+        setProgressUI(100, msg, "", "error", "error");
+        throw makeJobError(msg);
+      }
+
+      setProgressUI(
+        mapPct(typeof job.progress === "number" ? job.progress : rgJobState.lastPct),
+        job.message || "Processing...",
+        metaParts.join(" • "),
+        job.stage || "downloading",
+        ""
+      );
+    } catch (err) {
+      if (err && err.isJobError) throw err;
+      // Don't burn retry budget while mobile tab is suspended in background
+      if (document.hidden) continue;
+      missed += 1;
+      if (missed >= maxRetries) {
+        const weakMsg = "Connection weak hai — video background mein save ho rahi hogi.";
+        setProgressUI(null, weakMsg, "Thodi der mein Sync dabayein", "error", "error");
+        throw makeJobError(weakMsg);
+      }
+      setProgressUI(null, "Network reconnect ho raha hai...", `Retry ${missed}/${maxRetries}`, "uploading", "");
+    }
+  }
+}
+
+function uploadFileWithProgress(formData, savedToAdult, fileSizeBytes = 0) {
+  return new Promise((resolve, reject) => {
+    setProgressUI(1, "Device se server par upload ho raha hai...", "", "device_upload", "");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${BACKEND_URL}/api/reels/upload-async`);
+    xhr.timeout = 15 * 60 * 1000;
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) {
+        const ratio = e.loaded / e.total;
+        const upPct = Math.max(1, Math.round(ratio * 45));
+        const mbDone = (e.loaded / (1024 * 1024)).toFixed(1);
+        const mbTot = (e.total / (1024 * 1024)).toFixed(1);
+        setProgressUI(
+          upPct,
+          `Server upload ${Math.round(ratio * 100)}% (${mbDone} / ${mbTot} MB)`,
+          "",
+          "device_upload",
+          ""
+        );
+      }
+    };
+
+    xhr.onload = async () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch (_) {}
+
+      if (xhr.status === 404 || xhr.status === 405) {
+        const msg = "Backend update baaki hai — nayi main.py (3.2.0-async-progress) git pull karke start.sh chalayein.";
+        setProgressUI(100, msg, "", "error", "error");
+        return reject(makeJobError(msg));
+      }
+      if (xhr.status === 413) {
+        const msg = "File limit se badi hai — Cloudflare ke free plan par direct upload aam taur par ~100 MB tak limited hai; badi video (2 GB tak) ke liye Link URL tab use karein.";
+        setProgressUI(100, msg, "", "error", "error");
+        return reject(makeJobError(msg));
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const msg = data.detail?.message || data.detail || `Upload error (${xhr.status})`;
+        setProgressUI(100, msg, "", "error", "error");
+        return reject(makeJobError(msg));
+      }
+
+      const jobId = data.job_id;
+      if (!jobId) {
+        const msg = "Server ne job_id nahi diya.";
+        setProgressUI(100, msg, "", "error", "error");
+        return reject(makeJobError(msg));
+      }
+
+      rgJobState.jobId = String(jobId);
+      saveActiveJobMeta({
+        jobId: String(jobId),
+        kind: "upload",
+        category: rgJobState.category,
+        savedToAdult,
+      });
+
+      try {
+        const job = await pollReelJob(jobId, {
+          mapPct: (p) => 45 + Math.round((p / 100) * 55),
+        });
+        resolve(job);
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    xhr.onerror = () => {
+      const msg =
+        fileSizeBytes > 95 * 1024 * 1024
+          ? "Upload block hua — Cloudflare ke free plan par direct upload aam taur par ~100 MB tak limited hai; Link URL se ~2 GB tak save kar sakte hain."
+          : "Upload connection toot gaya — network check karke dubara try karein.";
+      setProgressUI(100, msg, "", "error", "error");
+      reject(makeJobError(msg));
+    };
+
+    xhr.ontimeout = () => {
+      const msg = "Upload timeout ho gaya.";
+      setProgressUI(100, msg, "", "error", "error");
+      reject(makeJobError(msg));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+async function finishCompletedJob(job, { kind, finalCategory, savedToAdult, url = "" }) {
+  const wasModalOpen = isAddModalOpen();
+  const savedCount = Array.isArray(job?.items) ? job.items.length : 0;
+  const feedback = document.getElementById("formFeedback");
+  if (feedback) feedback.textContent = "";
+
+  if (kind === "link") {
+    const urlInput = document.getElementById("reelUrlInput");
+    if (urlInput) urlInput.value = "";
+    lastAutoAdultUrl = "";
+    if (url) dismissedClipboardUrl = url;
+  } else {
+    const fileInput = document.getElementById("reelFileInput");
+    const creatorInput = document.getElementById("reelCreatorInput");
+    if (fileInput) fileInput.value = "";
+    if (creatorInput) creatorInput.value = "";
+  }
+  const titleInput = document.getElementById("reelTitleInput");
+  if (titleInput) titleInput.value = "";
+
+  showToast(
+    savedToAdult
+      ? (kind === "upload" ? "Uploaded in 18+ Adult Vault!" : "Saved in 18+ Adult Vault!")
+      : (savedCount > 1
+          ? `Saved ${savedCount} photos in ${finalCategory}!`
+          : (kind === "upload" ? `Uploaded in ${finalCategory}!` : `Saved in ${finalCategory}!`))
+  );
+
+  await fetchReels();
+
+  clearTimeout(rgAutoCloseTimer);
+  rgAutoCloseTimer = setTimeout(() => {
+    if (isAddModalOpen()) closeAddReelModal(false);
+    resetProgressUI();
+    if (wasModalOpen) {
+      if (savedToAdult) openAdultTabFromDock(job?.reel?.id || null);
+      else switchTab("home");
+    } else if (activeTab === "home") {
+      renderHomeFeed();
+    }
+  }, 650);
+}
+
+async function submitReelPayload({ url, customTitle, chosenCategory }) {
+  if (rgJobState.active) {
+    showToast("Ek save/upload already chal raha hai...");
+    return;
+  }
+  ensureProgressDom();
   const feedback = document.getElementById("formFeedback");
   const finalCategory = isPornhubUrl(url) ? ADULT_CATEGORY : chosenCategory;
   const savedToAdult = isAdultCategoryName(finalCategory) || isPornhubUrl(url);
 
+  try { document.activeElement?.blur?.(); } catch (_) {}
   clearDuplicateWarning();
-  btn.disabled = true;
-  btn.textContent = "Saving...";
-  feedback.textContent = savedToAdult ? "18+ Vault mein save ho raha hai..." : "Save ho raha hai...";
+  clearTimeout(rgAutoCloseTimer);
+
+  rgJobState = {
+    active: true,
+    jobId: "",
+    kind: "link",
+    category: finalCategory,
+    savedToAdult,
+    lastPct: 0,
+  };
+  syncSubmitButtonForJob(true, "link");
+  if (feedback) feedback.textContent = "";
+  setProgressUI(
+    2,
+    savedToAdult ? "18+ Vault queue mein ja raha hai..." : "Queue mein daal rahe hain...",
+    "",
+    "queued",
+    ""
+  );
+
   try {
-    const resp = await fetch(`${BACKEND_URL}/api/reels/process`, {
+    const resp = await fetch(`${BACKEND_URL}/api/reels/process-async`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, user_id: await getCurrentUserId(), title: customTitle, category: finalCategory }),
+      body: JSON.stringify({
+        url,
+        user_id: await getCurrentUserId(),
+        title: customTitle,
+        category: finalCategory,
+      }),
     });
     const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error(data.detail?.message || data.detail || `Failed (${resp.status})`);
-    document.getElementById("reelUrlInput").value = "";
-    document.getElementById("reelTitleInput").value = "";
-    feedback.textContent = "";
-    lastAutoAdultUrl = "";
-    dismissedClipboardUrl = url;
-    closeAddReelModal(false);
-    const savedCount = Number(data?.count || 0);
-    showToast(
-      savedToAdult
-        ? "Saved in 18+ Adult Vault!"
-        : (savedCount > 1 ? `Saved ${savedCount} photos in ${finalCategory}!` : `Saved in ${finalCategory}!`)
-    );
-    await fetchReels();
-    if (savedToAdult) openAdultTabFromDock(data?.reel?.id || null);
-    else switchTab("home");
+    if (resp.status === 404 || resp.status === 405) {
+      throw makeJobError("Backend update baaki hai — nayi main.py (3.2.0-async-progress) git pull karke start.sh chalayein.");
+    }
+    if (!resp.ok) {
+      throw makeJobError(data.detail?.message || data.detail || `Failed (${resp.status})`);
+    }
+
+    const jobId = data.job_id;
+    if (!jobId) throw makeJobError("Server ne job_id nahi diya.");
+
+    rgJobState.jobId = String(jobId);
+    saveActiveJobMeta({
+      jobId: String(jobId),
+      kind: "link",
+      category: finalCategory,
+      savedToAdult,
+      url,
+    });
+
+    if (data.reused) {
+      showToast("Yeh link already save ho raha hai — live progress dikh raha hai.");
+    }
+
+    const job = await pollReelJob(jobId);
+    saveActiveJobMeta(null);
+    rgJobState.active = false;
+    rgJobState.jobId = "";
+    syncSubmitButtonForJob(false, "link");
+    syncFloatingJobPillVisibility(false);
+    await finishCompletedJob(job, { kind: "link", finalCategory, savedToAdult, url });
   } catch (err) {
-    feedback.textContent = `Error: ${err.message}`;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Save Post";
+    saveActiveJobMeta(null);
+    rgJobState.active = false;
+    rgJobState.jobId = "";
+    syncFloatingJobPillVisibility(false);
+    const msg = err.message || "Save failed.";
+    setProgressUI(100, msg, "", "error", "error");
+    if (feedback) feedback.textContent = `Error: ${msg}`;
+    if (!isAddModalOpen()) showToast(`Error: ${msg}`);
+    syncSubmitButtonForJob(false, "link");
   }
 }
 
 async function handleAddReel(event) {
   event.preventDefault();
+  if (rgJobState.active) {
+    showToast("Pehle chal rahi video complete hone dein...");
+    return;
+  }
+
   const customTitle = document.getElementById("reelTitleInput").value.trim() || null;
   let chosenCategory = document.getElementById("reelCategorySelect").value;
   if (chosenCategory === "__NEW__") {
     chosenCategory = formatCategoryLabel(document.getElementById("customCategoryInput").value);
-    if (!chosenCategory) return;
+    if (!chosenCategory) {
+      showToast("Nayi category ka naam likhein");
+      return;
+    }
     saveCustomCategory(chosenCategory);
   }
+
   if (addModalMode === "upload") {
     const fileInput = document.getElementById("reelFileInput");
     const file = fileInput.files?.[0];
     if (!file) return;
+    ensureProgressDom();
     const savedToAdult = isAdultCategoryName(chosenCategory);
-    const btn = document.getElementById("submitReelBtn");
     const feedback = document.getElementById("formFeedback");
-    btn.disabled = true;
-    btn.textContent = "Uploading...";
-    feedback.textContent = "File upload ho rahi hai...";
+
+    try { document.activeElement?.blur?.(); } catch (_) {}
+    clearTimeout(rgAutoCloseTimer);
+
+    rgJobState = {
+      active: true,
+      jobId: "",
+      kind: "upload",
+      category: chosenCategory,
+      savedToAdult,
+      lastPct: 0,
+    };
+    syncSubmitButtonForJob(true, "upload");
+    if (feedback) feedback.textContent = "";
+
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -2790,23 +3286,23 @@ async function handleAddReel(event) {
       if (customTitle) fd.append("title", customTitle);
       const creator = (document.getElementById("reelCreatorInput").value || "").trim();
       if (creator) fd.append("creator", creator);
-      const resp = await fetch(`${BACKEND_URL}/api/reels/upload`, { method: "POST", body: fd });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
-      fileInput.value = "";
-      document.getElementById("reelTitleInput").value = "";
-      document.getElementById("reelCreatorInput").value = "";
-      feedback.textContent = "";
-      closeAddReelModal(false);
-      showToast(savedToAdult ? "Uploaded in 18+ Adult Vault!" : `Uploaded in ${chosenCategory}!`);
-      await fetchReels();
-      if (savedToAdult) openAdultTabFromDock(data?.reel?.id || null);
-      else switchTab("home");
+
+      const job = await uploadFileWithProgress(fd, savedToAdult, file.size || 0);
+      saveActiveJobMeta(null);
+      rgJobState.active = false;
+      rgJobState.jobId = "";
+      syncSubmitButtonForJob(false, "upload");
+      syncFloatingJobPillVisibility(false);
+      await finishCompletedJob(job, { kind: "upload", finalCategory: chosenCategory, savedToAdult });
     } catch (err) {
-      feedback.textContent = `Error: ${err.message}`;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Upload & Save";
+      saveActiveJobMeta(null);
+      rgJobState.active = false;
+      rgJobState.jobId = "";
+      syncFloatingJobPillVisibility(false);
+      const msg = err.message || "Upload failed.";
+      if (feedback) feedback.textContent = `Error: ${msg}`;
+      if (!isAddModalOpen()) showToast(`Error: ${msg}`);
+      syncSubmitButtonForJob(false, "upload");
     }
     return;
   }
@@ -2821,6 +3317,47 @@ async function handleAddReel(event) {
     return;
   }
   await submitReelPayload({ url, customTitle, chosenCategory: finalCategory });
+}
+
+async function resumeActiveJobIfAny() {
+  const saved = loadActiveJobMeta();
+  if (!saved || !saved.jobId || rgJobState.active) return;
+  ensureProgressDom();
+
+  rgJobState = {
+    active: true,
+    jobId: String(saved.jobId),
+    kind: saved.kind === "upload" ? "upload" : "link",
+    category: saved.category || "General",
+    savedToAdult: Boolean(saved.savedToAdult),
+    lastPct: 5,
+  };
+  syncSubmitButtonForJob(true, rgJobState.kind);
+  setProgressUI(5, "Background save track ho raha hai...", "", "downloading", "");
+  syncFloatingJobPillVisibility(!isAddModalOpen());
+
+  try {
+    const mapPct = rgJobState.kind === "upload" ? (p) => 45 + Math.round((p / 100) * 55) : (p) => p;
+    const job = await pollReelJob(rgJobState.jobId, { mapPct });
+    saveActiveJobMeta(null);
+    rgJobState.active = false;
+    rgJobState.jobId = "";
+    syncSubmitButtonForJob(false, rgJobState.kind);
+    syncFloatingJobPillVisibility(false);
+    await finishCompletedJob(job, {
+      kind: rgJobState.kind,
+      finalCategory: saved.category || "General",
+      savedToAdult: Boolean(saved.savedToAdult),
+      url: saved.url || "",
+    });
+  } catch (err) {
+    saveActiveJobMeta(null);
+    rgJobState.active = false;
+    rgJobState.jobId = "";
+    syncSubmitButtonForJob(false, rgJobState.kind);
+    syncFloatingJobPillVisibility(false);
+    resetProgressUI();
+  }
 }
 
 async function confirmAddDuplicateReel() {
@@ -3081,6 +3618,7 @@ async function initApp() {
   setupPlayerSwipeClose();
   setupModalSceneScrubber();
   syncMediaFilterUi();
+  ensureProgressDom();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   switchTab("home", true);
@@ -3104,6 +3642,7 @@ async function initApp() {
     syncAuthUi(data?.session?.user || null);
   }
   await fetchReels();
+  resumeActiveJobIfAny();
 
   if (!sharedUrl) checkClipboardForMediaLink("focus");
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkClipboardForMediaLink("focus"); });
