@@ -3625,6 +3625,7 @@ async function initApp() {
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   switchTab("home", true);
+  if (IS_LOCAL_HOST) showToast("⚡ Local Wi-Fi Turbo ON");
   syncProfileDpUi();
   setTimeout(() => ensureFaceApiReady(), 1200);
 
