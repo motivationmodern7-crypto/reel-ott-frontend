@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Custom Spatial Glass Styles -->
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=3.2" />
 </head>
 <body class="min-h-dvh text-white selection:bg-rose-500/30">
 
@@ -118,6 +118,24 @@
           ✕
         </button>
       </div>
+    </div>
+
+    <!-- Floating Live Background Job Progress Pill -->
+    <div
+      id="rgFloatingJobPill"
+      role="button"
+      tabindex="0"
+      onclick="openActiveJobModal()"
+      class="safe-job-float spatial-island fixed left-1/2 z-40 hidden w-[calc(100%-32px)] max-w-[392px] -translate-x-1/2 flex-col gap-1.5 rounded-2xl px-3.5 py-2.5 text-white cursor-pointer active:scale-[0.99] transition"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span id="rgFloatJobText" class="min-w-0 truncate text-[11.5px] font-bold text-white">Saving in background...</span>
+        <span id="rgFloatJobPct" class="shrink-0 text-[11px] font-extrabold tabular-nums text-rose-300">0%</span>
+      </div>
+      <div class="rg-progress-track">
+        <div id="rgFloatJobFill" class="rg-progress-fill"></div>
+      </div>
+      <div id="rgFloatJobMeta" class="truncate text-[10px] text-white/60">Tap to view details</div>
     </div>
 
     <!-- ==================== TAB 1: HOME (NON-ADULT ONLY) ==================== -->
@@ -774,6 +792,21 @@
         </button>
       </form>
 
+      <!-- Live Upload / Download Progress Bar -->
+      <div id="rgProgressWrap" class="rg-progress-wrap hidden" data-pct="0">
+        <div class="rg-progress-head">
+          <span id="rgProgressText" class="rg-progress-label">Queue mein hai...</span>
+          <span id="rgProgressPct" class="rg-progress-pct">0%</span>
+        </div>
+        <div class="rg-progress-track">
+          <div id="rgProgressFill" class="rg-progress-fill"></div>
+        </div>
+        <div class="rg-progress-meta">
+          <span id="rgProgressStage" class="rg-progress-stage">Queued</span>
+          <span id="rgProgressMetaText" class="truncate text-right"></span>
+        </div>
+      </div>
+
       <p id="formFeedback" class="text-xs text-white/60"></p>
     </div>
   </div>
@@ -1023,6 +1056,6 @@
   </div>
 
   <!-- App Logic -->
-  <script src="./app.js"></script>
+  <script src="./app.js?v=3.2"></script>
 </body>
 </html>
