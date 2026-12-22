@@ -38,7 +38,10 @@
 
 const SUPABASE_URL = "https://jushehtgpzxpyojlkzdl.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1c2hlaHRncHp4cHlvamxremRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTgyOTEsImV4cCI6MjExMjM5NDI5MX0.J_f4lEtBcocftXOlECL3JJm8rGlPjrcxbzpzqzZ7XqU";
-const BACKEND_URL = "https://reelgram.dpdns.org";
+const IS_LOCAL_HOST =
+  ["localhost", "127.0.0.1"].includes(window.location.hostname) ||
+  /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(window.location.hostname);
+const BACKEND_URL = IS_LOCAL_HOST ? window.location.origin : "https://reelgram.dpdns.org";
 const DEFAULT_USER_ID = localStorage.getItem("reelflix_user_id") || "default-user";
 
 const IS_IOS =
