@@ -98,8 +98,10 @@ let isModalScrubbing = false;
 let modalPreviewSeeking = false;
 let modalPendingSeekTime = null;
 let modalPreviewThrottleTimer = null;
-let modalPreviewUnloadTimer = null;
-let modalLastPreviewTime = -999;
+let modalPreviewPendingThrottleTime = null;
+let modalLastPreviewSeekAt = 0;
+let modalPreviewWatchdogTimer = null;
+let modalPreviewWarmTimer = null;
 let modalScrubRafId = 0;
 let modalSeekTargetTime = null;
 let modalSeekResetTimer = null;
@@ -109,6 +111,10 @@ let isReelsScrubbing = false;
 let activeReelsScrubIdx = null;
 let reelsPreviewSeeking = false;
 let reelsPendingSeekTime = null;
+let reelsPreviewWatchdogTimer = null;
+let reelsPreviewThrottleTimer = null;
+let reelsPreviewPendingThrottleTime = null;
+let reelsLastPreviewSeekAt = 0;
 
 // Direct Single-Active-Slide Video Engine (Zero Background Pre-Buffering)
 let currentRenderedSwipeReels = [];
@@ -699,8 +705,14 @@ function setupModalVideoSync() {
     syncModalScrubberProgress();
   });
   video.addEventListener("waiting", () => setModalVideoLoading(true));
-  video.addEventListener("canplay", () => setModalVideoLoading(false));
-  video.addEventListener("canplaythrough", () => setModalVideoLoading(false));
+  video.addEventListener("canplay", () => {
+    setModalVideoLoading(false);
+    scheduleModalPreviewWarmup();
+  });
+  video.addEventListener("canplaythrough", () => {
+    setModalVideoLoading(false);
+    scheduleModalPreviewWarmup();
+  });
   video.addEventListener("volumechange", () => syncModalMuteIcon());
   video.addEventListener("ratechange", () => syncModalSpeedLabel());
   video.addEventListener("webkitendfullscreen", () => syncModalAllControls());
@@ -816,42 +828,62 @@ function openModalFullscreen(event) {
   else if (typeof video.requestFullscreen === "function") video.requestFullscreen().catch(() => {});
 }
 
-function cancelScheduledModalPreviewUnload() {
-  clearTimeout(modalPreviewUnloadTimer);
-  modalPreviewUnloadTimer = null;
+function cancelModalPreviewWarmup() {
+  clearTimeout(modalPreviewWarmTimer);
+  modalPreviewWarmTimer = null;
 }
 
-function scheduleModalPreviewUnload(delayMs = 700) {
-  clearTimeout(modalPreviewUnloadTimer);
-  modalPreviewUnloadTimer = setTimeout(() => {
-    if (isModalScrubbing) return;
-    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
-    modalPreviewSeeking = false;
-    modalPendingSeekTime = null;
-    modalLastPreviewTime = -999;
-  }, delayMs);
+function scheduleModalPreviewWarmup() {
+  if (activePlayerIsPhoto || !activePlayerReelId) return;
+  const video = document.getElementById("modalVideo");
+  const previewVid = document.getElementById("modalScrubberPreviewVid");
+  if (!video || !previewVid || video.dataset.closing === "1") return;
+  const src = video.dataset.streamSrc || "";
+  if (!src || previewVid.dataset.loadedSrc === src || modalPreviewWarmTimer) return;
+  // Wait 450ms after main video is ready so metadata warmup never competes with playback startup
+  modalPreviewWarmTimer = setTimeout(() => {
+    modalPreviewWarmTimer = null;
+    if (!activePlayerReelId || activePlayerIsPhoto || video.dataset.closing === "1") return;
+    ensureModalPreviewLoaded();
+  }, 450);
 }
 
 function ensureModalPreviewLoaded() {
-  cancelScheduledModalPreviewUnload();
+  cancelModalPreviewWarmup();
   const video = document.getElementById("modalVideo");
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (!video || !previewVid) return;
   const src = video.dataset.streamSrc || "";
-  if (video.poster) previewVid.poster = video.poster;
+  // CRITICAL: Never set poster on preview video — browsers keep painting poster over seeked paused frames!
+  previewVid.removeAttribute("poster");
+  previewVid.muted = true;
+  previewVid.defaultMuted = true;
+  previewVid.playsInline = true;
   if (src && previewVid.dataset.loadedSrc !== src) {
+    modalPreviewSeeking = false;
+    clearTimeout(modalPreviewWatchdogTimer);
     previewVid.preload = "metadata";
     previewVid.dataset.loadedSrc = src;
     previewVid.src = src;
+    try { previewVid.load(); } catch (_) {}
   }
 }
 
 function unloadPreviewVideo(previewVid, attrName) {
   if (!previewVid) return;
   clearTimeout(modalPreviewThrottleTimer);
+  modalPreviewThrottleTimer = null;
+  modalPreviewPendingThrottleTime = null;
+  clearTimeout(modalPreviewWatchdogTimer);
+  clearTimeout(reelsPreviewThrottleTimer);
+  reelsPreviewThrottleTimer = null;
+  reelsPreviewPendingThrottleTime = null;
+  clearTimeout(reelsPreviewWatchdogTimer);
   try { previewVid.pause(); } catch (_) {}
+  previewVid.removeAttribute("poster");
   previewVid.removeAttribute("src");
   previewVid.dataset[attrName] = "";
+  previewVid.style.opacity = "1";
   try { previewVid.load(); } catch (_) {}
 }
 
@@ -868,21 +900,71 @@ function formatScrubTime(sec) {
 function queueVideoPreviewSeek(previewVid, targetTime, isModal) {
   if (!previewVid || !Number.isFinite(targetTime)) return;
   const maxDur = Number.isFinite(previewVid.duration) && previewVid.duration > 0 ? previewVid.duration : targetTime;
-  const clamped = Math.max(0, Math.min(Math.max(0, maxDur - 0.05), targetTime));
+  // Minimum 0.02s forces iOS/Chrome to decode & paint a real frame even at start of bar
+  const minStart = maxDur > 0.5 ? 0.02 : 0;
+  const clamped = Math.max(minStart, Math.min(Math.max(minStart, maxDur - 0.05), targetTime));
 
   if (previewVid.readyState < 1) {
     if (isModal) modalPendingSeekTime = clamped;
     else reelsPendingSeekTime = clamped;
     return;
   }
+
+  // Skip redundant seek if preview is already sitting on this exact frame (avoids dropped seeked event)
+  const isSeekingNow = isModal ? modalPreviewSeeking : reelsPreviewSeeking;
+  if (!isSeekingNow && previewVid.readyState >= 2 && Math.abs((previewVid.currentTime || 0) - clamped) < 0.04) {
+    previewVid.style.opacity = "1";
+    return;
+  }
+
   if (isModal) {
-    if (modalPreviewSeeking) { modalPendingSeekTime = clamped; return; }
+    if (modalPreviewSeeking) {
+      modalPendingSeekTime = clamped;
+      return;
+    }
     modalPreviewSeeking = true;
-    try { previewVid.currentTime = clamped; } catch (_) { modalPreviewSeeking = false; }
+    previewVid.style.opacity = "0.78";
+    clearTimeout(modalPreviewWatchdogTimer);
+    modalPreviewWatchdogTimer = setTimeout(() => {
+      modalPreviewSeeking = false;
+      previewVid.style.opacity = "1";
+      if (modalPendingSeekTime !== null) {
+        const nextT = modalPendingSeekTime;
+        modalPendingSeekTime = null;
+        queueVideoPreviewSeek(previewVid, nextT, true);
+      }
+    }, 950);
+    try {
+      previewVid.currentTime = clamped;
+    } catch (_) {
+      modalPreviewSeeking = false;
+      clearTimeout(modalPreviewWatchdogTimer);
+      previewVid.style.opacity = "1";
+    }
   } else {
-    if (reelsPreviewSeeking) { reelsPendingSeekTime = clamped; return; }
+    if (reelsPreviewSeeking) {
+      reelsPendingSeekTime = clamped;
+      return;
+    }
     reelsPreviewSeeking = true;
-    try { previewVid.currentTime = clamped; } catch (_) { reelsPreviewSeeking = false; }
+    previewVid.style.opacity = "0.78";
+    clearTimeout(reelsPreviewWatchdogTimer);
+    reelsPreviewWatchdogTimer = setTimeout(() => {
+      reelsPreviewSeeking = false;
+      previewVid.style.opacity = "1";
+      if (reelsPendingSeekTime !== null) {
+        const nextT = reelsPendingSeekTime;
+        reelsPendingSeekTime = null;
+        queueVideoPreviewSeek(previewVid, nextT, false);
+      }
+    }, 950);
+    try {
+      previewVid.currentTime = clamped;
+    } catch (_) {
+      reelsPreviewSeeking = false;
+      clearTimeout(reelsPreviewWatchdogTimer);
+      previewVid.style.opacity = "1";
+    }
   }
 }
 
@@ -894,6 +976,7 @@ function initScrubberPreviewListeners() {
     const pv = document.getElementById(id);
     if (!pv || pv.dataset.seekBound) return;
     pv.dataset.seekBound = "1";
+    pv.removeAttribute("poster");
     const flushPending = () => {
       if (isModal) {
         if (modalPendingSeekTime !== null) {
@@ -908,14 +991,32 @@ function initScrubberPreviewListeners() {
       }
     };
     pv.addEventListener("loadedmetadata", flushPending);
+    pv.addEventListener("loadeddata", () => {
+      pv.style.opacity = "1";
+      flushPending();
+    });
     pv.addEventListener("seeked", () => {
-      if (isModal) modalPreviewSeeking = false;
-      else reelsPreviewSeeking = false;
+      if (isModal) {
+        modalPreviewSeeking = false;
+        clearTimeout(modalPreviewWatchdogTimer);
+      } else {
+        reelsPreviewSeeking = false;
+        clearTimeout(reelsPreviewWatchdogTimer);
+      }
+      pv.style.opacity = "1";
       flushPending();
     });
     pv.addEventListener("error", () => {
-      if (isModal) { modalPreviewSeeking = false; modalPendingSeekTime = null; }
-      else { reelsPreviewSeeking = false; reelsPendingSeekTime = null; }
+      pv.style.opacity = "1";
+      if (isModal) {
+        modalPreviewSeeking = false;
+        modalPendingSeekTime = null;
+        clearTimeout(modalPreviewWatchdogTimer);
+      } else {
+        reelsPreviewSeeking = false;
+        reelsPendingSeekTime = null;
+        clearTimeout(reelsPreviewWatchdogTimer);
+      }
     });
   });
 }
@@ -947,15 +1048,33 @@ function setupModalSceneScrubber() {
   track.dataset.scrubBound = "1";
   initScrubberPreviewListeners();
 
+  // Leading + trailing throttle (80ms) so preview image updates LIVE while sliding across timeline
   const requestThrottledPreviewSeek = (previewVid, targetTime) => {
     if (!previewVid || !Number.isFinite(targetTime)) return;
-    if (Math.abs(targetTime - modalLastPreviewTime) < 0.8 && previewVid.readyState >= 2) return;
-    clearTimeout(modalPreviewThrottleTimer);
-    modalPreviewThrottleTimer = setTimeout(() => {
-      modalLastPreviewTime = targetTime;
-      ensureModalPreviewLoaded();
-      queueVideoPreviewSeek(previewVid, targetTime, true);
-    }, 120);
+    ensureModalPreviewLoaded();
+    modalPreviewPendingThrottleTime = targetTime;
+    const now = Date.now();
+    const elapsed = now - modalLastPreviewSeekAt;
+
+    if (elapsed >= 80 && !modalPreviewThrottleTimer) {
+      modalLastPreviewSeekAt = now;
+      const runTime = modalPreviewPendingThrottleTime;
+      modalPreviewPendingThrottleTime = null;
+      queueVideoPreviewSeek(previewVid, runTime, true);
+      return;
+    }
+
+    if (!modalPreviewThrottleTimer) {
+      const waitMs = Math.max(20, 80 - elapsed);
+      modalPreviewThrottleTimer = setTimeout(() => {
+        modalPreviewThrottleTimer = null;
+        if (modalPreviewPendingThrottleTime === null) return;
+        modalLastPreviewSeekAt = Date.now();
+        const runTime = modalPreviewPendingThrottleTime;
+        modalPreviewPendingThrottleTime = null;
+        queueVideoPreviewSeek(previewVid, runTime, true);
+      }, waitMs);
+    }
   };
 
   const positionPopup = (popup, clientX, targetTime) => {
@@ -963,13 +1082,15 @@ function setupModalSceneScrubber() {
     const previewVid = document.getElementById("modalScrubberPreviewVid");
     if (timeBadge) timeBadge.textContent = formatScrubTime(targetTime);
     if (!popup) return;
-    const parentRect = popup.offsetParent?.getBoundingClientRect() || track.getBoundingClientRect();
-    const relRatio = Math.min(1, Math.max(0, (clientX - parentRect.left) / Math.max(1, parentRect.width)));
-    const popupHalfPct = ((popup.offsetWidth || 120) / 2 / Math.max(1, parentRect.width)) * 100;
-    const minPct = Math.min(45, Math.max(14, popupHalfPct + 2));
-    const clampedPct = Math.min(100 - minPct, Math.max(minPct, relRatio * 100));
+    // Unhide BEFORE measuring so offsetWidth & parentElement rect are exact (no jump on first frame)
     popup.classList.remove("hidden");
-    popup.style.left = `${clampedPct}%`;
+    const parentEl = popup.offsetParent || popup.parentElement || track;
+    const parentRect = parentEl.getBoundingClientRect();
+    const popupW = popup.offsetWidth || (activePlayerIsAdultFull ? 152 : 92);
+    const halfW = popupW / 2 + 4;
+    const rawX = clientX - parentRect.left;
+    const clampedPx = Math.min(Math.max(halfW, rawX), Math.max(halfW, parentRect.width - halfW));
+    popup.style.left = `${clampedPx}px`;
     requestThrottledPreviewSeek(previewVid, targetTime);
   };
 
@@ -996,7 +1117,7 @@ function setupModalSceneScrubber() {
       }
       if (curEl) curEl.textContent = formatScrubTime(targetTime);
     }
-    if (dur > 0) {
+    if (!commitJump && dur > 0) {
       positionPopup(popup, clientX, targetTime);
     }
     if (commitJump && dur > 0) {
@@ -1011,20 +1132,20 @@ function setupModalSceneScrubber() {
   const endScrub = (clientX) => {
     if (!isModalScrubbing) return;
     clearTimeout(modalPreviewThrottleTimer);
+    modalPreviewThrottleTimer = null;
+    modalPreviewPendingThrottleTime = null;
     updateFromClientX(clientX, true, false);
     isModalScrubbing = false;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
     const thumb = document.getElementById("modalScrubThumb");
     if (thumb) thumb.style.transform = "translate(-50%, -50%) scale(1)";
-    // Free second video decoder & HTTP stream immediately after scrub so main video never lags
-    scheduleModalPreviewUnload(400);
   };
 
   track.addEventListener("touchstart", (e) => {
     if (activePlayerIsPhoto || !e.touches.length) return;
     e.stopPropagation();
     isModalScrubbing = true;
-    cancelScheduledModalPreviewUnload();
+    ensureModalPreviewLoaded();
     updateFromClientX(e.touches[0].clientX, false, false);
   }, { passive: true });
   track.addEventListener("touchmove", (e) => {
@@ -1040,26 +1161,27 @@ function setupModalSceneScrubber() {
   track.addEventListener("touchcancel", () => {
     isModalScrubbing = false;
     clearTimeout(modalPreviewThrottleTimer);
+    modalPreviewThrottleTimer = null;
+    modalPreviewPendingThrottleTime = null;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
-    scheduleModalPreviewUnload(200);
   }, { passive: true });
 
-  // Desktop hover preview along timeline bar (throttled + auto-unloaded on leave)
+  // Desktop hover preview along timeline bar (live leading+trailing throttle)
   track.addEventListener("mouseenter", (e) => {
     if (activePlayerIsPhoto || isModalScrubbing) return;
-    cancelScheduledModalPreviewUnload();
+    ensureModalPreviewLoaded();
     updateFromClientX(e.clientX, false, true);
   });
   track.addEventListener("mousemove", (e) => {
     if (activePlayerIsPhoto || isModalScrubbing) return;
-    cancelScheduledModalPreviewUnload();
     updateFromClientX(e.clientX, false, true);
   });
   track.addEventListener("mouseleave", () => {
     if (isModalScrubbing) return;
     clearTimeout(modalPreviewThrottleTimer);
+    modalPreviewThrottleTimer = null;
+    modalPreviewPendingThrottleTime = null;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
-    scheduleModalPreviewUnload(650);
   });
 
   track.addEventListener("mousedown", (e) => {
@@ -1067,7 +1189,7 @@ function setupModalSceneScrubber() {
     e.preventDefault();
     e.stopPropagation();
     isModalScrubbing = true;
-    cancelScheduledModalPreviewUnload();
+    ensureModalPreviewLoaded();
     updateFromClientX(e.clientX, false, false);
     const onMove = (mv) => { if (isModalScrubbing) updateFromClientX(mv.clientX, false, false); };
     const onUp = (up) => {
@@ -1102,6 +1224,33 @@ function setupModalSceneScrubber() {
   }
 }
 
+function requestThrottledReelsPreviewSeek(previewVid, targetTime) {
+  if (!previewVid || !Number.isFinite(targetTime)) return;
+  reelsPreviewPendingThrottleTime = targetTime;
+  const now = Date.now();
+  const elapsed = now - reelsLastPreviewSeekAt;
+
+  if (elapsed >= 80 && !reelsPreviewThrottleTimer) {
+    reelsLastPreviewSeekAt = now;
+    const runTime = reelsPreviewPendingThrottleTime;
+    reelsPreviewPendingThrottleTime = null;
+    queueVideoPreviewSeek(previewVid, runTime, false);
+    return;
+  }
+
+  if (!reelsPreviewThrottleTimer) {
+    const waitMs = Math.max(20, 80 - elapsed);
+    reelsPreviewThrottleTimer = setTimeout(() => {
+      reelsPreviewThrottleTimer = null;
+      if (reelsPreviewPendingThrottleTime === null) return;
+      reelsLastPreviewSeekAt = Date.now();
+      const runTime = reelsPreviewPendingThrottleTime;
+      reelsPreviewPendingThrottleTime = null;
+      queueVideoPreviewSeek(previewVid, runTime, false);
+    }, waitMs);
+  }
+}
+
 function handleReelsScrubStart(event, idx) {
   event.stopPropagation();
   const video = getSlideVideo(idx);
@@ -1113,9 +1262,11 @@ function handleReelsScrubStart(event, idx) {
   activeReelsScrubIdx = idx;
   const streamSrc = video.currentSrc || video.src || "";
   if (previewVid && streamSrc && previewVid.dataset.activeSrc !== streamSrc) {
+    previewVid.removeAttribute("poster");
+    previewVid.preload = "metadata";
     previewVid.dataset.activeSrc = streamSrc;
     previewVid.src = streamSrc;
-    previewVid.load();
+    try { previewVid.load(); } catch (_) {}
   }
   const clientX = event.touches ? event.touches[0].clientX : event.clientX;
   updateReelsScrubPosition(clientX, idx, false);
@@ -1131,6 +1282,9 @@ function handleReelsScrubMove(event, idx) {
 function handleReelsScrubEnd(event, idx) {
   if (!isReelsScrubbing || activeReelsScrubIdx !== idx) return;
   event.stopPropagation();
+  clearTimeout(reelsPreviewThrottleTimer);
+  reelsPreviewThrottleTimer = null;
+  reelsPreviewPendingThrottleTime = null;
   const clientX = event.changedTouches?.[0]?.clientX ?? event.clientX;
   if (typeof clientX === "number" && !Number.isNaN(clientX)) {
     updateReelsScrubPosition(clientX, idx, true);
@@ -1139,9 +1293,9 @@ function handleReelsScrubEnd(event, idx) {
   activeReelsScrubIdx = null;
   reelsPreviewSeeking = false;
   reelsPendingSeekTime = null;
+  clearTimeout(reelsPreviewWatchdogTimer);
   document.getElementById("reelsScrubberPopup")?.classList.add("hidden");
   document.getElementById(`reelProgWrap_${idx}`)?.classList.remove("h-2");
-  unloadPreviewVideo(document.getElementById("reelsScrubberPreviewVid"), "activeSrc");
 }
 
 function updateReelsScrubPosition(clientX, idx, commitJump = false) {
@@ -1164,11 +1318,13 @@ function updateReelsScrubPosition(clientX, idx, commitJump = false) {
   if (timeBadge) {
     timeBadge.textContent = dur > 0 ? `${formatScrubTime(targetTime)} / ${formatScrubTime(dur)}` : formatScrubTime(targetTime);
   }
-  if (popup && dur > 0) {
+  if (!commitJump && popup && dur > 0) {
     popup.classList.remove("hidden");
     const appRect = document.getElementById("tabReels").getBoundingClientRect();
-    popup.style.left = `${Math.min(appRect.width - 54, Math.max(54, clientX - appRect.left))}px`;
-    queueVideoPreviewSeek(previewVid, targetTime, false);
+    const halfW = (popup.offsetWidth || 88) / 2 + 6;
+    const rawX = clientX - appRect.left;
+    popup.style.left = `${Math.min(appRect.width - halfW, Math.max(halfW, rawX))}px`;
+    requestThrottledReelsPreviewSeek(previewVid, targetTime);
   }
   if (commitJump && dur > 0) {
     try { video.currentTime = targetTime; } catch (_) {}
@@ -3893,7 +4049,7 @@ function openPlayer(reelId) {
   modalSeekTargetTime = null;
   clearTimeout(modalSeekResetTimer);
   stopModalScrubRaf();
-  cancelScheduledModalPreviewUnload();
+  cancelModalPreviewWarmup();
 
   if (isSwipeTabActive()) {
     pauseAllReelsTabVideos(true);
@@ -3942,7 +4098,7 @@ function openPlayer(reelId) {
   unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   modalPreviewSeeking = false;
   modalPendingSeekTime = null;
-  modalLastPreviewTime = -999;
+  modalLastPreviewSeekAt = 0;
   setModalVideoLoading(false);
 
   if (activePlayerIsPhoto) {
@@ -4039,7 +4195,10 @@ function closePlayer(fromPopState = false) {
   modalSeekTargetTime = null;
   clearTimeout(modalSeekResetTimer);
   clearTimeout(modalPreviewThrottleTimer);
-  cancelScheduledModalPreviewUnload();
+  modalPreviewThrottleTimer = null;
+  modalPreviewPendingThrottleTime = null;
+  clearTimeout(modalPreviewWatchdogTimer);
+  cancelModalPreviewWarmup();
   stopModalScrubRaf();
 
   activePlayerIsPhoto = false;
