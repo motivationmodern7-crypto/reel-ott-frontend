@@ -97,6 +97,13 @@ let dismissedClipboardUrl = "";
 let isModalScrubbing = false;
 let modalPreviewSeeking = false;
 let modalPendingSeekTime = null;
+let modalPreviewThrottleTimer = null;
+let modalPreviewUnloadTimer = null;
+let modalLastPreviewTime = -999;
+let modalScrubRafId = 0;
+let modalSeekTargetTime = null;
+let modalSeekResetTimer = null;
+let modalLoaderTimer = null;
 
 let isReelsScrubbing = false;
 let activeReelsScrubIdx = null;
@@ -299,10 +306,22 @@ function matchesMediaType(reel, type = selectedMediaType) {
   return true;
 }
 
-// Keep modal loader permanently hidden (compatible with index.html inline attributes)
-function setModalVideoLoading() {
+// Show loader only if real buffering exceeds 350ms (prevents flicker on fast local Wi-Fi)
+function setModalVideoLoading(show = false) {
   const loader = document.getElementById("modalVideoLoader");
-  if (loader) loader.classList.add("hidden");
+  clearTimeout(modalLoaderTimer);
+  if (!loader) return;
+  if (!show || activePlayerIsPhoto) {
+    loader.classList.add("hidden");
+    return;
+  }
+  modalLoaderTimer = setTimeout(() => {
+    const video = document.getElementById("modalVideo");
+    if (!activePlayerReelId || activePlayerIsPhoto || !video || video.dataset.closing === "1") return;
+    if (video.readyState < 3 || video.seeking) {
+      loader.classList.remove("hidden");
+    }
+  }, 350);
 }
 
 function setSlideVideoError(idx, show, msg = "") {
@@ -539,24 +558,65 @@ function toggleSinglePhotoFit(imgId) {
 }
 
 // ==================== MODAL VIDEO / PHOTO CONTROLS ====================
+const MODAL_PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75];
+
+function stopModalScrubRaf() {
+  if (modalScrubRafId) {
+    cancelAnimationFrame(modalScrubRafId);
+    modalScrubRafId = 0;
+  }
+}
+
+function startModalScrubRaf() {
+  stopModalScrubRaf();
+  const tick = () => {
+    const video = document.getElementById("modalVideo");
+    if (!activePlayerReelId || activePlayerIsPhoto || !video || video.paused || video.ended || video.dataset.closing === "1") {
+      modalScrubRafId = 0;
+      return;
+    }
+    if (!isModalScrubbing && modalSeekTargetTime === null) {
+      syncModalScrubberProgress();
+    }
+    modalScrubRafId = requestAnimationFrame(tick);
+  };
+  modalScrubRafId = requestAnimationFrame(tick);
+}
+
+function syncModalSpeedLabel() {
+  const video = document.getElementById("modalVideo");
+  const btn = document.getElementById("modalSpeedBtn");
+  if (!video || !btn) return;
+  const rate = Number(video.playbackRate) || 1;
+  btn.textContent = `${Number.isInteger(rate) ? rate : Number(rate.toFixed(2))}x`;
+}
+
 function syncModalPlayOverlay() {
   const playBtn = document.getElementById("modalPlayBtn");
   const barIcon = document.getElementById("modalBarPlayIcon");
+  const modalBackdrop = document.getElementById("playerModal");
   if (activePlayerIsPhoto) {
     if (playBtn) playBtn.classList.add("hidden");
+    stopModalScrubRaf();
     return;
   }
   const video = document.getElementById("modalVideo");
   if (!video) return;
-  if (playBtn) playBtn.classList.toggle("hidden", !video.paused);
+  const isPaused = Boolean(video.paused || video.ended);
+  if (playBtn) playBtn.classList.toggle("hidden", !isPaused);
   if (barIcon) {
-    barIcon.innerHTML = video.paused
+    barIcon.innerHTML = isPaused
       ? `<polygon points="6 4 20 12 6 20 6 4"></polygon>`
       : `<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>`;
   }
+  // Drop expensive backdrop-filter blur during active video decoding to stop frame lag
+  if (modalBackdrop) {
+    modalBackdrop.style.backdropFilter = isPaused ? "" : "none";
+    modalBackdrop.style.webkitBackdropFilter = isPaused ? "" : "none";
+  }
+  if (isPaused) stopModalScrubRaf();
+  else startModalScrubRaf();
 }
-
-const MODAL_PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75];
 
 function syncModalVideoLayout() {
   const stage = document.getElementById("modalMediaStage");
@@ -592,18 +652,90 @@ function showModalSeekFeedback(label) {
   window.__modalSeekFbTimer = setTimeout(() => badge.classList.add("hidden"), 650);
 }
 
+function syncModalAllControls() {
+  syncModalPlayOverlay();
+  syncModalMuteIcon();
+  syncModalSpeedLabel();
+  syncModalScrubberProgress();
+}
+
+function setupModalVideoSync() {
+  const video = document.getElementById("modalVideo");
+  if (!video || video.dataset.rgSyncBound === "1") return;
+  video.dataset.rgSyncBound = "1";
+  video.style.transform = "translateZ(0)";
+  video.style.willChange = "transform";
+
+  video.addEventListener("play", () => syncModalPlayOverlay());
+  video.addEventListener("playing", () => {
+    setModalVideoLoading(false);
+    syncModalPlayOverlay();
+    syncModalScrubberProgress();
+  });
+  video.addEventListener("pause", () => {
+    setModalVideoLoading(false);
+    syncModalPlayOverlay();
+    syncModalScrubberProgress();
+  });
+  video.addEventListener("ended", () => {
+    setModalVideoLoading(false);
+    modalSeekTargetTime = null;
+    syncModalPlayOverlay();
+    syncModalScrubberProgress();
+  });
+  video.addEventListener("loadedmetadata", () => {
+    syncModalVideoLayout();
+    syncModalAllControls();
+  });
+  video.addEventListener("durationchange", () => syncModalScrubberProgress());
+  video.addEventListener("seeking", () => {
+    setModalVideoLoading(true);
+    syncModalScrubberProgress();
+  });
+  video.addEventListener("seeked", () => {
+    modalSeekTargetTime = null;
+    clearTimeout(modalSeekResetTimer);
+    setModalVideoLoading(false);
+    syncModalScrubberProgress();
+  });
+  video.addEventListener("waiting", () => setModalVideoLoading(true));
+  video.addEventListener("canplay", () => setModalVideoLoading(false));
+  video.addEventListener("canplaythrough", () => setModalVideoLoading(false));
+  video.addEventListener("volumechange", () => syncModalMuteIcon());
+  video.addEventListener("ratechange", () => syncModalSpeedLabel());
+  video.addEventListener("webkitendfullscreen", () => syncModalAllControls());
+  document.addEventListener("fullscreenchange", () => {
+    if (activePlayerReelId) syncModalAllControls();
+  });
+}
+
 function seekModalVideoBy(deltaSec, event = null) {
   if (event) event.stopPropagation();
   if (activePlayerIsPhoto) return;
   const video = document.getElementById("modalVideo");
   if (!video) return;
+
   const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
-  const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const baseCur = modalSeekTargetTime !== null
+    ? modalSeekTargetTime
+    : (Number.isFinite(video.currentTime) ? video.currentTime : 0);
   const nextTime = dur !== null
-    ? Math.max(0, Math.min(dur, cur + deltaSec))
-    : Math.max(0, cur + deltaSec);
-  try { video.currentTime = nextTime; } catch (_) {}
-  syncModalScrubberProgress();
+    ? Math.max(0, Math.min(dur, baseCur + deltaSec))
+    : Math.max(0, baseCur + deltaSec);
+
+  modalSeekTargetTime = nextTime;
+  clearTimeout(modalSeekResetTimer);
+  modalSeekResetTimer = setTimeout(() => { modalSeekTargetTime = null; }, 1200);
+
+  // Update scrubber UI immediately so control bar stays locked to tap
+  syncModalScrubberProgress(nextTime);
+  try {
+    if (typeof video.fastSeek === "function" && Math.abs(deltaSec) >= 10 && dur && dur > 180) {
+      video.currentTime = nextTime;
+    } else {
+      video.currentTime = nextTime;
+    }
+  } catch (_) {}
   showModalSeekFeedback(deltaSec > 0 ? `+${deltaSec}s ⏭` : `⏮ ${deltaSec}s`);
 }
 
@@ -611,12 +743,11 @@ function cycleModalPlaybackRate(event = null) {
   if (event) event.stopPropagation();
   if (activePlayerIsPhoto) return;
   const video = document.getElementById("modalVideo");
-  const btn = document.getElementById("modalSpeedBtn");
   if (!video) return;
   const curIdx = MODAL_PLAYBACK_RATES.findIndex((r) => Math.abs(r - (video.playbackRate || 1)) < 0.05);
   const nextRate = MODAL_PLAYBACK_RATES[(curIdx + 1) % MODAL_PLAYBACK_RATES.length];
   video.playbackRate = nextRate;
-  if (btn) btn.textContent = `${nextRate}x`;
+  syncModalSpeedLabel();
   showModalSeekFeedback(`Speed ${nextRate}x`);
 }
 
@@ -624,7 +755,8 @@ function syncModalMuteIcon() {
   const video = document.getElementById("modalVideo");
   const svg = document.getElementById("modalMuteSvg");
   if (!video || !svg) return;
-  svg.innerHTML = video.muted
+  const mutedNow = Boolean(video.muted || video.volume === 0);
+  svg.innerHTML = mutedNow
     ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
     : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
 }
@@ -636,14 +768,17 @@ function toggleModalVideoPlay() {
   }
   const video = document.getElementById("modalVideo");
   if (!video) return;
-  if (video.paused) {
-    video.play().catch(() => {
-      video.muted = true;
-      video.defaultMuted = true;
-      video.setAttribute("muted", "");
-      syncModalMuteIcon();
-      video.play().catch(() => {});
-    });
+  if (video.paused || video.ended) {
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise.then(() => syncModalPlayOverlay()).catch(() => {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.setAttribute("muted", "");
+        syncModalMuteIcon();
+        video.play().then(() => syncModalPlayOverlay()).catch(() => syncModalPlayOverlay());
+      });
+    }
   } else {
     video.pause();
   }
@@ -657,6 +792,7 @@ function toggleModalVideoMute(event) {
   if (!video) return;
   video.muted = !video.muted;
   video.defaultMuted = video.muted;
+  if (!video.muted && video.volume === 0) video.volume = 1;
   if (video.muted) video.setAttribute("muted", "");
   else video.removeAttribute("muted");
   syncModalMuteIcon();
@@ -680,20 +816,39 @@ function openModalFullscreen(event) {
   else if (typeof video.requestFullscreen === "function") video.requestFullscreen().catch(() => {});
 }
 
+function cancelScheduledModalPreviewUnload() {
+  clearTimeout(modalPreviewUnloadTimer);
+  modalPreviewUnloadTimer = null;
+}
+
+function scheduleModalPreviewUnload(delayMs = 700) {
+  clearTimeout(modalPreviewUnloadTimer);
+  modalPreviewUnloadTimer = setTimeout(() => {
+    if (isModalScrubbing) return;
+    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
+    modalPreviewSeeking = false;
+    modalPendingSeekTime = null;
+    modalLastPreviewTime = -999;
+  }, delayMs);
+}
+
 function ensureModalPreviewLoaded() {
+  cancelScheduledModalPreviewUnload();
   const video = document.getElementById("modalVideo");
   const previewVid = document.getElementById("modalScrubberPreviewVid");
   if (!video || !previewVid) return;
   const src = video.dataset.streamSrc || "";
+  if (video.poster) previewVid.poster = video.poster;
   if (src && previewVid.dataset.loadedSrc !== src) {
+    previewVid.preload = "metadata";
     previewVid.dataset.loadedSrc = src;
     previewVid.src = src;
-    previewVid.load();
   }
 }
 
 function unloadPreviewVideo(previewVid, attrName) {
   if (!previewVid) return;
+  clearTimeout(modalPreviewThrottleTimer);
   try { previewVid.pause(); } catch (_) {}
   previewVid.removeAttribute("src");
   previewVid.dataset[attrName] = "";
@@ -703,7 +858,11 @@ function unloadPreviewVideo(previewVid, attrName) {
 // ==================== INTERACTIVE SCENE SCRUBBER ENGINE ====================
 function formatScrubTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 function queueVideoPreviewSeek(previewVid, targetTime, isModal) {
@@ -761,16 +920,20 @@ function initScrubberPreviewListeners() {
   });
 }
 
-function syncModalScrubberProgress() {
-  if (isModalScrubbing || activePlayerIsPhoto) return;
+function syncModalScrubberProgress(overrideCur = null) {
+  if (isModalScrubbing && overrideCur === null) return;
+  if (activePlayerIsPhoto) return;
   const video = document.getElementById("modalVideo");
   const fill = document.getElementById("modalScrubFill");
   const thumb = document.getElementById("modalScrubThumb");
   const curEl = document.getElementById("modalScrubCurTime");
   const durEl = document.getElementById("modalScrubDurTime");
   if (!video || !fill || !thumb) return;
-  const dur = Number.isFinite(video.duration) ? video.duration : 0;
-  const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+  const rawCur = overrideCur !== null
+    ? overrideCur
+    : (modalSeekTargetTime !== null ? modalSeekTargetTime : (Number.isFinite(video.currentTime) ? video.currentTime : 0));
+  const cur = dur > 0 ? Math.min(dur, Math.max(0, rawCur)) : Math.max(0, rawCur);
   const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
   fill.style.width = `${pct}%`;
   thumb.style.left = `${pct}%`;
@@ -784,6 +947,17 @@ function setupModalSceneScrubber() {
   track.dataset.scrubBound = "1";
   initScrubberPreviewListeners();
 
+  const requestThrottledPreviewSeek = (previewVid, targetTime) => {
+    if (!previewVid || !Number.isFinite(targetTime)) return;
+    if (Math.abs(targetTime - modalLastPreviewTime) < 0.8 && previewVid.readyState >= 2) return;
+    clearTimeout(modalPreviewThrottleTimer);
+    modalPreviewThrottleTimer = setTimeout(() => {
+      modalLastPreviewTime = targetTime;
+      ensureModalPreviewLoaded();
+      queueVideoPreviewSeek(previewVid, targetTime, true);
+    }, 120);
+  };
+
   const positionPopup = (popup, clientX, targetTime) => {
     const timeBadge = document.getElementById("modalScrubberTimeBadge");
     const previewVid = document.getElementById("modalScrubberPreviewVid");
@@ -796,7 +970,7 @@ function setupModalSceneScrubber() {
     const clampedPct = Math.min(100 - minPct, Math.max(minPct, relRatio * 100));
     popup.classList.remove("hidden");
     popup.style.left = `${clampedPct}%`;
-    queueVideoPreviewSeek(previewVid, targetTime, true);
+    requestThrottledPreviewSeek(previewVid, targetTime);
   };
 
   const updateFromClientX = (clientX, commitJump = false, hoverOnly = false) => {
@@ -826,24 +1000,31 @@ function setupModalSceneScrubber() {
       positionPopup(popup, clientX, targetTime);
     }
     if (commitJump && dur > 0) {
+      modalSeekTargetTime = targetTime;
+      clearTimeout(modalSeekResetTimer);
+      modalSeekResetTimer = setTimeout(() => { modalSeekTargetTime = null; }, 1200);
       try { video.currentTime = targetTime; } catch (_) {}
+      syncModalScrubberProgress(targetTime);
     }
   };
 
   const endScrub = (clientX) => {
     if (!isModalScrubbing) return;
+    clearTimeout(modalPreviewThrottleTimer);
     updateFromClientX(clientX, true, false);
     isModalScrubbing = false;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
     const thumb = document.getElementById("modalScrubThumb");
     if (thumb) thumb.style.transform = "translate(-50%, -50%) scale(1)";
+    // Free second video decoder & HTTP stream immediately after scrub so main video never lags
+    scheduleModalPreviewUnload(400);
   };
 
   track.addEventListener("touchstart", (e) => {
     if (activePlayerIsPhoto || !e.touches.length) return;
     e.stopPropagation();
     isModalScrubbing = true;
-    ensureModalPreviewLoaded();
+    cancelScheduledModalPreviewUnload();
     updateFromClientX(e.touches[0].clientX, false, false);
   }, { passive: true });
   track.addEventListener("touchmove", (e) => {
@@ -858,23 +1039,27 @@ function setupModalSceneScrubber() {
   }, { passive: true });
   track.addEventListener("touchcancel", () => {
     isModalScrubbing = false;
+    clearTimeout(modalPreviewThrottleTimer);
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
+    scheduleModalPreviewUnload(200);
   }, { passive: true });
 
-  // Desktop hover preview along timeline bar
+  // Desktop hover preview along timeline bar (throttled + auto-unloaded on leave)
   track.addEventListener("mouseenter", (e) => {
     if (activePlayerIsPhoto || isModalScrubbing) return;
-    ensureModalPreviewLoaded();
+    cancelScheduledModalPreviewUnload();
     updateFromClientX(e.clientX, false, true);
   });
   track.addEventListener("mousemove", (e) => {
     if (activePlayerIsPhoto || isModalScrubbing) return;
-    ensureModalPreviewLoaded();
+    cancelScheduledModalPreviewUnload();
     updateFromClientX(e.clientX, false, true);
   });
   track.addEventListener("mouseleave", () => {
     if (isModalScrubbing) return;
+    clearTimeout(modalPreviewThrottleTimer);
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
+    scheduleModalPreviewUnload(650);
   });
 
   track.addEventListener("mousedown", (e) => {
@@ -882,7 +1067,7 @@ function setupModalSceneScrubber() {
     e.preventDefault();
     e.stopPropagation();
     isModalScrubbing = true;
-    ensureModalPreviewLoaded();
+    cancelScheduledModalPreviewUnload();
     updateFromClientX(e.clientX, false, false);
     const onMove = (mv) => { if (isModalScrubbing) updateFromClientX(mv.clientX, false, false); };
     const onUp = (up) => {
@@ -1439,21 +1624,83 @@ function renderFaceMatchedReelsGrid() {
     : `<div class="col-span-3 py-4 text-center text-[11px] text-white/45">${isAdultFullScope ? "18+ Adult Full mein aur videos nahi hain." : (isAdultScope ? "18+ Vault mein aur videos nahi hain." : "Abhi is face ki aur posts saved nahi hain.")}</div>`;
 }
 
-async function runApplePhotosFaceSuggestions(currentReel) {
+function renderCachedFaceSuggestionsOnly(currentReel) {
+  const badgeEl = document.getElementById("faceScanBadge");
+  const isAdultScope = isAdultItem(currentReel);
+  const isAdultFullScope = isAdultFullItem(currentReel);
+  currentDetectedFaces = [];
+  selectedFaceIndex = 0;
+
+  const cachedEntry = faceCache.reels[String(currentReel.id)];
+  const cachedFaces = Array.isArray(cachedEntry?.faces) ? cachedEntry.faces : [];
+  if (cachedFaces.length) {
+    const otherReels = getScopedPool(isAdultScope, isAdultFullScope).filter((r) => String(r.id) !== String(currentReel.id));
+    currentDetectedFaces = cachedFaces.map((f) => {
+      const matches = [];
+      for (const cand of otherReels) {
+        const cEntry = faceCache.reels[String(cand.id)];
+        if (!cEntry || !Array.isArray(cEntry.faces) || !cEntry.faces.length) continue;
+        let bestDist = 999;
+        for (const cf of cEntry.faces) {
+          const d = faceDistance(f.descriptor, cf.descriptor);
+          if (d < bestDist) bestDist = d;
+        }
+        if (bestDist < FACE_MATCH_THRESHOLD) {
+          matches.push({
+            reel: cand,
+            distance: bestDist,
+            matchPct: Math.min(99, Math.max(70, Math.round((1 - bestDist / 1.1) * 100))),
+          });
+        }
+      }
+      matches.sort((a, b) => a.distance - b.distance);
+      return { descriptor: f.descriptor, avatar: f.avatar, matches };
+    });
+  }
+
+  renderDetectedFacesStrip();
+  renderFaceMatchedReelsGrid();
+
+  // Make Face Scan on-demand while playing videos so TensorFlow never causes video lag
+  if (badgeEl) {
+    badgeEl.textContent = "Scan Faces";
+    badgeEl.classList.remove("hidden");
+    badgeEl.style.cursor = "pointer";
+    badgeEl.onclick = (e) => {
+      e.stopPropagation();
+      const target = allReels.find((r) => String(r.id) === String(activePlayerReelId));
+      if (target) runApplePhotosFaceSuggestions(target, true);
+    };
+  }
+}
+
+async function runApplePhotosFaceSuggestions(currentReel, manualTrigger = false) {
+  // For videos opened automatically, use zero-CPU cached matches only so playback never lags (even offline)
+  if (!manualTrigger && !isPhotoItem(currentReel)) {
+    renderCachedFaceSuggestionsOnly(currentReel);
+    return;
+  }
+
   const token = ++activeFaceScanToken;
   const badgeEl = document.getElementById("faceScanBadge");
   const titleEl = document.getElementById("faceSectionTitle");
   const isAdultScope = isAdultItem(currentReel);
+  const isAdultFullScope = isAdultFullItem(currentReel);
   currentDetectedFaces = [];
   selectedFaceIndex = 0;
   renderDetectedFacesStrip();
-  if (badgeEl) { badgeEl.textContent = "Detecting face..."; badgeEl.classList.remove("hidden"); }
+  if (badgeEl) {
+    badgeEl.onclick = null;
+    badgeEl.style.cursor = "default";
+    badgeEl.textContent = "Detecting face...";
+    badgeEl.classList.remove("hidden");
+  }
 
   const primaryFaces = await extractFacesForReel(currentReel);
   if (token !== activeFaceScanToken) return;
   if (!primaryFaces.length) {
     if (badgeEl) badgeEl.classList.add("hidden");
-    titleEl.textContent = isAdultScope ? "More in 18+ Vault" : "Similar Posts";
+    titleEl.textContent = isAdultFullScope ? "More in 18+ Adult Full" : (isAdultScope ? "More in 18+ Vault" : "Similar Posts");
     renderFaceMatchedReelsGrid();
     return;
   }
@@ -1462,7 +1709,7 @@ async function runApplePhotosFaceSuggestions(currentReel) {
   renderDetectedFacesStrip();
   renderFaceMatchedReelsGrid();
 
-  const otherReels = getScopedPool(isAdultScope, isAdultFullItem(currentReel)).filter((r) => String(r.id) !== String(currentReel.id));
+  const otherReels = getScopedPool(isAdultScope, isAdultFullScope).filter((r) => String(r.id) !== String(currentReel.id));
   let scanned = 0;
   for (const candidate of otherReels) {
     if (token !== activeFaceScanToken) return;
@@ -1488,7 +1735,7 @@ async function runApplePhotosFaceSuggestions(currentReel) {
       }
     }
     if (updated) { renderDetectedFacesStrip(); renderFaceMatchedReelsGrid(); }
-    await new Promise((r) => setTimeout(r, 15));
+    await new Promise((r) => setTimeout(r, 40));
   }
   if (token === activeFaceScanToken && badgeEl) {
     badgeEl.classList.add("hidden");
@@ -3636,10 +3883,17 @@ function setupPlayerSwipeClose() {
 function openPlayer(reelId) {
   const reel = allReels.find((r) => String(r.id) === String(reelId));
   if (!reel) return;
+  setupModalVideoSync();
+  setupModalSceneScrubber();
+
   activePlayerReelId = reel.id;
   activePlayerIsPhoto = isPhotoItem(reel);
   activePlayerIsAdult = isAdultItem(reel);
   activePlayerIsAdultFull = isAdultFullItem(reel);
+  modalSeekTargetTime = null;
+  clearTimeout(modalSeekResetTimer);
+  stopModalScrubRaf();
+  cancelScheduledModalPreviewUnload();
 
   if (isSwipeTabActive()) {
     pauseAllReelsTabVideos(true);
@@ -3688,7 +3942,8 @@ function openPlayer(reelId) {
   unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   modalPreviewSeeking = false;
   modalPendingSeekTime = null;
-  setModalVideoLoading();
+  modalLastPreviewTime = -999;
+  setModalVideoLoading(false);
 
   if (activePlayerIsPhoto) {
     video.dataset.closing = "1";
@@ -3726,8 +3981,7 @@ function openPlayer(reelId) {
     video.defaultMuted = false;
     video.removeAttribute("muted");
     video.playbackRate = 1;
-    const speedBtn = document.getElementById("modalSpeedBtn");
-    if (speedBtn) speedBtn.textContent = "1x";
+    syncModalSpeedLabel();
     syncModalVideoLayout();
 
     video.onerror = () => {
@@ -3737,27 +3991,31 @@ function openPlayer(reelId) {
         setTimeout(() => {
           if (video.dataset.closing === "1" || !activePlayerReelId) return;
           video.src = getStreamUrl(reel.id, Date.now());
-          video.load();
           video.play().catch(() => {});
         }, 500);
         return;
       }
+      setModalVideoLoading(false);
       syncModalPlayOverlay();
       showToast("Video load nahi hui");
     };
 
+    // Single src assignment (no redundant .load() call that cancels first Range request)
     video.src = streamUrl;
-    video.load();
     syncModalMuteIcon();
+    syncModalPlayOverlay();
+
     const p = video.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(() => {
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        syncModalAllControls();
+      }).catch(() => {
         if (video.dataset.closing === "1") return;
         video.muted = true;
         video.defaultMuted = true;
         video.setAttribute("muted", "");
         syncModalMuteIcon();
-        video.play().catch(() => syncModalPlayOverlay());
+        video.play().then(() => syncModalAllControls()).catch(() => syncModalPlayOverlay());
       });
     }
     document.getElementById("modalScrubFill").style.width = "0%";
@@ -3771,17 +4029,23 @@ function openPlayer(reelId) {
   modal.classList.add("flex");
   document.getElementById("modalScrollBody").scrollTop = 0;
   pushNavLayer("player");
-  runApplePhotosFaceSuggestions(reel);
+  runApplePhotosFaceSuggestions(reel, false);
 }
 
 function closePlayer(fromPopState = false) {
   if (!fromPopState) popNavLayerProgrammatically("player");
   activeFaceScanToken += 1;
   isModalScrubbing = false;
+  modalSeekTargetTime = null;
+  clearTimeout(modalSeekResetTimer);
+  clearTimeout(modalPreviewThrottleTimer);
+  cancelScheduledModalPreviewUnload();
+  stopModalScrubRaf();
+
   activePlayerIsPhoto = false;
   activePlayerIsAdult = false;
   activePlayerIsAdultFull = false;
-  setModalVideoLoading();
+  setModalVideoLoading(false);
   document.getElementById("modalScrubberPopup")?.classList.add("hidden");
   document.getElementById("modalSeekFeedback")?.classList.add("hidden");
   const speedBtn = document.getElementById("modalSpeedBtn");
@@ -3791,6 +4055,7 @@ function closePlayer(fromPopState = false) {
   video.dataset.closing = "1";
   video.onerror = null;
   video.pause();
+  video.playbackRate = 1;
   video.removeAttribute("src");
   video.removeAttribute("poster");
   video.dataset.streamSrc = "";
@@ -3807,6 +4072,8 @@ function closePlayer(fromPopState = false) {
 
   activePlayerReelId = null;
   const modal = document.getElementById("playerModal");
+  modal.style.backdropFilter = "";
+  modal.style.webkitBackdropFilter = "";
   modal.classList.add("hidden");
   modal.classList.remove("flex");
 
@@ -3878,6 +4145,7 @@ function escapeAttr(str) {
 async function initApp() {
   try { history.replaceState({ rgBase: true }, ""); } catch (_) {}
   setupPlayerSwipeClose();
+  setupModalVideoSync();
   setupModalSceneScrubber();
   syncMediaFilterUi();
   ensureProgressDom();
@@ -3886,7 +4154,6 @@ async function initApp() {
   switchTab("home", true);
   if (IS_LOCAL_HOST) showToast("⚡ Local Wi-Fi Turbo ON");
   syncProfileDpUi();
-  setTimeout(() => ensureFaceApiReady(), 1200);
 
   const params = new URLSearchParams(window.location.search);
   const rawShared = [params.get("add_url"), params.get("url"), params.get("text"), params.get("title")].filter(Boolean).join(" ");
