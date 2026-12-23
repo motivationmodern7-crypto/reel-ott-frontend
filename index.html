@@ -559,7 +559,7 @@
         type="button"
         onclick="openAddReelModal()"
         title="Add Reel / Photo"
-        class="flex h-10 w-10 items-center justify-center rounded-full active:scale-90 transition cursor-pointer"
+        class="relative flex h-10 w-10 items-center justify-center rounded-full active:scale-90 transition cursor-pointer"
       >
         <span class="flex h-8 w-8 items-center justify-center rounded-full border border-white/35 bg-gradient-to-tr from-rose-500 via-pink-500 to-indigo-500 text-white shadow-[0_4px_14px_rgba(244,63,94,0.45)]">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -567,6 +567,7 @@
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
         </span>
+        <span id="navAddJobBadge" class="hidden absolute -top-0.5 -right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border border-[#0b0c12] bg-emerald-400 px-1 text-[9.5px] font-extrabold leading-none text-neutral-950 shadow">0</span>
       </button>
 
       <button
@@ -686,7 +687,7 @@
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div onclick="event.stopPropagation()" class="spatial-modal w-full max-w-[430px] rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
+    <div onclick="event.stopPropagation()" class="spatial-modal max-h-[90dvh] w-full max-w-[430px] overflow-y-auto no-scrollbar rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
       <div class="mx-auto h-1 w-10 rounded-full bg-white/25 sm:hidden"></div>
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <h3 class="text-sm font-bold text-white">Add to Reelgram</h3>
@@ -732,7 +733,7 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <label for="reelUrlInput" class="block text-[11px] font-bold uppercase text-white/55">IG / YT / TikTok / Pornhub URL</label>
+            <label for="reelUrlInput" class="block text-[11px] font-bold uppercase text-white/55">Links (1 ya Multiple — Har Line Mein Ek)</label>
             <button
               type="button"
               onclick="pasteFromClipboardManual()"
@@ -742,25 +743,29 @@
             </button>
           </div>
 
-          <input
+          <textarea
             id="reelUrlInput"
-            type="url"
-            required
+            rows="2"
             oninput="handleAddUrlInput()"
-            placeholder="Instagram, YouTube, TikTok ya Pornhub Shorties link..."
-            class="w-full rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-white/40 focus:bg-white/15 focus:outline-none"
-          />
+            onkeydown="handleAddUrlKeydown(event)"
+            placeholder="Instagram, TikTok, Pornhub ya koi bhi supported link... (2–3 links ek saath bhi paste kar sakte ho)"
+            class="w-full resize-none rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm leading-snug text-white placeholder-white/40 focus:border-white/40 focus:bg-white/15 focus:outline-none"
+          ></textarea>
+          <p id="selectedUrlsHint" class="hidden text-[11px] font-semibold text-rose-300"></p>
         </div>
 
         <div id="fileUploadGroup" class="hidden space-y-2.5">
           <div>
-            <label for="reelFileInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Video / Photo File</label>
+            <label for="reelFileInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Video / Photo Files (Multiple OK)</label>
             <input
               id="reelFileInput"
               type="file"
               accept="video/*,image/*"
+              multiple
+              onchange="handleAddFilesSelected()"
               class="w-full rounded-2xl border border-dashed border-white/25 bg-white/8 px-3 py-2.5 text-xs text-white/80 file:mr-3 file:rounded-xl file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-neutral-950 cursor-pointer"
             />
+            <p id="selectedFilesHint" class="mt-1 hidden text-[11px] font-semibold text-rose-300"></p>
           </div>
           <div>
             <label for="reelCreatorInput" class="mb-1 block text-[11px] font-bold uppercase text-white/55">Creator Username (Optional)</label>
@@ -827,19 +832,23 @@
         </button>
       </form>
 
-      <!-- Live Upload / Download Progress Bar -->
-      <div id="rgProgressWrap" class="rg-progress-wrap hidden" data-pct="0">
-        <div class="rg-progress-head">
-          <span id="rgProgressText" class="rg-progress-label">Queue mein hai...</span>
-          <span id="rgProgressPct" class="rg-progress-pct">0%</span>
+      <!-- Live Multi-Upload Queue Manager (Extension-Style) -->
+      <div id="rgProgressWrap" class="hidden space-y-2.5 rounded-2xl border border-white/12 bg-white/[0.04] p-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-white/85">Upload Queue</span>
+            <span id="rgQueueSummary" class="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-rose-200">0 active</span>
+          </div>
+          <button
+            id="rgClearDoneBtn"
+            type="button"
+            onclick="clearCompletedQueueItems()"
+            class="hidden rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-white/80 hover:bg-white/20 active:scale-95 transition cursor-pointer"
+          >
+            Clear Done
+          </button>
         </div>
-        <div class="rg-progress-track">
-          <div id="rgProgressFill" class="rg-progress-fill"></div>
-        </div>
-        <div class="rg-progress-meta">
-          <span id="rgProgressStage" class="rg-progress-stage">Queued</span>
-          <span id="rgProgressMetaText" class="truncate text-right"></span>
-        </div>
+        <div id="rgQueueList" class="max-h-[210px] space-y-2 overflow-y-auto no-scrollbar pr-0.5"></div>
       </div>
 
       <p id="formFeedback" class="text-xs text-white/60"></p>
@@ -1155,6 +1164,6 @@
   </div>
 
   <!-- App Logic -->
-  <script src="./app.js?v=3.4"></script>
+  <script src="./app.js?v=3.5"></script>
 </body>
 </html>
