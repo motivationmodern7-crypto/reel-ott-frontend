@@ -481,6 +481,40 @@
         </button>
       </div>
 
+      <!-- 18+ Adult Sub-Mode Buttons: Full Videos vs 18+ Reels -->
+      <div id="profileAdultModeBar" class="hidden px-3 pt-3">
+        <div class="spatial-glass grid grid-cols-2 gap-1.5 rounded-2xl p-1">
+          <button
+            id="profileAdultBtnFull"
+            type="button"
+            onclick="switchProfileAdultMode('full')"
+            class="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-500/80 to-rose-500/80 py-2 text-xs font-bold text-white shadow transition active:scale-[0.98] cursor-pointer"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span>Full</span>
+            <span id="profileAdultFullCount" class="rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums">0</span>
+          </button>
+
+          <button
+            id="profileAdultBtnReels"
+            type="button"
+            onclick="switchProfileAdultMode('reels')"
+            class="flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <polygon points="10 12 16 15.5 10 19 10 12" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span>Reels</span>
+            <span id="profileAdultReelsCount" class="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums">0</span>
+          </button>
+        </div>
+      </div>
+
       <div id="profileReelsGrid" class="grid grid-cols-3 gap-1.5 p-3"></div>
       <div id="profileEmptyState" class="hidden px-6 py-16 text-center text-xs text-white/45">
         Is section mein abhi koi post saved nahi hai.
@@ -761,6 +795,7 @@
             <option value="General" selected>General</option>
             <option value="Saree">Saree</option>
             <option value="Adult">Adult (18+)</option>
+            <option value="18+ Adult Full">18+ Adult Full</option>
             <option value="__NEW__">+ New Category</option>
           </select>
         </div>
@@ -887,6 +922,7 @@
 
         <!-- Clean Video / Photo Stage -->
         <div
+          id="modalMediaStage"
           onclick="toggleModalVideoPlay()"
           class="relative flex aspect-[9/16] max-h-[56dvh] w-full cursor-pointer items-center justify-center overflow-hidden bg-black"
         >
@@ -907,7 +943,7 @@
             oncanplay="setModalVideoLoading(false)"
             onloadeddata="setModalVideoLoading(false)"
             ontimeupdate="syncModalScrubberProgress()"
-            onloadedmetadata="syncModalScrubberProgress()"
+            onloadedmetadata="syncModalScrubberProgress(); syncModalVideoLayout()"
             onplaying="setModalVideoLoading(false); syncModalPlayOverlay()"
             onpause="syncModalPlayOverlay()"
             onended="syncModalPlayOverlay()"
@@ -919,6 +955,14 @@
           <div id="modalVideoLoader" class="pointer-events-none hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/35">
             <span class="spatial-spinner"></span>
             <span class="rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold text-white/85 backdrop-blur-md">Loading video...</span>
+          </div>
+
+          <!-- Seek -10s / +10s Flash Badge -->
+          <div
+            id="modalSeekFeedback"
+            class="pointer-events-none hidden absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-black/75 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-white backdrop-blur-md shadow-lg"
+          >
+            +10s
           </div>
 
           <!-- Minimal Center Play Button -->
@@ -965,37 +1009,38 @@
           </button>
         </div>
 
-        <!-- Single Interactive Scene Scrubber Bar -->
-        <div id="modalScrubberBar" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2 text-white select-none">
-          <div
-            id="modalScrubberPopup"
-            class="pointer-events-none hidden absolute bottom-11 z-30 w-[88px] overflow-hidden rounded-2xl border-2 border-white/85 bg-black shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
-            style="left: 50%; transform: translateX(-50%);"
-          >
-            <div class="relative aspect-[9/16] w-full bg-black">
-              <video
-                id="modalScrubberPreviewVid"
-                muted
-                playsinline
-                webkit-playsinline
-                preload="none"
-                class="h-full w-full object-cover"
-              ></video>
-              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent py-1 text-center">
-                <span id="modalScrubberTimeBadge" class="text-[10px] font-extrabold tracking-wide text-white">0:00</span>
+        <!-- Interactive Scene Scrubber Bar + 10s Skip Controls -->
+        <div id="modalScrubberBar" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2.5 text-white select-none space-y-2">
+          <div class="relative flex items-center gap-2.5">
+            <!-- Floating Live Video Frame Preview Popup -->
+            <div
+              id="modalScrubberPopup"
+              class="pointer-events-none hidden absolute bottom-9 z-30 w-[92px] overflow-hidden rounded-2xl border-2 border-white/85 bg-black shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
+              style="left: 50%; transform: translateX(-50%);"
+            >
+              <div id="modalScrubberPreviewFrame" class="relative aspect-[9/16] w-full bg-black">
+                <video
+                  id="modalScrubberPreviewVid"
+                  muted
+                  playsinline
+                  webkit-playsinline
+                  preload="metadata"
+                  class="h-full w-full object-cover"
+                ></video>
+                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent py-1 text-center">
+                  <span id="modalScrubberTimeBadge" class="text-[10px] font-extrabold tracking-wide text-white">0:00</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="flex items-center gap-2.5">
-            <span id="modalScrubCurTime" class="w-9 shrink-0 text-[11px] font-bold tabular-nums text-white/80">0:00</span>
+            <span id="modalScrubCurTime" class="w-10 shrink-0 text-[11px] font-bold tabular-nums text-white/80">0:00</span>
 
             <div
               id="modalScrubTrack"
               style="touch-action: none;"
               class="group relative flex h-7 flex-1 cursor-pointer items-center"
             >
-              <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-all group-active:h-2.5">
+              <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-all group-hover:h-2 group-active:h-2.5">
                 <div
                   id="modalScrubFill"
                   class="h-full w-0 rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-400"
@@ -1008,7 +1053,61 @@
               ></div>
             </div>
 
-            <span id="modalScrubDurTime" class="w-9 shrink-0 text-right text-[11px] font-bold tabular-nums text-white/55">0:00</span>
+            <span id="modalScrubDurTime" class="w-10 shrink-0 text-right text-[11px] font-bold tabular-nums text-white/55">0:00</span>
+          </div>
+
+          <!-- 10-Second Rewind / Play-Pause / Forward Controls -->
+          <div id="modalFullControlsRow" class="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              id="modalSeekBackBtn"
+              type="button"
+              onclick="seekModalVideoBy(-10, event)"
+              title="Rewind 10 seconds"
+              class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 py-1.5 text-xs font-bold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>-10s</span>
+            </button>
+
+            <button
+              id="modalBarPlayBtn"
+              type="button"
+              onclick="event.stopPropagation(); toggleModalVideoPlay();"
+              title="Play / Pause"
+              class="flex h-8 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white hover:bg-white/25 active:scale-95 transition cursor-pointer"
+            >
+              <svg id="modalBarPlayIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button
+              id="modalSeekFwdBtn"
+              type="button"
+              onclick="seekModalVideoBy(10, event)"
+              title="Forward 10 seconds"
+              class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 py-1.5 text-xs font-bold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer"
+            >
+              <span>+10s</span>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+            </button>
+
+            <button
+              id="modalSpeedBtn"
+              type="button"
+              onclick="cycleModalPlaybackRate(event)"
+              title="Playback Speed"
+              class="flex h-8 min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 px-2 text-[11px] font-extrabold tabular-nums text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
+            >
+              1x
+            </button>
           </div>
         </div>
 
@@ -1056,6 +1155,6 @@
   </div>
 
   <!-- App Logic -->
-  <script src="./app.js?v=3.3"></script>
+  <script src="./app.js?v=3.4"></script>
 </body>
 </html>
