@@ -2632,9 +2632,7 @@ function buildGridTile(reel, isAdultGrid = false) {
   const fallback = getPhotoFallbackUrl(reel);
   const title = getCleanTitle(reel);
   const isPhoto = isPhotoItem(reel);
-  const clickFn = isAdultGrid
-    ? `openAdultTabFromDock('${escapeAttr(reel.id)}')`
-    : `openPlayer('${escapeAttr(reel.id)}')`;
+  const clickFn = `openPlayer('${escapeAttr(reel.id)}')`;
   return `
     <button type="button" onclick="${clickFn}" class="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border ${isAdultGrid ? "border-red-400/25" : "border-white/15"} bg-white/5 cursor-pointer shadow-md">
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
@@ -3146,8 +3144,16 @@ async function finishCompletedJob(job, { kind, finalCategory, savedToAdult, url 
     if (isAddModalOpen()) closeAddReelModal(false);
     resetProgressUI();
     if (wasModalOpen) {
-      if (savedToAdult) openAdultTabFromDock(job?.reel?.id || null);
-      else switchTab("home");
+      if (savedToAdult) {
+        if (activeTab === "adult") {
+          openAdultTabFromDock(job?.reel?.id || null);
+        } else {
+          profileSubTab = "adult";
+          switchTab("profile");
+        }
+      } else {
+        switchTab("home");
+      }
     } else if (activeTab === "home") {
       renderHomeFeed();
     }
