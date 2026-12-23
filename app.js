@@ -50,6 +50,7 @@ const IS_IOS =
 
 const BASE_CATEGORIES = ["Bikini", "Romance", "General", "Saree"];
 const ADULT_CATEGORY = "Adult";
+const ADULT_FULL_CATEGORY = "18+ Adult Full";
 const CUSTOM_CAT_STORAGE_KEY = "reelflix_custom_categories";
 const PROFILE_DP_STORAGE_KEY = "reelflix_profile_dp";
 const FACE_CACHE_STORAGE_KEY = "reelgram_face_cache_v1";
@@ -62,6 +63,7 @@ const CATEGORY_COLOR_MAP = {
   general: "bg-sky-500/20 text-sky-200 border-sky-400/35",
   saree: "bg-amber-500/20 text-amber-200 border-amber-400/35",
   adult: "bg-red-500/25 text-red-200 border-red-400/45",
+  "18+ adult full": "bg-rose-600/30 text-rose-100 border-rose-400/55",
 };
 
 const EXTRA_CATEGORY_PALETTE = [
@@ -73,6 +75,7 @@ const EXTRA_CATEGORY_PALETTE = [
 
 let activeTab = "home"; // "home" | "search" | "reels" | "adult" | "profile"
 let profileSubTab = "posts"; // "posts" | "adult"
+let profileAdultMode = "full"; // "full" | "reels"
 let addModalMode = "url";
 let selectedCategory = "All";
 let selectedMediaType = "all"; // "all" | "video" | "photo"
@@ -81,6 +84,7 @@ let allReels = [];
 let activePlayerReelId = null;
 let activePlayerIsPhoto = false;
 let activePlayerIsAdult = false;
+let activePlayerIsAdultFull = false;
 let activeOptionsReelId = null;
 let pendingDuplicatePayload = null;
 let authMode = "login";
@@ -182,9 +186,19 @@ function isPornhubUrl(rawUrl) {
   return /(?:pornhub(?:premium)?\.(?:com|org|net))/i.test(String(rawUrl || ""));
 }
 
+function isAdultFullCategoryName(cat) {
+  const clean = String(cat || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return clean === "18+ adult full" || clean === "adult full" || clean === "18+ full";
+}
+
 function isAdultCategoryName(cat) {
   const clean = String(cat || "").trim().toLowerCase();
-  return /^(adult|18\+|nsfw)\b/i.test(clean);
+  return /^(adult|18\+|nsfw)\b/i.test(clean) || isAdultFullCategoryName(clean);
+}
+
+function isAdultFullItem(reel) {
+  if (!reel) return false;
+  return isAdultFullCategoryName(reel.category);
 }
 
 function isAdultItem(reel) {
@@ -194,16 +208,29 @@ function isAdultItem(reel) {
   return isPornhubUrl(src);
 }
 
+function isAdultReelItem(reel) {
+  return isAdultItem(reel) && !isAdultFullItem(reel);
+}
+
 function getNormalReels() {
   return allReels.filter((r) => !isAdultItem(r));
+}
+
+function getAdultFullReels() {
+  return allReels.filter((r) => isAdultFullItem(r));
+}
+
+function getAdultReelItems() {
+  return allReels.filter((r) => isAdultReelItem(r));
 }
 
 function getAdultReels() {
   return allReels.filter((r) => isAdultItem(r));
 }
 
-function getScopedPool(isAdultScope) {
-  return isAdultScope ? getAdultReels() : getNormalReels();
+function getScopedPool(isAdultScope, fullOnly = false) {
+  if (!isAdultScope) return getNormalReels();
+  return fullOnly ? getAdultFullReels() : getAdultReelItems();
 }
 
 // ==================== PHOTO / VIDEO & THUMBNAIL FALLBACK HELPERS ====================
@@ -514,13 +541,83 @@ function toggleSinglePhotoFit(imgId) {
 // ==================== MODAL VIDEO / PHOTO CONTROLS ====================
 function syncModalPlayOverlay() {
   const playBtn = document.getElementById("modalPlayBtn");
-  if (!playBtn) return;
+  const barIcon = document.getElementById("modalBarPlayIcon");
   if (activePlayerIsPhoto) {
-    playBtn.classList.add("hidden");
+    if (playBtn) playBtn.classList.add("hidden");
     return;
   }
   const video = document.getElementById("modalVideo");
-  if (video) playBtn.classList.toggle("hidden", !video.paused);
+  if (!video) return;
+  if (playBtn) playBtn.classList.toggle("hidden", !video.paused);
+  if (barIcon) {
+    barIcon.innerHTML = video.paused
+      ? `<polygon points="6 4 20 12 6 20 6 4"></polygon>`
+      : `<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>`;
+  }
+}
+
+const MODAL_PLAYBACK_RATES = [1, 1.25, 1.5, 2, 0.75];
+
+function syncModalVideoLayout() {
+  const stage = document.getElementById("modalMediaStage");
+  const popup = document.getElementById("modalScrubberPopup");
+  const previewFrame = document.getElementById("modalScrubberPreviewFrame");
+  const video = document.getElementById("modalVideo");
+  if (!stage) return;
+
+  const hasDims = video && video.videoWidth > 0 && video.videoHeight > 0;
+  const isLandscape = hasDims
+    ? video.videoWidth > video.videoHeight
+    : Boolean(activePlayerIsAdultFull && !activePlayerIsPhoto);
+
+  stage.classList.toggle("aspect-video", isLandscape);
+  stage.classList.toggle("aspect-[9/16]", !isLandscape);
+
+  if (popup) {
+    popup.classList.toggle("w-[152px]", isLandscape);
+    popup.classList.toggle("w-[92px]", !isLandscape);
+  }
+  if (previewFrame) {
+    previewFrame.classList.toggle("aspect-video", isLandscape);
+    previewFrame.classList.toggle("aspect-[9/16]", !isLandscape);
+  }
+}
+
+function showModalSeekFeedback(label) {
+  const badge = document.getElementById("modalSeekFeedback");
+  if (!badge) return;
+  badge.textContent = label;
+  badge.classList.remove("hidden");
+  clearTimeout(window.__modalSeekFbTimer);
+  window.__modalSeekFbTimer = setTimeout(() => badge.classList.add("hidden"), 650);
+}
+
+function seekModalVideoBy(deltaSec, event = null) {
+  if (event) event.stopPropagation();
+  if (activePlayerIsPhoto) return;
+  const video = document.getElementById("modalVideo");
+  if (!video) return;
+  const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
+  const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const nextTime = dur !== null
+    ? Math.max(0, Math.min(dur, cur + deltaSec))
+    : Math.max(0, cur + deltaSec);
+  try { video.currentTime = nextTime; } catch (_) {}
+  syncModalScrubberProgress();
+  showModalSeekFeedback(deltaSec > 0 ? `+${deltaSec}s ⏭` : `⏮ ${deltaSec}s`);
+}
+
+function cycleModalPlaybackRate(event = null) {
+  if (event) event.stopPropagation();
+  if (activePlayerIsPhoto) return;
+  const video = document.getElementById("modalVideo");
+  const btn = document.getElementById("modalSpeedBtn");
+  if (!video) return;
+  const curIdx = MODAL_PLAYBACK_RATES.findIndex((r) => Math.abs(r - (video.playbackRate || 1)) < 0.05);
+  const nextRate = MODAL_PLAYBACK_RATES[(curIdx + 1) % MODAL_PLAYBACK_RATES.length];
+  video.playbackRate = nextRate;
+  if (btn) btn.textContent = `${nextRate}x`;
+  showModalSeekFeedback(`Speed ${nextRate}x`);
 }
 
 function syncModalMuteIcon() {
@@ -687,12 +784,25 @@ function setupModalSceneScrubber() {
   track.dataset.scrubBound = "1";
   initScrubberPreviewListeners();
 
-  const updateFromClientX = (clientX, commitJump = false) => {
+  const positionPopup = (popup, clientX, targetTime) => {
+    const timeBadge = document.getElementById("modalScrubberTimeBadge");
+    const previewVid = document.getElementById("modalScrubberPreviewVid");
+    if (timeBadge) timeBadge.textContent = formatScrubTime(targetTime);
+    if (!popup) return;
+    const parentRect = popup.offsetParent?.getBoundingClientRect() || track.getBoundingClientRect();
+    const relRatio = Math.min(1, Math.max(0, (clientX - parentRect.left) / Math.max(1, parentRect.width)));
+    const popupHalfPct = ((popup.offsetWidth || 120) / 2 / Math.max(1, parentRect.width)) * 100;
+    const minPct = Math.min(45, Math.max(14, popupHalfPct + 2));
+    const clampedPct = Math.min(100 - minPct, Math.max(minPct, relRatio * 100));
+    popup.classList.remove("hidden");
+    popup.style.left = `${clampedPct}%`;
+    queueVideoPreviewSeek(previewVid, targetTime, true);
+  };
+
+  const updateFromClientX = (clientX, commitJump = false, hoverOnly = false) => {
     if (activePlayerIsPhoto) return;
     const video = document.getElementById("modalVideo");
-    const previewVid = document.getElementById("modalScrubberPreviewVid");
     const popup = document.getElementById("modalScrubberPopup");
-    const timeBadge = document.getElementById("modalScrubberTimeBadge");
     const fill = document.getElementById("modalScrubFill");
     const thumb = document.getElementById("modalScrubThumb");
     const curEl = document.getElementById("modalScrubCurTime");
@@ -704,17 +814,16 @@ function setupModalSceneScrubber() {
     const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
     const targetTime = dur * ratio;
 
-    if (fill) fill.style.width = `${pct}%`;
-    if (thumb) {
-      thumb.style.left = `${pct}%`;
-      thumb.style.transform = "translate(-50%, -50%) scale(1.28)";
+    if (!hoverOnly) {
+      if (fill) fill.style.width = `${pct}%`;
+      if (thumb) {
+        thumb.style.left = `${pct}%`;
+        thumb.style.transform = "translate(-50%, -50%) scale(1.28)";
+      }
+      if (curEl) curEl.textContent = formatScrubTime(targetTime);
     }
-    if (curEl) curEl.textContent = formatScrubTime(targetTime);
-    if (timeBadge) timeBadge.textContent = formatScrubTime(targetTime);
-    if (popup && dur > 0) {
-      popup.classList.remove("hidden");
-      popup.style.left = `${Math.min(86, Math.max(14, pct))}%`;
-      queueVideoPreviewSeek(previewVid, targetTime, true);
+    if (dur > 0) {
+      positionPopup(popup, clientX, targetTime);
     }
     if (commitJump && dur > 0) {
       try { video.currentTime = targetTime; } catch (_) {}
@@ -723,12 +832,11 @@ function setupModalSceneScrubber() {
 
   const endScrub = (clientX) => {
     if (!isModalScrubbing) return;
-    updateFromClientX(clientX, true);
+    updateFromClientX(clientX, true, false);
     isModalScrubbing = false;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
     const thumb = document.getElementById("modalScrubThumb");
     if (thumb) thumb.style.transform = "translate(-50%, -50%) scale(1)";
-    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   };
 
   track.addEventListener("touchstart", (e) => {
@@ -736,12 +844,12 @@ function setupModalSceneScrubber() {
     e.stopPropagation();
     isModalScrubbing = true;
     ensureModalPreviewLoaded();
-    updateFromClientX(e.touches[0].clientX, false);
+    updateFromClientX(e.touches[0].clientX, false, false);
   }, { passive: true });
   track.addEventListener("touchmove", (e) => {
     if (!isModalScrubbing || !e.touches.length) return;
     e.stopPropagation();
-    updateFromClientX(e.touches[0].clientX, false);
+    updateFromClientX(e.touches[0].clientX, false, false);
   }, { passive: true });
   track.addEventListener("touchend", (e) => {
     if (!isModalScrubbing) return;
@@ -751,8 +859,23 @@ function setupModalSceneScrubber() {
   track.addEventListener("touchcancel", () => {
     isModalScrubbing = false;
     document.getElementById("modalScrubberPopup")?.classList.add("hidden");
-    unloadPreviewVideo(document.getElementById("modalScrubberPreviewVid"), "loadedSrc");
   }, { passive: true });
+
+  // Desktop hover preview along timeline bar
+  track.addEventListener("mouseenter", (e) => {
+    if (activePlayerIsPhoto || isModalScrubbing) return;
+    ensureModalPreviewLoaded();
+    updateFromClientX(e.clientX, false, true);
+  });
+  track.addEventListener("mousemove", (e) => {
+    if (activePlayerIsPhoto || isModalScrubbing) return;
+    ensureModalPreviewLoaded();
+    updateFromClientX(e.clientX, false, true);
+  });
+  track.addEventListener("mouseleave", () => {
+    if (isModalScrubbing) return;
+    document.getElementById("modalScrubberPopup")?.classList.add("hidden");
+  });
 
   track.addEventListener("mousedown", (e) => {
     if (activePlayerIsPhoto) return;
@@ -760,8 +883,8 @@ function setupModalSceneScrubber() {
     e.stopPropagation();
     isModalScrubbing = true;
     ensureModalPreviewLoaded();
-    updateFromClientX(e.clientX, false);
-    const onMove = (mv) => { if (isModalScrubbing) updateFromClientX(mv.clientX, false); };
+    updateFromClientX(e.clientX, false, false);
+    const onMove = (mv) => { if (isModalScrubbing) updateFromClientX(mv.clientX, false, false); };
     const onUp = (up) => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
@@ -770,6 +893,28 @@ function setupModalSceneScrubber() {
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
   });
+
+  // Keyboard shortcuts when Player Modal is open (PC)
+  if (!window.__rgModalKeyBound) {
+    window.__rgModalKeyBound = true;
+    window.addEventListener("keydown", (e) => {
+      if (!activePlayerReelId || activePlayerIsPhoto) return;
+      const modal = document.getElementById("playerModal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        seekModalVideoBy(-10);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        seekModalVideoBy(10);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        toggleModalVideoPlay();
+      }
+    });
+  }
 }
 
 function handleReelsScrubStart(event, idx) {
@@ -863,6 +1008,7 @@ function autoSelectAdultIfPornhub(url) {
   const select = document.getElementById("reelCategorySelect");
   if (!select) return;
   if (isPornhubUrl(url)) {
+    if (isAdultFullCategoryName(select.value)) return;
     syncCategorySelectOptions(ADULT_CATEGORY);
     if (lastAutoAdultUrl !== url) {
       lastAutoAdultUrl = url;
@@ -1264,7 +1410,8 @@ function renderFaceMatchedReelsGrid() {
   if (!currentReel) return;
 
   const isAdultScope = isAdultItem(currentReel);
-  const scopedPool = getScopedPool(isAdultScope);
+  const isAdultFullScope = isAdultFullItem(currentReel);
+  const scopedPool = getScopedPool(isAdultScope, isAdultFullScope);
 
   const activeFace = currentDetectedFaces[selectedFaceIndex];
   if (activeFace) {
@@ -1278,7 +1425,9 @@ function renderFaceMatchedReelsGrid() {
     }
   }
   if (!currentDetectedFaces.length) {
-    titleEl.textContent = isAdultScope ? "More in 18+ Vault" : "Similar Posts";
+    titleEl.textContent = isAdultFullScope
+      ? "More in 18+ Adult Full"
+      : (isAdultScope ? "More in 18+ Vault" : "Similar Posts");
   }
   const currentCat = (currentReel.category || "General").toLowerCase();
   const fallback = scopedPool
@@ -1287,7 +1436,7 @@ function renderFaceMatchedReelsGrid() {
     .slice(0, 6);
   listEl.innerHTML = fallback.length
     ? fallback.map((r) => buildMatchedGridTile(r, null)).join("")
-    : `<div class="col-span-3 py-4 text-center text-[11px] text-white/45">${isAdultScope ? "18+ Vault mein aur videos nahi hain." : "Abhi is face ki aur posts saved nahi hain."}</div>`;
+    : `<div class="col-span-3 py-4 text-center text-[11px] text-white/45">${isAdultFullScope ? "18+ Adult Full mein aur videos nahi hain." : (isAdultScope ? "18+ Vault mein aur videos nahi hain." : "Abhi is face ki aur posts saved nahi hain.")}</div>`;
 }
 
 async function runApplePhotosFaceSuggestions(currentReel) {
@@ -1313,7 +1462,7 @@ async function runApplePhotosFaceSuggestions(currentReel) {
   renderDetectedFacesStrip();
   renderFaceMatchedReelsGrid();
 
-  const otherReels = getScopedPool(isAdultScope).filter((r) => String(r.id) !== String(currentReel.id));
+  const otherReels = getScopedPool(isAdultScope, isAdultFullItem(currentReel)).filter((r) => String(r.id) !== String(currentReel.id));
   let scanned = 0;
   for (const candidate of otherReels) {
     if (token !== activeFaceScanToken) return;
@@ -1470,9 +1619,14 @@ function swipeCategoryFromModal() {
   const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
   if (!reel) return;
   const rId = String(reel.id);
+  const isAdultFull = isAdultFullItem(reel);
   const isAdult = isAdultItem(reel);
   closePlayer(false);
-  if (isAdult) {
+  if (isAdultFull) {
+    profileSubTab = "adult";
+    profileAdultMode = "full";
+    switchTab("profile");
+  } else if (isAdult) {
     reelsFeedFilter = {
       scope: "adult",
       type: "all",
@@ -1982,6 +2136,11 @@ function switchProfileSubTab(subTab) {
   renderProfileTab();
 }
 
+function switchProfileAdultMode(mode) {
+  profileAdultMode = mode === "reels" ? "reels" : "full";
+  renderProfileTab();
+}
+
 function goHomeAndReset() {
   selectedCategory = "All";
   selectedMediaType = "all";
@@ -2003,7 +2162,9 @@ function openPostOptions(reelId, event = null) {
 
   const select = document.getElementById("optionsCategorySelect");
   const options = getAllDropdownCategories();
-  const currentCat = isAdultItem(reel) ? ADULT_CATEGORY : (reel.category || "General");
+  const currentCat = isAdultFullItem(reel)
+    ? ADULT_FULL_CATEGORY
+    : (isAdultItem(reel) ? ADULT_CATEGORY : (reel.category || "General"));
   if (!options.some((c) => c.toLowerCase() === currentCat.toLowerCase())) options.unshift(currentCat);
   select.innerHTML =
     options.map((c) => `<option value="${escapeAttr(c)}" class="bg-[#1b1d29] text-white">${escapeHtml(c === ADULT_CATEGORY ? "Adult (18+)" : c)}</option>`).join("") +
@@ -2089,7 +2250,18 @@ async function saveOptionsCategory() {
     if (String(activePlayerReelId) === String(activeOptionsReelId)) {
       const updatedItem = allReels.find((r) => String(r.id) === String(activeOptionsReelId));
       activePlayerIsAdult = isAdultItem(updatedItem);
-      applyModalCategoryPillStyle(activePlayerIsAdult ? ADULT_CATEGORY : updatedCat);
+      activePlayerIsAdultFull = isAdultFullItem(updatedItem);
+      applyModalCategoryPillStyle(
+        activePlayerIsAdultFull ? ADULT_FULL_CATEGORY : (activePlayerIsAdult ? ADULT_CATEGORY : updatedCat)
+      );
+      const brandEl = document.getElementById("playerHeaderBrand");
+      if (brandEl) {
+        brandEl.textContent = activePlayerIsAdultFull
+          ? "18+ Adult Full"
+          : (activePlayerIsAdult ? "18+ Adult Vault" : "Reelgram");
+        brandEl.style.color = activePlayerIsAdultFull ? "#fda4af" : (activePlayerIsAdult ? "#fecaca" : "#ffffff");
+      }
+      syncModalVideoLayout();
     }
     renderStoryCategories();
     updateHomeCategorySwipeBanner();
@@ -2144,7 +2316,9 @@ function openAddReelModal(skipClipboardAutoDetect = false, forceAdult = false) {
   hideModalClipboardBanner();
   syncFloatingJobPillVisibility(false);
 
-  if (forceAdult || activeTab === "adult" || (activeTab === "profile" && profileSubTab === "adult")) {
+  if (activeTab === "profile" && profileSubTab === "adult" && profileAdultMode === "full" && !forceAdult) {
+    syncCategorySelectOptions(ADULT_FULL_CATEGORY);
+  } else if (forceAdult || activeTab === "adult" || (activeTab === "profile" && profileSubTab === "adult")) {
     syncCategorySelectOptions(ADULT_CATEGORY);
   } else {
     syncCategorySelectOptions();
@@ -2251,6 +2425,7 @@ async function handleLogout() {
 // ==================== CATEGORIES ====================
 function getCategoryBadgeClass(category) {
   const key = String(category || "General").trim().toLowerCase();
+  if (isAdultFullCategoryName(key)) return CATEGORY_COLOR_MAP["18+ adult full"];
   if (isAdultCategoryName(key)) return CATEGORY_COLOR_MAP.adult;
   if (CATEGORY_COLOR_MAP[key]) return CATEGORY_COLOR_MAP[key];
   let hash = 0;
@@ -2261,8 +2436,10 @@ function getCategoryBadgeClass(category) {
 function applyModalCategoryPillStyle(category) {
   const pillEl = document.getElementById("modalCategoryPill");
   if (!pillEl) return;
+  const isAdultFull = isAdultFullCategoryName(category);
   const isAdult = isAdultCategoryName(category);
-  pillEl.textContent = isAdult ? "18+ Adult ▶" : `${category || "General"} ▶`;
+  pillEl.textContent = isAdultFull ? "18+ Adult Full" : (isAdult ? "18+ Adult ▶" : `${category || "General"} ▶`);
+  pillEl.title = isAdultFull ? "Go to 18+ Full tab" : "Tap to swipe full-screen";
   pillEl.className = `rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${getCategoryBadgeClass(category)}`;
 }
 
@@ -2305,7 +2482,7 @@ function getNormalCategories() {
 }
 
 function getAllDropdownCategories() {
-  return [...BASE_CATEGORIES, ...getExtraCategories(), ADULT_CATEGORY];
+  return [...BASE_CATEGORIES, ...getExtraCategories(), ADULT_CATEGORY, ADULT_FULL_CATEGORY];
 }
 
 function syncCategorySelectOptions(selectedValue = null) {
@@ -2632,12 +2809,33 @@ function buildGridTile(reel, isAdultGrid = false) {
   const fallback = getPhotoFallbackUrl(reel);
   const title = getCleanTitle(reel);
   const isPhoto = isPhotoItem(reel);
-  const clickFn = `openPlayer('${escapeAttr(reel.id)}')`;
+  const clickFn = isAdultGrid
+    ? `openAdultTabFromDock('${escapeAttr(reel.id)}')`
+    : `openPlayer('${escapeAttr(reel.id)}')`;
   return `
     <button type="button" onclick="${clickFn}" class="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border ${isAdultGrid ? "border-red-400/25" : "border-white/15"} bg-white/5 cursor-pointer shadow-md">
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
       ${isAdultGrid ? `<span class="spatial-adult-badge absolute left-1.5 top-1.5">18+</span>` : ""}
       <span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
+    </button>`;
+}
+
+function buildAdultFullTile(reel) {
+  const thumb = getMediaThumbUrl(reel);
+  const fallback = getPhotoFallbackUrl(reel);
+  const title = getCleanTitle(reel);
+  const creator = (reel.ig_username || "").replace(/^@/, "");
+  const isPhoto = isPhotoItem(reel);
+  return `
+    <button type="button" onclick="openPlayer('${escapeAttr(reel.id)}')" class="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-rose-400/30 bg-white/5 text-left cursor-pointer shadow-md">
+      ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : `<div class="h-full w-full bg-gradient-to-br from-rose-950/60 via-neutral-900 to-black"></div>`}
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/25"></div>
+      <span class="spatial-adult-badge absolute left-1.5 top-1.5">FULL</span>
+      <span class="absolute right-1.5 top-1.5 rounded-full border border-white/25 bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
+      <div class="absolute inset-x-2 bottom-1.5 space-y-0.5">
+        <div class="line-clamp-1 text-[11px] font-bold text-white drop-shadow">${escapeHtml(title)}</div>
+        ${creator ? `<div class="truncate text-[9.5px] font-medium text-white/70">@${escapeHtml(creator)}</div>` : ""}
+      </div>
     </button>`;
 }
 
@@ -2662,12 +2860,14 @@ function renderExploreGrid() {
 
 function renderProfileTab() {
   const normalReels = getNormalReels();
-  const adultReels = getAdultReels();
+  const adultFullReels = getAdultFullReels();
+  const adultReelItems = getAdultReelItems();
+  const adultTotalCount = adultFullReels.length + adultReelItems.length;
   const catsCount = getNormalCategories().filter((c) => c !== "All").length;
 
   document.getElementById("profilePostsCount").textContent = String(normalReels.length);
   const adultCountEl = document.getElementById("profileAdultCount");
-  if (adultCountEl) adultCountEl.textContent = String(adultReels.length);
+  if (adultCountEl) adultCountEl.textContent = String(adultTotalCount);
   document.getElementById("profileCatsCount").textContent = String(catsCount);
 
   const email = currentSessionUser?.email || "";
@@ -2681,26 +2881,60 @@ function renderProfileTab() {
   if (postsBtn) postsBtn.classList.toggle("profile-subtab-active", profileSubTab === "posts");
   if (adultBtn) adultBtn.classList.toggle("profile-subtab-active", profileSubTab === "adult");
 
+  const isAdultTab = profileSubTab === "adult";
+  const isFullMode = isAdultTab && profileAdultMode === "full";
+  const adultModeBar = document.getElementById("profileAdultModeBar");
+  const btnFull = document.getElementById("profileAdultBtnFull");
+  const btnReels = document.getElementById("profileAdultBtnReels");
+  const fullCountEl = document.getElementById("profileAdultFullCount");
+  const reelsCountEl = document.getElementById("profileAdultReelsCount");
+
+  if (adultModeBar) adultModeBar.classList.toggle("hidden", !isAdultTab);
+  if (fullCountEl) fullCountEl.textContent = String(adultFullReels.length);
+  if (reelsCountEl) reelsCountEl.textContent = String(adultReelItems.length);
+
+  const activeModeCls =
+    "flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-500/80 to-rose-500/80 py-2 text-xs font-bold text-white shadow transition active:scale-[0.98] cursor-pointer";
+  const inactiveModeCls =
+    "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer";
+  if (btnFull) btnFull.className = isFullMode ? activeModeCls : inactiveModeCls;
+  if (btnReels) btnReels.className = !isFullMode ? activeModeCls : inactiveModeCls;
+  if (fullCountEl) {
+    fullCountEl.className = isFullMode
+      ? "rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums"
+      : "rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums";
+  }
+  if (reelsCountEl) {
+    reelsCountEl.className = !isFullMode
+      ? "rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums"
+      : "rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums";
+  }
+
   syncProfileDpUi();
 
-  const isAdultTab = profileSubTab === "adult";
-  const targetList = isAdultTab ? adultReels : normalReels;
+  const targetList = isAdultTab ? (isFullMode ? adultFullReels : adultReelItems) : normalReels;
   const grid = document.getElementById("profileReelsGrid");
   const empty = document.getElementById("profileEmptyState");
+
+  grid.className = isFullMode ? "grid grid-cols-2 gap-2 p-3" : "grid grid-cols-3 gap-1.5 p-3";
 
   if (!targetList.length) {
     grid.innerHTML = "";
     if (empty) {
-      empty.textContent = isAdultTab
-        ? "Abhi 18+ Adult section mein koi reel saved nahi hai."
-        : "Abhi koi normal post saved nahi hai.";
+      empty.textContent = isFullMode
+        ? "Abhi 18+ Adult Full category mein koi video saved nahi hai."
+        : (isAdultTab
+            ? "Abhi 18+ Adult Reels section mein koi reel saved nahi hai."
+            : "Abhi koi normal post saved nahi hai.");
       empty.classList.remove("hidden");
     }
     return;
   }
 
   empty?.classList.add("hidden");
-  grid.innerHTML = targetList.map((r) => buildGridTile(r, isAdultTab)).join("");
+  grid.innerHTML = isFullMode
+    ? targetList.map((r) => buildAdultFullTile(r)).join("")
+    : targetList.map((r) => buildGridTile(r, isAdultTab)).join("");
 }
 
 // ==================== DUPLICATE CHECK & ADD / UPLOAD ====================
@@ -3129,12 +3363,15 @@ async function finishCompletedJob(job, { kind, finalCategory, savedToAdult, url 
   const titleInput = document.getElementById("reelTitleInput");
   if (titleInput) titleInput.value = "";
 
+  const savedToAdultFull = isAdultFullCategoryName(finalCategory);
   showToast(
-    savedToAdult
-      ? (kind === "upload" ? "Uploaded in 18+ Adult Vault!" : "Saved in 18+ Adult Vault!")
-      : (savedCount > 1
-          ? `Saved ${savedCount} photos in ${finalCategory}!`
-          : (kind === "upload" ? `Uploaded in ${finalCategory}!` : `Saved in ${finalCategory}!`))
+    savedToAdultFull
+      ? (kind === "upload" ? "Uploaded in 18+ Adult Full!" : "Saved in 18+ Adult Full!")
+      : (savedToAdult
+          ? (kind === "upload" ? "Uploaded in 18+ Adult Vault!" : "Saved in 18+ Adult Vault!")
+          : (savedCount > 1
+              ? `Saved ${savedCount} photos in ${finalCategory}!`
+              : (kind === "upload" ? `Uploaded in ${finalCategory}!` : `Saved in ${finalCategory}!`)))
   );
 
   await fetchReels();
@@ -3144,13 +3381,12 @@ async function finishCompletedJob(job, { kind, finalCategory, savedToAdult, url 
     if (isAddModalOpen()) closeAddReelModal(false);
     resetProgressUI();
     if (wasModalOpen) {
-      if (savedToAdult) {
-        if (activeTab === "adult") {
-          openAdultTabFromDock(job?.reel?.id || null);
-        } else {
-          profileSubTab = "adult";
-          switchTab("profile");
-        }
+      if (savedToAdultFull) {
+        profileSubTab = "adult";
+        profileAdultMode = "full";
+        switchTab("profile");
+      } else if (savedToAdult) {
+        openAdultTabFromDock(job?.reel?.id || null);
       } else {
         switchTab("home");
       }
@@ -3167,7 +3403,7 @@ async function submitReelPayload({ url, customTitle, chosenCategory }) {
   }
   ensureProgressDom();
   const feedback = document.getElementById("formFeedback");
-  const finalCategory = isPornhubUrl(url) ? ADULT_CATEGORY : chosenCategory;
+  const finalCategory = isPornhubUrl(url) && !isAdultCategoryName(chosenCategory) ? ADULT_CATEGORY : chosenCategory;
   const savedToAdult = isAdultCategoryName(finalCategory) || isPornhubUrl(url);
 
   try { document.activeElement?.blur?.(); } catch (_) {}
@@ -3317,11 +3553,14 @@ async function handleAddReel(event) {
   }
 
   const url = document.getElementById("reelUrlInput").value.trim();
-  const finalCategory = isPornhubUrl(url) ? ADULT_CATEGORY : chosenCategory;
+  const finalCategory = isPornhubUrl(url) && !isAdultCategoryName(chosenCategory) ? ADULT_CATEGORY : chosenCategory;
   const existingMatch = findDuplicateReel(url);
   if (existingMatch) {
     pendingDuplicatePayload = { url, customTitle, chosenCategory: finalCategory };
-    document.getElementById("duplicateWarningText").textContent = `Already saved in ${isAdultItem(existingMatch) ? "18+ Adult" : (existingMatch.category || "General")}.`;
+    const existingLabel = isAdultFullItem(existingMatch)
+      ? "18+ Adult Full"
+      : (isAdultItem(existingMatch) ? "18+ Adult" : (existingMatch.category || "General"));
+    document.getElementById("duplicateWarningText").textContent = `Already saved in ${existingLabel}.`;
     document.getElementById("duplicateWarningBox").classList.remove("hidden");
     return;
   }
@@ -3400,6 +3639,7 @@ function openPlayer(reelId) {
   activePlayerReelId = reel.id;
   activePlayerIsPhoto = isPhotoItem(reel);
   activePlayerIsAdult = isAdultItem(reel);
+  activePlayerIsAdultFull = isAdultFullItem(reel);
 
   if (isSwipeTabActive()) {
     pauseAllReelsTabVideos(true);
@@ -3408,8 +3648,10 @@ function openPlayer(reelId) {
 
   const brandEl = document.getElementById("playerHeaderBrand");
   if (brandEl) {
-    brandEl.textContent = activePlayerIsAdult ? "18+ Adult Vault" : "Reelgram";
-    brandEl.style.color = activePlayerIsAdult ? "#fecaca" : "#ffffff";
+    brandEl.textContent = activePlayerIsAdultFull
+      ? "18+ Adult Full"
+      : (activePlayerIsAdult ? "18+ Adult Vault" : "Reelgram");
+    brandEl.style.color = activePlayerIsAdultFull ? "#fda4af" : (activePlayerIsAdult ? "#fecaca" : "#ffffff");
   }
 
   const creator = (reel.ig_username || (activePlayerIsAdult ? "@pornhub" : "@reelgram_creator")).replace(/^@/, "").trim();
@@ -3433,7 +3675,9 @@ function openPlayer(reelId) {
     modalInit.classList.remove("hidden");
   }
 
-  applyModalCategoryPillStyle(activePlayerIsAdult ? ADULT_CATEGORY : (reel.category || "General"));
+  applyModalCategoryPillStyle(
+    activePlayerIsAdultFull ? ADULT_FULL_CATEGORY : (activePlayerIsAdult ? ADULT_CATEGORY : (reel.category || "General"))
+  );
 
   const streamUrl = getStreamUrl(reel.id);
   const video = document.getElementById("modalVideo");
@@ -3463,6 +3707,7 @@ function openPlayer(reelId) {
       photoImg.onerror = () => handleImgFallback(photoImg, streamUrl);
       photoImg.src = thumb || streamUrl;
     }
+    syncModalVideoLayout();
     syncModalPlayOverlay();
   } else {
     if (photoImg) { photoImg.classList.add("hidden"); photoImg.classList.remove("is-zoomed"); photoImg.removeAttribute("src"); }
@@ -3480,6 +3725,10 @@ function openPlayer(reelId) {
     video.muted = false;
     video.defaultMuted = false;
     video.removeAttribute("muted");
+    video.playbackRate = 1;
+    const speedBtn = document.getElementById("modalSpeedBtn");
+    if (speedBtn) speedBtn.textContent = "1x";
+    syncModalVideoLayout();
 
     video.onerror = () => {
       if (video.dataset.closing === "1" || !video.getAttribute("src") || !activePlayerReelId) return;
@@ -3531,8 +3780,12 @@ function closePlayer(fromPopState = false) {
   isModalScrubbing = false;
   activePlayerIsPhoto = false;
   activePlayerIsAdult = false;
+  activePlayerIsAdultFull = false;
   setModalVideoLoading();
   document.getElementById("modalScrubberPopup")?.classList.add("hidden");
+  document.getElementById("modalSeekFeedback")?.classList.add("hidden");
+  const speedBtn = document.getElementById("modalSpeedBtn");
+  if (speedBtn) speedBtn.textContent = "1x";
 
   const video = document.getElementById("modalVideo");
   video.dataset.closing = "1";
