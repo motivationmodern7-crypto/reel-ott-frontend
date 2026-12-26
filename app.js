@@ -1320,7 +1320,8 @@ function updateReelsScrubPosition(clientX, idx, commitJump = false) {
   }
   if (!commitJump && popup && dur > 0) {
     popup.classList.remove("hidden");
-    const appRect = document.getElementById("tabReels").getBoundingClientRect();
+    const frameEl = document.getElementById("reelsViewportFrame") || document.getElementById("tabReels");
+    const appRect = frameEl.getBoundingClientRect();
     const halfW = (popup.offsetWidth || 88) / 2 + 6;
     const rawX = clientX - appRect.left;
     popup.style.left = `${Math.min(appRect.width - halfW, Math.max(halfW, rawX))}px`;
@@ -2292,18 +2293,25 @@ function syncProfileDpUi() {
   const bigLetter = document.getElementById("profileAvatarLetter");
   const navImg = document.getElementById("navIconProfileImg");
   const navFallback = document.getElementById("navIconProfileFallback");
+  const deskImg = document.getElementById("deskProfileImg");
+  const deskFallback = document.getElementById("deskProfileFallback");
   if (bigLetter) bigLetter.textContent = letter;
   if (navFallback) navFallback.textContent = letter;
+  if (deskFallback) deskFallback.textContent = letter;
   if (dpUrl) {
     if (bigImg) { bigImg.src = dpUrl; bigImg.classList.remove("hidden"); }
     if (bigLetter) bigLetter.classList.add("hidden");
     if (navImg) { navImg.src = dpUrl; navImg.classList.remove("hidden"); }
     if (navFallback) navFallback.classList.add("hidden");
+    if (deskImg) { deskImg.src = dpUrl; deskImg.classList.remove("hidden"); }
+    if (deskFallback) deskFallback.classList.add("hidden");
   } else {
     if (bigImg) bigImg.classList.add("hidden");
     if (bigLetter) bigLetter.classList.remove("hidden");
     if (navImg) navImg.classList.add("hidden");
     if (navFallback) navFallback.classList.remove("hidden");
+    if (deskImg) deskImg.classList.add("hidden");
+    if (deskFallback) deskFallback.classList.remove("hidden");
   }
 }
 
@@ -2520,7 +2528,7 @@ function renderReelsTab() {
     const scrubberMarkup = isPhoto
       ? ""
       : `
-        <div id="${trackId}" style="touch-action: none;" ontouchstart="handleReelsScrubStart(event, ${idx})" ontouchmove="handleReelsScrubMove(event, ${idx})" ontouchend="handleReelsScrubEnd(event, ${idx})" ontouchcancel="handleReelsScrubEnd(event, ${idx})" onmousedown="handleReelsScrubStart(event, ${idx})" onmousemove="handleReelsScrubMove(event, ${idx})" onmouseup="handleReelsScrubEnd(event, ${idx})" class="absolute bottom-[72px] left-4 right-4 z-20 flex h-6 cursor-pointer items-center">
+        <div id="${trackId}" style="touch-action: none;" ontouchstart="handleReelsScrubStart(event, ${idx})" ontouchmove="handleReelsScrubMove(event, ${idx})" ontouchend="handleReelsScrubEnd(event, ${idx})" ontouchcancel="handleReelsScrubEnd(event, ${idx})" onmousedown="handleReelsScrubStart(event, ${idx})" onmousemove="handleReelsScrubMove(event, ${idx})" onmouseup="handleReelsScrubEnd(event, ${idx})" class="absolute bottom-[72px] lg:bottom-3 left-4 right-4 z-20 flex h-6 cursor-pointer items-center">
           <div id="${wrapId}" class="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all"><div id="${barId}" class="h-full w-0 rounded-full bg-white"></div></div>
         </div>`;
 
@@ -2528,7 +2536,7 @@ function renderReelsTab() {
       <div data-reel-id="${escapeAttr(id)}" data-slide-idx="${idx}" data-active="0" class="reel-snap-slide relative flex h-full w-full snap-start snap-always items-center justify-center overflow-hidden bg-black">
         ${mediaMarkup}
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
-        <div class="absolute bottom-[98px] left-4 right-16 z-10 space-y-2 text-white">
+        <div class="absolute bottom-[98px] lg:bottom-11 left-4 right-16 z-10 space-y-2 text-white">
           <div class="flex items-center gap-2">
             <button type="button" onclick="openCreatorSwipeMode('${escapeAttr(fullCreator)}', null, '${creatorClickScope}')" class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px] cursor-pointer">
               <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black bg-neutral-800 text-xs font-bold">
@@ -2542,7 +2550,7 @@ function renderReelsTab() {
           </div>
           <p class="line-clamp-2 text-[12.5px] leading-snug text-white/90 drop-shadow">${escapeHtml(title)}</p>
         </div>
-        <div class="absolute bottom-[100px] right-3.5 z-10 flex flex-col items-center gap-2.5">
+        <div class="absolute bottom-[100px] lg:bottom-11 right-3.5 z-10 flex flex-col items-center gap-2.5">
           <button type="button" onclick="openPlayer('${escapeAttr(id)}')" title="People / Details" class="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-xl hover:bg-black/60 active:scale-90 transition cursor-pointer">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </button>
@@ -2572,6 +2580,17 @@ function renderReelsTab() {
   }
 
   activateReelSlide(startIdx, false);
+}
+
+function stepReelSlide(delta) {
+  const container = document.getElementById("reelsSnapContainer");
+  if (!container || !currentRenderedSwipeReels.length) return;
+  const cur = activeReelSlideIdx >= 0 ? activeReelSlideIdx : 0;
+  const next = Math.max(0, Math.min(currentRenderedSwipeReels.length - 1, cur + delta));
+  if (next === cur) return;
+  const slide = container.querySelector(`.reel-snap-slide[data-slide-idx="${next}"]`);
+  if (slide) slide.scrollIntoView({ behavior: "smooth" });
+  activateReelSlide(next, false);
 }
 
 // ==================== TAB NAVIGATION ====================
@@ -2612,6 +2631,14 @@ function switchTab(tab, fromPopState = false) {
   const adultBadge = document.getElementById("navIconAdult");
   if (adultBtn) adultBtn.classList.toggle("adult-nav-active", valid === "adult");
   if (adultBadge) adultBadge.classList.toggle("is-active", valid === "adult");
+
+  // Sync Desktop Left Glass Sidebar active highlight
+  ["home", "reels", "search", "profile"].forEach((t) => {
+    const dBtn = document.getElementById(`deskNav${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (dBtn) dBtn.classList.toggle("is-active", t === valid);
+  });
+  const dAdult = document.getElementById("deskNavAdult");
+  if (dAdult) dAdult.classList.toggle("is-adult-active", valid === "adult");
 
   const homeIcon = document.getElementById("navIconHome");
   homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
@@ -3149,7 +3176,7 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
   const isPhoto = isPhotoItem(reel);
 
   return `
-    <div onclick="openPlayer('${escapeAttr(id)}')" class="group relative ${isTallHero ? "row-span-2 min-h-[268px]" : "aspect-[4/3.5]"} w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/18 bg-gradient-to-br from-indigo-900/60 via-rose-900/40 to-neutral-900 shadow-[0_12px_30px_rgba(0,0,0,0.5)]">
+    <div onclick="openPlayer('${escapeAttr(id)}')" class="group relative ${isTallHero ? "row-span-2 min-h-[268px] lg:col-span-2 lg:min-h-[380px] lg:max-h-[450px]" : "aspect-[4/3.5] lg:aspect-[16/10]"} w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/18 bg-gradient-to-br from-indigo-900/60 via-rose-900/40 to-neutral-900 shadow-[0_12px_30px_rgba(0,0,0,0.5)]">
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />` : ""}
       <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25"></div>
       ${isPhoto ? `<span class="spatial-photo-badge absolute top-2 left-2 z-10">Photo</span>` : ""}
@@ -3262,36 +3289,36 @@ function renderHomeFeed() {
   empty.classList.add("hidden");
 
   if (selectedCreator) {
-    feed.className = "grid grid-cols-3 gap-1.5 p-3";
+    feed.className = "grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:px-0 lg:py-4";
     feed.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
     return;
   }
 
-  feed.className = "space-y-4 px-3.5 pt-3";
+  feed.className = "space-y-4 px-3.5 pt-3 lg:space-y-7 lg:px-0 lg:pt-5";
   const countLabel = selectedMediaType === "photo" ? `${filtered.length} Photos` : selectedMediaType === "video" ? `${filtered.length} Reels` : `${filtered.length} Posts`;
   const bentoReels = filtered.slice(0, 3);
   const bentoHtml = bentoReels.length >= 3
     ? `
-      <section class="space-y-2.5">
+      <section class="space-y-2.5 lg:space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
+          <h2 class="text-[15px] lg:text-[17px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">${countLabel}</span>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4">
           ${buildBentoMemoryCard(bentoReels[0], true)}
-          <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-2.5 lg:gap-4">
             ${buildBentoMemoryCard(bentoReels[1], false)}
             ${buildBentoMemoryCard(bentoReels[2], false)}
           </div>
         </div>
       </section>`
     : `
-      <section class="space-y-2.5">
+      <section class="space-y-2.5 lg:space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[15px] font-bold tracking-tight text-white">Featured Memories</h2>
+          <h2 class="text-[15px] lg:text-[17px] font-bold tracking-tight text-white">Featured Memories</h2>
           <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">${countLabel}</span>
         </div>
-        <div class="grid grid-cols-${bentoReels.length === 1 ? "1" : "2"} gap-2.5">
+        <div class="grid grid-cols-${bentoReels.length === 1 ? "1" : "2"} gap-2.5 lg:grid-cols-3 lg:gap-4">
           ${bentoReels.map((r) => buildBentoMemoryCard(r, false)).join("")}
         </div>
       </section>`;
@@ -3301,10 +3328,10 @@ function renderHomeFeed() {
     ? `
       <section class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <h3 class="text-[14px] font-bold tracking-tight text-white">Recently Saved</h3>
+          <h3 class="text-[14px] lg:text-[16px] font-bold tracking-tight text-white">Recently Saved</h3>
           <span class="text-[11px] text-white/45">${remaining.length} more</span>
         </div>
-        <div class="space-y-3.5">${remaining.map(buildSpatialFeedCard).join("")}</div>
+        <div class="space-y-3.5 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-4 lg:space-y-0">${remaining.map(buildSpatialFeedCard).join("")}</div>
       </section>`
     : "";
 
@@ -3423,7 +3450,9 @@ function renderProfileTab() {
   const grid = document.getElementById("profileReelsGrid");
   const empty = document.getElementById("profileEmptyState");
 
-  grid.className = isFullMode ? "grid grid-cols-2 gap-2 p-3" : "grid grid-cols-3 gap-1.5 p-3";
+  grid.className = isFullMode
+    ? "grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-3.5 lg:px-0 lg:py-4"
+    : "grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:px-0 lg:py-4";
 
   if (!targetList.length) {
     grid.innerHTML = "";
@@ -3684,15 +3713,18 @@ function makeJobError(message) {
 }
 
 function syncDockAddBadge() {
-  const badge = document.getElementById("navAddJobBadge");
-  if (!badge) return;
   const activeCount = getActiveRgJobs().length;
-  if (activeCount > 0) {
-    badge.textContent = activeCount > 9 ? "9+" : String(activeCount);
-    badge.classList.remove("hidden");
-  } else {
-    badge.classList.add("hidden");
-  }
+  const label = activeCount > 9 ? "9+" : String(activeCount);
+  ["navAddJobBadge", "deskAddJobBadge"].forEach((id) => {
+    const badge = document.getElementById(id);
+    if (!badge) return;
+    if (activeCount > 0) {
+      badge.textContent = label;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  });
 }
 
 function syncFloatingJobPillVisibility(forceShow = null) {
@@ -4865,6 +4897,22 @@ async function initApp() {
   }
   await fetchReels();
   resumeActiveJobIfAny();
+
+  if (!window.__rgReelsKeyBound) {
+    window.__rgReelsKeyBound = true;
+    window.addEventListener("keydown", (e) => {
+      if (!isSwipeTabActive() || activePlayerReelId) return;
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        stepReelSlide(1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        stepReelSlide(-1);
+      }
+    });
+  }
 
   if (!sharedUrl) checkClipboardForMediaLink("focus");
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkClipboardForMediaLink("focus"); });
