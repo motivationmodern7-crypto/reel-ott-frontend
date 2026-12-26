@@ -24,6 +24,62 @@
 
   <!-- Custom Spatial Glass Styles -->
   <link rel="stylesheet" href="./style.css?v=3.2" />
+  <style>
+    @media (min-width: 1024px) {
+      #appShell {
+        max-width: none !important;
+        padding-left: 236px;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        box-shadow: none !important;
+      }
+      #floatingClipboardPill,
+      #rgFloatingJobPill {
+        left: auto !important;
+        right: 24px !important;
+        bottom: 24px !important;
+        transform: none !important;
+        width: 360px !important;
+        max-width: 360px !important;
+      }
+      #igToast {
+        left: calc(50% + 118px) !important;
+        top: 20px !important;
+      }
+      .desk-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 16px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.68);
+        border: 1px solid transparent;
+        transition: all 0.16s ease;
+        cursor: pointer;
+        text-align: left;
+      }
+      .desk-nav-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+      .desk-nav-item.is-active {
+        background: linear-gradient(135deg, rgba(244, 63, 94, 0.22), rgba(99, 102, 241, 0.2));
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      }
+      .desk-nav-item.is-adult-active {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(190, 18, 60, 0.22));
+        border-color: rgba(248, 113, 113, 0.45);
+        color: #fecaca;
+        font-weight: 700;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-dvh text-white selection:bg-rose-500/30">
 
@@ -31,11 +87,110 @@
   <input id="importJsonInput" type="file" accept="application/json,.json" onchange="handleJsonImportFile(event)" class="hidden" />
   <input id="profileDpInput" type="file" accept="image/*" onchange="handleProfileDpUpload(event)" class="hidden" />
 
-  <!-- ==================== APPLE SPATIAL GLASS MOBILE APP SHELL ==================== -->
+  <!-- ==================== DESKTOP LEFT GLASS SIDEBAR (>= 1024px ONLY) ==================== -->
+  <aside
+    id="desktopSidebar"
+    class="hidden lg:flex fixed left-0 top-0 bottom-0 z-40 w-[236px] flex-col justify-between border-r border-white/10 bg-[#090a10]/90 px-3.5 py-5 backdrop-blur-2xl"
+  >
+    <div class="space-y-5">
+      <button
+        type="button"
+        onclick="goHomeAndReset()"
+        class="flex w-full items-center gap-3 rounded-2xl px-2.5 py-1.5 text-left hover:bg-white/5 transition cursor-pointer"
+      >
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 text-sm font-black text-white shadow-lg shadow-rose-500/30">
+          ▶
+        </span>
+        <div class="min-w-0">
+          <div class="text-[18px] font-extrabold leading-tight tracking-tight text-white">Reelgram</div>
+          <div class="text-[10.5px] font-medium text-white/45">Spatial Media Vault</div>
+        </div>
+      </button>
+
+      <nav class="space-y-1.5" aria-label="Desktop Navigation">
+        <button id="deskNavHome" type="button" onclick="switchTab('home')" class="desk-nav-item is-active">
+          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button id="deskNavReels" type="button" onclick="openReelsTabFromDock()" class="desk-nav-item">
+          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="3" x2="7" y2="9"></line>
+            <line x1="16" y1="3" x2="14" y2="9"></line>
+            <polygon points="10 12 16 15.5 10 19 10 12" fill="currentColor" stroke="none"></polygon>
+          </svg>
+          <span>Reels</span>
+        </button>
+
+        <button id="deskNavAdult" type="button" onclick="openAdultTabFromDock()" class="desk-nav-item">
+          <span class="flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded-full border border-red-400/50 bg-red-500/20 px-1.5 text-[10px] font-extrabold text-red-300">
+            18+
+          </span>
+          <span>Adult Vault</span>
+        </button>
+
+        <button id="deskNavSearch" type="button" onclick="switchTab('search')" class="desk-nav-item">
+          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Search</span>
+        </button>
+
+        <button id="deskNavProfile" type="button" onclick="switchTab('profile')" class="desk-nav-item">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white/15">
+            <img id="deskProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
+            <span id="deskProfileFallback" class="text-[10px] font-bold text-white">G</span>
+          </span>
+          <span>Profile</span>
+        </button>
+      </nav>
+
+      <button
+        type="button"
+        onclick="openAddReelModal()"
+        class="relative flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-500 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-rose-500/25 hover:brightness-110 active:scale-[0.98] transition cursor-pointer"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Add / Upload</span>
+        <span id="deskAddJobBadge" class="hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-neutral-950 shadow">0</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 border-t border-white/10 pt-3.5">
+      <button
+        type="button"
+        onclick="fetchReels()"
+        title="Sync Reels & Photos"
+        class="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] py-2 text-[11px] font-semibold text-white/80 hover:bg-white/15 hover:text-white transition cursor-pointer"
+      >
+        <span>↻</span>
+        <span>Sync</span>
+      </button>
+      <button
+        type="button"
+        onclick="exportJsonBackup()"
+        title="Export JSON Backup"
+        class="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] py-2 text-[11px] font-semibold text-white/80 hover:bg-white/15 hover:text-white transition cursor-pointer"
+      >
+        <span>↓</span>
+        <span>Backup</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== APPLE SPATIAL GLASS APP SHELL (MOBILE + DESKTOP) ==================== -->
   <div id="appShell" class="spatial-shell mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-clip sm:border-x sm:border-white/15 sm:shadow-[0_24px_90px_rgba(0,0,0,0.85)]">
 
     <!-- Compact Native App Top Bar (Hidden in Full-Screen Reels / 18+ Tab) -->
-    <header id="mainTopHeader" class="safe-top-header sticky top-0 z-30 border-b border-white/[0.07] bg-[#0b0c12]/75 px-4 pb-2.5 backdrop-blur-2xl">
+    <header id="mainTopHeader" class="safe-top-header lg:hidden sticky top-0 z-30 border-b border-white/[0.07] bg-[#0b0c12]/75 px-4 pb-2.5 backdrop-blur-2xl">
       <div class="flex h-9 items-center justify-between">
         <button
           type="button"
@@ -139,8 +294,10 @@
     </div>
 
     <!-- ==================== TAB 1: HOME (NON-ADULT ONLY) ==================== -->
-    <main id="tabHome" class="flex-1 pb-24">
-      <div class="px-3.5 pt-2.5 pb-1">
+    <main id="tabHome" class="flex-1 pb-24 lg:pb-12">
+      <div class="lg:mx-auto lg:max-w-[1280px] lg:px-7 lg:pt-5">
+      <div class="lg:flex lg:items-center lg:justify-between lg:gap-4">
+      <div class="px-3.5 pt-2.5 pb-1 lg:min-w-0 lg:flex-1 lg:px-0 lg:py-0">
         <div class="spatial-island flex items-center gap-1.5 rounded-full p-1">
           <div id="storyCategoryStrip" class="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar"></div>
           <button
@@ -155,7 +312,7 @@
       </div>
 
       <!-- Media Type Filter Bar (All / Reels / Photos) -->
-      <div class="px-3.5 pt-2">
+      <div class="px-3.5 pt-2 lg:w-[270px] lg:shrink-0 lg:px-0 lg:pt-0">
         <div id="mediaFilterBar" class="spatial-glass grid grid-cols-3 gap-1 rounded-2xl p-1">
           <button
             id="mediaFilterBtnAll"
@@ -207,8 +364,10 @@
         </div>
       </div>
 
+      </div>
+
       <!-- Category Quick Full-Screen Swipe Bar -->
-      <div id="homeCategorySwipeBanner" class="mx-3.5 mt-2.5 hidden items-center justify-between rounded-2xl border border-rose-400/30 bg-gradient-to-r from-rose-500/20 via-purple-500/15 to-indigo-500/20 px-3.5 py-2 backdrop-blur-xl">
+      <div id="homeCategorySwipeBanner" class="mx-3.5 mt-2.5 lg:mx-0 lg:mt-4 hidden items-center justify-between rounded-2xl border border-rose-400/30 bg-gradient-to-r from-rose-500/20 via-purple-500/15 to-indigo-500/20 px-3.5 py-2 backdrop-blur-xl">
         <div class="min-w-0">
           <div id="homeCategorySwipeTitle" class="truncate text-xs font-bold text-white">Bikini</div>
           <div id="homeCategorySwipeCount" class="text-[11px] text-white/65">0 Posts</div>
@@ -224,7 +383,7 @@
       </div>
 
       <!-- Creator Profile Banner -->
-      <div id="activeCreatorBanner" class="mx-3.5 mt-2.5 hidden items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs backdrop-blur-xl">
+      <div id="activeCreatorBanner" class="mx-3.5 mt-2.5 lg:mx-0 lg:mt-4 hidden items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs backdrop-blur-xl">
         <span id="activeCreatorText" class="truncate font-semibold text-white"></span>
         <div class="flex shrink-0 items-center gap-1.5">
           <button
@@ -244,125 +403,157 @@
         </div>
       </div>
 
-      <div id="homeReelsFeed" class="space-y-4 px-3.5 pt-3"></div>
+      <div id="homeReelsFeed" class="space-y-4 px-3.5 pt-3 lg:space-y-7 lg:px-0 lg:pt-5"></div>
       <div id="homeEmptyState" class="hidden px-6 py-24 text-center text-sm text-white/45">
-        Is filter mein koi post nahi mili. Neeche <span class="font-bold text-white">+</span> button dabakar nayi reel ya photo add karein.
+        Is filter mein koi post nahi mili. <span class="font-bold text-white">+</span> button dabakar nayi reel ya photo add karein.
+      </div>
       </div>
     </main>
 
     <!-- ==================== TAB 2: SEARCH / EXPLORE (NON-ADULT ONLY) ==================== -->
-    <main id="tabSearch" class="hidden flex-1 pb-24">
-      <div class="sticky top-[56px] z-20 space-y-2.5 border-b border-white/10 bg-[#0b0c12]/85 px-3.5 py-3 backdrop-blur-2xl">
-        <div class="relative">
-          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            id="searchInput"
-            type="text"
-            oninput="renderExploreGrid()"
-            placeholder="Search title or @creator..."
-            class="w-full rounded-2xl border border-white/15 bg-white/10 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-white/45 focus:border-white/35 focus:bg-white/15 focus:outline-none transition"
-          />
+    <main id="tabSearch" class="hidden flex-1 pb-24 lg:pb-12">
+      <div class="sticky top-[56px] lg:top-0 z-20 border-b border-white/10 bg-[#0b0c12]/85 backdrop-blur-2xl">
+        <div class="space-y-2.5 px-3.5 py-3 lg:mx-auto lg:max-w-[1280px] lg:px-7 lg:py-4">
+          <div class="relative lg:max-w-[540px]">
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              oninput="renderExploreGrid()"
+              placeholder="Search title or @creator..."
+              class="w-full rounded-2xl border border-white/15 bg-white/10 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-white/45 focus:border-white/35 focus:bg-white/15 focus:outline-none transition"
+            />
+          </div>
+          <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
         </div>
-        <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <div id="exploreGrid" class="grid grid-cols-3 gap-1.5 p-3"></div>
-      <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-white/45">
-        Is search mein koi post nahi mili.
+      <div class="lg:mx-auto lg:max-w-[1280px] lg:px-4">
+        <div id="exploreGrid" class="grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:p-6"></div>
+        <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-white/45">
+          Is search mein koi post nahi mili.
+        </div>
       </div>
     </main>
 
     <!-- ==================== TAB 3: FULL-SCREEN SWIPE FEED (NORMAL REELS & 18+ VAULT) ==================== -->
-    <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black">
-      <div class="safe-reels-overlay pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pb-5 text-white">
-        <div class="flex items-center justify-between">
-          <button
-            type="button"
-            onclick="openAddReelModal()"
-            title="Add Reel / Photo"
-            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
-          >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-
-          <div class="flex items-center gap-2">
-            <span id="reelsActiveModeBadge" class="spatial-island rounded-full px-3.5 py-1 text-xs font-bold text-white">
-              All
-            </span>
+    <main id="tabReels" class="hidden relative h-dvh w-full overflow-hidden bg-black lg:flex lg:items-center lg:justify-center lg:bg-[#06070c] lg:px-8 lg:py-4">
+      <div id="reelsViewportFrame" class="relative h-full w-full overflow-hidden bg-black lg:h-[calc(100dvh-32px)] lg:max-h-[920px] lg:max-w-[460px] lg:rounded-[28px] lg:border lg:border-white/15 lg:shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+        <div class="safe-reels-overlay pointer-events-none absolute top-0 left-0 right-0 z-20 space-y-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3.5 pb-5 text-white">
+          <div class="flex items-center justify-between">
             <button
-              id="reelsResetFilterBtn"
               type="button"
-              onclick="resetReelsSwipeFilter()"
-              class="pointer-events-auto hidden rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow hover:bg-rose-500 active:scale-95 transition cursor-pointer"
+              onclick="openAddReelModal()"
+              title="Add Reel / Photo"
+              class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
             >
-              ✕ All
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <span id="reelsActiveModeBadge" class="spatial-island rounded-full px-3.5 py-1 text-xs font-bold text-white">
+                All
+              </span>
+              <button
+                id="reelsResetFilterBtn"
+                type="button"
+                onclick="resetReelsSwipeFilter()"
+                class="pointer-events-auto hidden rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow hover:bg-rose-500 active:scale-95 transition cursor-pointer"
+              >
+                ✕ All
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onclick="toggleReelsMute(event)"
+              title="Mute / Unmute"
+              class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
+            >
+              <svg class="reel-mute-svg h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
             </button>
           </div>
 
-          <button
-            type="button"
-            onclick="toggleReelsMute(event)"
-            title="Mute / Unmute"
-            class="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
-          >
-            <svg class="reel-mute-svg h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
-          </button>
+          <div
+            id="reelsQuickFilterStrip"
+            class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          ></div>
+        </div>
+
+        <!-- Floating Live Scene Preview Card for Full-Screen Scrubber -->
+        <div
+          id="reelsScrubberPopup"
+          class="pointer-events-none hidden absolute bottom-[102px] lg:bottom-[46px] z-30 w-[88px] overflow-hidden rounded-2xl border-2 border-white/85 bg-neutral-950 shadow-[0_14px_34px_rgba(0,0,0,0.85)]"
+          style="left: 50%; transform: translateX(-50%);"
+        >
+          <div class="relative aspect-[9/16] w-full bg-black">
+            <video
+              id="reelsScrubberPreviewVid"
+              muted
+              playsinline
+              webkit-playsinline
+              preload="none"
+              class="h-full w-full object-cover"
+            ></video>
+            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent py-1 text-center">
+              <span id="reelsScrubberTimeBadge" class="text-[10px] font-extrabold tracking-wide text-white">0:00</span>
+            </div>
+          </div>
         </div>
 
         <div
-          id="reelsQuickFilterStrip"
-          class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          id="reelsSnapContainer"
+          class="h-full w-full snap-y snap-mandatory overflow-y-scroll no-scrollbar"
         ></div>
-      </div>
 
-      <!-- Floating Live Scene Preview Card for Full-Screen Scrubber -->
-      <div
-        id="reelsScrubberPopup"
-        class="pointer-events-none hidden fixed bottom-[102px] z-30 w-[88px] overflow-hidden rounded-2xl border-2 border-white/85 bg-neutral-950 shadow-[0_14px_34px_rgba(0,0,0,0.85)]"
-        style="left: 50%; transform: translateX(-50%);"
-      >
-        <div class="relative aspect-[9/16] w-full bg-black">
-          <video
-            id="reelsScrubberPreviewVid"
-            muted
-            playsinline
-            webkit-playsinline
-            preload="none"
-            class="h-full w-full object-cover"
-          ></video>
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent py-1 text-center">
-            <span id="reelsScrubberTimeBadge" class="text-[10px] font-extrabold tracking-wide text-white">0:00</span>
-          </div>
+        <div id="reelsEmptyState" class="hidden flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-white/70">
+          <p id="reelsEmptyText">Is filter mein koi post nahi hai.</p>
+          <button
+            id="reelsEmptyActionBtn"
+            type="button"
+            onclick="resetReelsSwipeFilter()"
+            class="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 cursor-pointer"
+          >
+            Show All Posts
+          </button>
         </div>
       </div>
 
-      <div
-        id="reelsSnapContainer"
-        class="h-full w-full snap-y snap-mandatory overflow-y-scroll no-scrollbar"
-      ></div>
-
-      <div id="reelsEmptyState" class="hidden flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-white/70">
-        <p id="reelsEmptyText">Is filter mein koi post nahi hai.</p>
+      <!-- Desktop Up / Down Reel Controls -->
+      <div class="hidden lg:flex ml-5 flex-col items-center gap-3">
         <button
-          id="reelsEmptyActionBtn"
           type="button"
-          onclick="resetReelsSwipeFilter()"
-          class="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 cursor-pointer"
+          onclick="stepReelSlide(-1)"
+          title="Previous Reel (↑)"
+          class="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
         >
-          Show All Posts
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+        <button
+          type="button"
+          onclick="stepReelSlide(1)"
+          title="Next Reel (↓)"
+          class="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-xl hover:bg-white/20 active:scale-90 transition cursor-pointer"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
         </button>
       </div>
     </main>
 
     <!-- ==================== TAB 4: REELGRAM PROFILE (POSTS | 18+ ADULT SUB-TABS) ==================== -->
-    <main id="tabProfile" class="hidden flex-1 pb-24">
-      <div class="px-3.5 py-3.5 space-y-3.5">
+    <main id="tabProfile" class="hidden flex-1 pb-24 lg:pb-12">
+      <div class="lg:mx-auto lg:max-w-[1200px] lg:px-7 lg:pt-6">
+      <div class="px-3.5 py-3.5 space-y-3.5 lg:px-0 lg:py-0 lg:mb-5 lg:max-w-[740px]">
         <div class="spatial-glass flex items-center justify-between gap-4 rounded-3xl p-4">
           <button
             type="button"
@@ -482,8 +673,8 @@
       </div>
 
       <!-- 18+ Adult Sub-Mode Buttons: Full Videos vs 18+ Reels -->
-      <div id="profileAdultModeBar" class="hidden px-3 pt-3">
-        <div class="spatial-glass grid grid-cols-2 gap-1.5 rounded-2xl p-1">
+      <div id="profileAdultModeBar" class="hidden px-3 pt-3 lg:px-0 lg:pt-4">
+        <div class="spatial-glass grid grid-cols-2 gap-1.5 rounded-2xl p-1 lg:max-w-[360px]">
           <button
             id="profileAdultBtnFull"
             type="button"
@@ -515,16 +706,17 @@
         </div>
       </div>
 
-      <div id="profileReelsGrid" class="grid grid-cols-3 gap-1.5 p-3"></div>
+      <div id="profileReelsGrid" class="grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:px-0 lg:py-4"></div>
       <div id="profileEmptyState" class="hidden px-6 py-16 text-center text-xs text-white/45">
         Is section mein abhi koi post saved nahi hai.
+      </div>
       </div>
     </main>
 
     <!-- ==================== COMPACT FLOATING GLASS BOTTOM DOCK (WITH 18+ ICON) ==================== -->
     <nav
       id="bottomNavBar"
-      class="safe-bottom-float spatial-dock fixed left-1/2 z-40 grid h-[54px] w-[calc(100%-32px)] max-w-[366px] -translate-x-1/2 grid-cols-6 place-items-center rounded-full px-1.5 text-white transition-all duration-300"
+      class="safe-bottom-float lg:hidden spatial-dock fixed left-1/2 z-40 grid h-[54px] w-[calc(100%-32px)] max-w-[366px] -translate-x-1/2 grid-cols-6 place-items-center rounded-full px-1.5 text-white transition-all duration-300"
     >
       <button
         id="navBtnHome"
@@ -687,7 +879,7 @@
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 sm:p-4 backdrop-blur-md"
     onclick="if(event.target.id==='addReelModal') closeAddReelModal()"
   >
-    <div onclick="event.stopPropagation()" class="spatial-modal max-h-[90dvh] w-full max-w-[430px] overflow-y-auto no-scrollbar rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
+    <div onclick="event.stopPropagation()" class="spatial-modal max-h-[90dvh] w-full max-w-[430px] sm:max-w-[500px] overflow-y-auto no-scrollbar rounded-t-[28px] sm:rounded-3xl p-5 text-white space-y-4">
       <div class="mx-auto h-1 w-10 rounded-full bg-white/25 sm:hidden"></div>
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <h3 class="text-sm font-bold text-white">Add to Reelgram</h3>
@@ -890,9 +1082,9 @@
     <div
       id="playerModalCard"
       onclick="event.stopPropagation()"
-      class="spatial-modal relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] flex-col overflow-hidden sm:rounded-[30px] text-white"
+      class="spatial-modal relative flex h-dvh sm:h-auto sm:max-h-[94dvh] w-full max-w-[430px] lg:h-[88dvh] lg:max-h-[840px] lg:max-w-[1080px] flex-col overflow-hidden sm:rounded-[30px] text-white"
     >
-      <div class="safe-top-header flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0d0e16]/85 px-4 pb-2.5 backdrop-blur-xl">
+      <div class="safe-top-header flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0d0e16]/85 px-4 pb-2.5 lg:py-3 backdrop-blur-xl">
         <button type="button" onclick="closePlayer()" class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/20 cursor-pointer">← Back</button>
         <span id="playerHeaderBrand" class="text-base font-extrabold tracking-tight text-white">Reelgram</span>
         <button
@@ -909,8 +1101,8 @@
         </button>
       </div>
 
-      <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar">
-        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
+      <div id="modalScrollBody" class="flex-1 overflow-y-auto no-scrollbar lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr_auto] lg:overflow-hidden lg:min-h-0">
+        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-white/10">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="spatial-ring h-9 w-9 shrink-0 rounded-full p-[2px]">
               <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#0e1018] bg-white/10">
@@ -933,7 +1125,7 @@
         <div
           id="modalMediaStage"
           onclick="toggleModalVideoPlay()"
-          class="relative flex aspect-[9/16] max-h-[56dvh] w-full cursor-pointer items-center justify-center overflow-hidden bg-black"
+          class="relative flex aspect-[9/16] max-h-[56dvh] w-full cursor-pointer items-center justify-center overflow-hidden bg-black lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:aspect-auto lg:h-full lg:max-h-none lg:min-h-0"
         >
           <img
             id="modalPhotoImg"
@@ -1019,7 +1211,7 @@
         </div>
 
         <!-- Interactive Scene Scrubber Bar + 10s Skip Controls -->
-        <div id="modalScrubberBar" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2.5 text-white select-none space-y-2">
+        <div id="modalScrubberBar" class="relative border-b border-white/10 bg-[#08090e] px-3.5 py-2.5 text-white select-none space-y-2 lg:col-start-1 lg:row-start-3 lg:border-b-0 lg:border-t lg:px-5 lg:py-3">
           <div class="relative flex items-center gap-2.5">
             <!-- Floating Live Video Frame Preview Popup -->
             <div
@@ -1120,6 +1312,7 @@
           </div>
         </div>
 
+        <div class="lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:flex lg:flex-col lg:overflow-y-auto lg:border-l lg:border-white/10 no-scrollbar">
         <div class="px-4 py-3 text-[13px]">
           <p class="leading-snug text-white/85">
             <span id="modalCaptionUser" class="font-bold text-white mr-1.5">creator</span>
@@ -1128,7 +1321,7 @@
         </div>
 
         <!-- People / Face Recognition & Swipe Launcher -->
-        <div id="similarReelsSection" class="border-t border-white/10 bg-white/[0.03] px-3.5 py-3.5 space-y-3">
+        <div id="similarReelsSection" class="border-t border-white/10 bg-white/[0.03] px-3.5 py-3.5 space-y-3 lg:flex-1">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/20 text-[11px] text-rose-300">
@@ -1159,11 +1352,12 @@
           <div id="detectedFacesStrip" class="hidden flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar"></div>
           <div id="similarReelsList" class="grid grid-cols-3 gap-1.5"></div>
         </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- App Logic -->
-  <script src="./app.js?v=3.5"></script>
+  <script src="./app.js?v=3.6"></script>
 </body>
 </html>
