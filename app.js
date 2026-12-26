@@ -80,6 +80,7 @@ let addModalMode = "url";
 let selectedCategory = "All";
 let selectedMediaType = "all"; // "all" | "video" | "photo"
 let selectedCreator = "";
+let selectedCreatorScope = "normal"; // "normal" | "adult"
 let allReels = [];
 let activePlayerReelId = null;
 let activePlayerIsPhoto = false;
@@ -244,6 +245,15 @@ function getAdultReels() {
 function getScopedPool(isAdultScope, fullOnly = false) {
   if (!isAdultScope) return getNormalReels();
   return fullOnly ? getAdultFullReels() : getAdultReelItems();
+}
+
+function normalizeCreatorHandle(raw) {
+  return String(raw || "").trim().replace(/^@+/, "").trim().toLowerCase();
+}
+
+function getReelCreatorKey(reel, fallback = "reelgram_creator") {
+  const norm = normalizeCreatorHandle(reel?.ig_username);
+  return norm || normalizeCreatorHandle(fallback);
 }
 
 // ==================== PHOTO / VIDEO & THUMBNAIL FALLBACK HELPERS ====================
@@ -2072,7 +2082,7 @@ function openFaceSwipeMode(faceIdx = selectedFaceIndex) {
     reelIds: matchedList.map((r) => String(r.id)),
     startReelId: currentReel ? String(currentReel.id) : null,
   };
-  closePlayer(false);
+  closePlayerSilentForNav();
   switchTab(targetScope === "adult" ? "adult" : "reels");
 }
 
@@ -2121,7 +2131,7 @@ function swipeCategoryFromModal() {
   const rId = String(reel.id);
   const isAdultFull = isAdultFullItem(reel);
   const isAdult = isAdultItem(reel);
-  closePlayer(false);
+  closePlayerSilentForNav();
   if (isAdultFull) {
     profileSubTab = "adult";
     profileAdultMode = "full";
@@ -2185,12 +2195,15 @@ function openAdultTabFromDock(startReelId = null) {
 
 function getFilteredReelsForSwipe() {
   const isAdultScope = reelsFeedFilter.scope === "adult" || activeTab === "adult";
-  let list = getScopedPool(isAdultScope);
+  let list = (isAdultScope && reelsFeedFilter.type === "creator")
+    ? getAdultReels()
+    : getScopedPool(isAdultScope);
 
   if (reelsFeedFilter.type === "category" && reelsFeedFilter.value && !isAdultScope) {
     list = list.filter((r) => (r.category || "General").trim().toLowerCase() === reelsFeedFilter.value.toLowerCase());
   } else if (reelsFeedFilter.type === "creator" && reelsFeedFilter.value) {
-    list = list.filter((r) => (r.ig_username || "@reelgram_creator").trim().toLowerCase() === reelsFeedFilter.value.toLowerCase());
+    const targetKey = normalizeCreatorHandle(reelsFeedFilter.value);
+    list = list.filter((r) => getReelCreatorKey(r, isAdultScope ? "pornhub" : "reelgram_creator") === targetKey);
   } else if (reelsFeedFilter.type === "face" && Array.isArray(reelsFeedFilter.reelIds)) {
     const idSet = new Set(reelsFeedFilter.reelIds.map(String));
     list = list.filter((r) => idSet.has(String(r.id)));
@@ -2613,11 +2626,11 @@ function switchTab(tab, fromPopState = false) {
   if (valid === "adult") reelsFeedFilter.scope = "adult";
   else if (valid === "reels") reelsFeedFilter.scope = "normal";
 
-  document.getElementById("mainTopHeader").classList.toggle("hidden", isSwipe);
-  document.getElementById("tabHome").classList.toggle("hidden", valid !== "home");
-  document.getElementById("tabSearch").classList.toggle("hidden", valid !== "search");
-  document.getElementById("tabReels").classList.toggle("hidden", !isSwipe);
-  document.getElementById("tabProfile").classList.toggle("hidden", valid !== "profile");
+  document.getElementById("mainTopHeader")?.classList.toggle("hidden", isSwipe);
+  document.getElementById("tabHome")?.classList.toggle("hidden", valid !== "home");
+  document.getElementById("tabSearch")?.classList.toggle("hidden", valid !== "search");
+  document.getElementById("tabReels")?.classList.toggle("hidden", !isSwipe);
+  document.getElementById("tabProfile")?.classList.toggle("hidden", valid !== "profile");
 
   ["home", "reels", "search", "profile"].forEach((t) => {
     const btn = document.getElementById(`navBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
@@ -2641,14 +2654,19 @@ function switchTab(tab, fromPopState = false) {
   if (dAdult) dAdult.classList.toggle("is-adult-active", valid === "adult");
 
   const homeIcon = document.getElementById("navIconHome");
-  homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
-  homeIcon.setAttribute("stroke", "currentColor");
-  homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
-  document.getElementById("navIconSearch").setAttribute("stroke-width", valid === "search" ? "2.5" : "1.9");
-  document.getElementById("navIconReels").setAttribute("stroke-width", valid === "reels" ? "2.3" : "1.9");
-  document.getElementById("navIconProfile").className = valid === "profile"
-    ? "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white bg-white/15"
-    : "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-transparent bg-white/15";
+  if (homeIcon) {
+    homeIcon.setAttribute("fill", valid === "home" ? "currentColor" : "none");
+    homeIcon.setAttribute("stroke", "currentColor");
+    homeIcon.setAttribute("stroke-width", valid === "home" ? "0" : "1.9");
+  }
+  document.getElementById("navIconSearch")?.setAttribute("stroke-width", valid === "search" ? "2.5" : "1.9");
+  document.getElementById("navIconReels")?.setAttribute("stroke-width", valid === "reels" ? "2.3" : "1.9");
+  const navProf = document.getElementById("navIconProfile");
+  if (navProf) {
+    navProf.className = valid === "profile"
+      ? "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white bg-white/15"
+      : "flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-transparent bg-white/15";
+  }
 
   if (valid === "home") { syncMediaFilterUi(); renderHomeFeed(); }
   if (valid === "search") { renderExploreGrid(); setTimeout(() => document.getElementById("searchInput")?.focus(), 50); }
@@ -2671,6 +2689,7 @@ function goHomeAndReset() {
   selectedCategory = "All";
   selectedMediaType = "all";
   selectedCreator = "";
+  selectedCreatorScope = "normal";
   syncMediaFilterUi();
   renderStoryCategories();
   updateHomeCategorySwipeBanner();
@@ -3080,16 +3099,48 @@ function renderExploreCategoryPills() {
   }).join("");
 }
 
-// ==================== CREATOR FILTER ====================
-function selectCreatorFilter(creatorHandle, event = null) {
-  if (event) event.stopPropagation();
-  selectedCreator = String(creatorHandle || "").trim();
+// ==================== CREATOR PROFILE / FILTER ====================
+function getCreatorPosts(creatorHandle, scope = "normal") {
+  const targetKey = normalizeCreatorHandle(creatorHandle);
+  if (!targetKey) return [];
+  const isAdult = scope === "adult";
+  const pool = isAdult ? getAdultReels() : getNormalReels();
+  return pool.filter((r) => getReelCreatorKey(r, isAdult ? "pornhub" : "reelgram_creator") === targetKey);
+}
+
+function selectCreatorFilter(creatorHandle, event = null, scope = "auto") {
+  if (event) {
+    event.preventDefault?.();
+    event.stopPropagation();
+  }
+  const cleanHandle = normalizeCreatorHandle(creatorHandle);
+  if (!cleanHandle) return;
+
+  // Auto-detect whether this creator belongs to normal or 18+ vault
+  let resolvedScope = scope === "adult" ? "adult" : "normal";
+  if (scope === "auto") {
+    const normalHits = getCreatorPosts(cleanHandle, "normal").length;
+    const adultHits = getCreatorPosts(cleanHandle, "adult").length;
+    if (normalHits === 0 && adultHits > 0) resolvedScope = "adult";
+    else resolvedScope = "normal";
+  }
+
+  selectedCreator = `@${cleanHandle}`;
+  selectedCreatorScope = resolvedScope;
+  // Reset category & media filters so the creator's full profile posts always show
+  selectedCategory = "All";
+  selectedMediaType = "all";
+  syncMediaFilterUi();
+  renderStoryCategories();
+  updateHomeCategorySwipeBanner();
+  renderExploreCategoryPills();
   updateCreatorBanner();
   switchTab("home");
 }
 
 function clearCreatorFilter() {
   selectedCreator = "";
+  selectedCreatorScope = "normal";
   updateCreatorBanner();
   renderHomeFeed();
 }
@@ -3097,9 +3148,11 @@ function clearCreatorFilter() {
 function updateCreatorBanner() {
   const bar = document.getElementById("activeCreatorBanner");
   const text = document.getElementById("activeCreatorText");
+  if (!bar || !text) return;
   if (selectedCreator) {
-    const count = getNormalReels().filter((r) => (r.ig_username || "@reelgram_creator").trim().toLowerCase() === selectedCreator.toLowerCase() && matchesMediaType(r)).length;
-    text.textContent = `${selectedCreator.replace(/^@/, "")} • ${count} Posts`;
+    const posts = getCreatorPosts(selectedCreator, selectedCreatorScope).filter((r) => matchesMediaType(r));
+    const scopePrefix = selectedCreatorScope === "adult" ? "18+ • " : "";
+    text.textContent = `${scopePrefix}@${selectedCreator.replace(/^@+/, "")} • ${posts.length} ${posts.length === 1 ? "Post" : "Posts"}`;
     bar.classList.remove("hidden");
     bar.classList.add("flex");
   } else {
@@ -3108,13 +3161,13 @@ function updateCreatorBanner() {
   }
 }
 
-function filterByCreatorFromModal() {
+function filterByCreatorFromModal(event = null) {
+  if (event) event.stopPropagation();
   const reel = allReels.find((r) => String(r.id) === String(activePlayerReelId));
   const isAdult = reel ? isAdultItem(reel) : activePlayerIsAdult;
   const handle = reel?.ig_username || (isAdult ? "@pornhub" : "@reelgram_creator");
-  closePlayer(false);
-  if (isAdult) openCreatorSwipeMode(handle, null, "adult");
-  else selectCreatorFilter(handle);
+  closePlayerSilentForNav();
+  selectCreatorFilter(handle, null, isAdult ? "adult" : "normal");
 }
 
 // ==================== FETCH & RENDER FEEDS ====================
@@ -3188,7 +3241,7 @@ function buildBentoMemoryCard(reel, isTallHero = false) {
           <svg class="${isTallHero ? "h-4 w-4" : "h-3.5 w-3.5"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
         </span>`}
       <div class="absolute inset-x-2.5 bottom-2.5 z-10 space-y-1">
-        ${isTallHero ? `<div class="truncate text-xs font-bold text-white drop-shadow">@${escapeHtml(cleanUser)}</div>` : ""}
+        ${isTallHero ? `<button type="button" onclick="selectCreatorFilter('${escapeAttr(reel.ig_username || "@reelgram_creator")}', event, 'normal')" class="block max-w-full truncate text-left text-xs font-bold text-white drop-shadow hover:underline cursor-pointer">@${escapeHtml(cleanUser)}</button>` : ""}
         <button type="button" onclick="event.stopPropagation(); openCategorySwipeMode('${escapeAttr(category)}', '${escapeAttr(id)}')" class="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-white/20 bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white/95 backdrop-blur-md hover:bg-white/20 cursor-pointer">
           <span class="truncate">${escapeHtml(category)} • @${escapeHtml(cleanUser)}</span>
         </button>
@@ -3270,29 +3323,73 @@ function buildSpatialFeedCard(reel) {
 function renderHomeFeed() {
   const feed = document.getElementById("homeReelsFeed");
   const empty = document.getElementById("homeEmptyState");
+  if (!feed) return;
+
+  if (selectedCreator) {
+    const isAdultCreator = selectedCreatorScope === "adult";
+    const creatorPosts = getCreatorPosts(selectedCreator, selectedCreatorScope).filter((reel) => {
+      const cat = (reel.category || "General").trim();
+      return (
+        (isAdultCreator || selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
+        matchesMediaType(reel)
+      );
+    });
+
+    if (!creatorPosts.length) {
+      feed.className = "space-y-4 px-3.5 pt-3 lg:px-0 lg:pt-5";
+      feed.innerHTML = "";
+      empty?.classList.remove("hidden");
+      return;
+    }
+    empty?.classList.add("hidden");
+
+    const cleanHandle = selectedCreator.replace(/^@+/, "");
+    const firstThumb = creatorPosts.map((r) => getMediaThumbUrl(r)).find(Boolean) || "";
+    const videosCount = creatorPosts.filter((r) => !isPhotoItem(r)).length;
+    const photosCount = creatorPosts.length - videosCount;
+
+    feed.className = "space-y-4 px-3.5 pt-3 lg:space-y-5 lg:px-0 lg:pt-4";
+    feed.innerHTML = `
+      <div class="spatial-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="spatial-ring h-14 w-14 shrink-0 rounded-full p-[2px] shadow-lg">
+            <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#0e1018] bg-white/10 text-base font-bold text-white">
+              ${firstThumb ? `<img src="${escapeAttr(firstThumb)}" alt="${escapeAttr(cleanHandle)}" class="h-full w-full object-cover" />` : escapeHtml((cleanHandle[0] || "C").toUpperCase())}
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 class="truncate text-base font-extrabold text-white">@${escapeHtml(cleanHandle)}</h2>
+              ${isAdultCreator ? `<span class="spatial-adult-badge">18+</span>` : ""}
+            </div>
+            <p class="text-xs text-white/60">${creatorPosts.length} Posts${videosCount ? ` • ${videosCount} Reels` : ""}${photosCount ? ` • ${photosCount} Photos` : ""}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openCreatorSwipeMode('${escapeAttr(selectedCreator)}', null, '${isAdultCreator ? "adult" : "normal"}')" class="rounded-full bg-gradient-to-r from-rose-500 to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:brightness-110 active:scale-95 transition cursor-pointer">▶ Swipe All</button>
+          <button type="button" onclick="clearCreatorFilter()" class="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer">← Back</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3">
+        ${creatorPosts.map((r) => isAdultFullItem(r) ? buildAdultFullTile(r) : buildGridTile(r, isAdultCreator)).join("")}
+      </div>`;
+    return;
+  }
 
   const filtered = getNormalReels().filter((reel) => {
     const cat = (reel.category || "General").trim();
-    const creator = (reel.ig_username || "@reelgram_creator").trim();
     return (
       (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
-      (!selectedCreator || creator.toLowerCase() === selectedCreator.toLowerCase()) &&
       matchesMediaType(reel)
     );
   });
 
   if (!filtered.length) {
     feed.innerHTML = "";
-    empty.classList.remove("hidden");
+    empty?.classList.remove("hidden");
     return;
   }
-  empty.classList.add("hidden");
-
-  if (selectedCreator) {
-    feed.className = "grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:px-0 lg:py-4";
-    feed.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
-    return;
-  }
+  empty?.classList.add("hidden");
 
   feed.className = "space-y-4 px-3.5 pt-3 lg:space-y-7 lg:px-0 lg:pt-5";
   const countLabel = selectedMediaType === "photo" ? `${filtered.length} Photos` : selectedMediaType === "video" ? `${filtered.length} Reels` : `${filtered.length} Posts`;
@@ -3368,7 +3465,7 @@ function buildAdultFullTile(reel) {
       <span class="absolute right-1.5 top-1.5 rounded-full border border-white/25 bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
       <div class="absolute inset-x-2 bottom-1.5 space-y-0.5">
         <div class="line-clamp-1 text-[11px] font-bold text-white drop-shadow">${escapeHtml(title)}</div>
-        ${creator ? `<div class="truncate text-[9.5px] font-medium text-white/70">@${escapeHtml(creator)}</div>` : ""}
+        ${creator ? `<span role="button" onclick="selectCreatorFilter('${escapeAttr(reel.ig_username || "")}', event, 'adult')" class="block truncate text-[9.5px] font-medium text-white/75 hover:text-white hover:underline cursor-pointer">@${escapeHtml(creator)}</span>` : ""}
       </div>
     </button>`;
 }
@@ -3399,16 +3496,20 @@ function renderProfileTab() {
   const adultTotalCount = adultFullReels.length + adultReelItems.length;
   const catsCount = getNormalCategories().filter((c) => c !== "All").length;
 
-  document.getElementById("profilePostsCount").textContent = String(normalReels.length);
+  const postsCountEl = document.getElementById("profilePostsCount");
+  if (postsCountEl) postsCountEl.textContent = String(normalReels.length);
   const adultCountEl = document.getElementById("profileAdultCount");
   if (adultCountEl) adultCountEl.textContent = String(adultTotalCount);
-  document.getElementById("profileCatsCount").textContent = String(catsCount);
+  const catsCountEl = document.getElementById("profileCatsCount");
+  if (catsCountEl) catsCountEl.textContent = String(catsCount);
 
   const email = currentSessionUser?.email || "";
-  document.getElementById("profileDisplayName").textContent = email ? email.split("@")[0] : "Guest Workspace";
-  document.getElementById("profileEmailText").textContent = email || "Not signed in (default workspace)";
-  document.getElementById("profileLoginBtn").classList.toggle("hidden", Boolean(currentSessionUser));
-  document.getElementById("profileLogoutBtn").classList.toggle("hidden", !currentSessionUser);
+  const nameEl = document.getElementById("profileDisplayName");
+  const emailEl = document.getElementById("profileEmailText");
+  if (nameEl) nameEl.textContent = email ? email.split("@")[0] : "Guest Workspace";
+  if (emailEl) emailEl.textContent = email || "Not signed in (default workspace)";
+  document.getElementById("profileLoginBtn")?.classList.toggle("hidden", Boolean(currentSessionUser));
+  document.getElementById("profileLogoutBtn")?.classList.toggle("hidden", !currentSessionUser);
 
   const postsBtn = document.getElementById("profileTabBtnPosts");
   const adultBtn = document.getElementById("profileTabBtnAdult");
@@ -4751,6 +4852,12 @@ function openPlayer(reelId) {
   document.getElementById("modalScrollBody").scrollTop = 0;
   pushNavLayer("player");
   runApplePhotosFaceSuggestions(reel, false);
+}
+
+function closePlayerSilentForNav() {
+  const pIdx = navLayerStack.lastIndexOf("player");
+  if (pIdx !== -1) navLayerStack.splice(pIdx, 1);
+  closePlayer(true);
 }
 
 function closePlayer(fromPopState = false) {
