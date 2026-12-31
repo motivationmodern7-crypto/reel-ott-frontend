@@ -182,36 +182,6 @@ const sbClient =
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-// ==================== AUTH (backend ke liye) ====================
-let rgMediaToken = "";
-const rgRawFetch = window.fetch.bind(window);
-
-async function rgAccessToken() {
-  if (!sbClient) return "";
-  const { data } = await sbClient.auth.getSession();
-  return data?.session?.access_token || "";
-}
-
-window.fetch = async (input, init = {}) => {
-  if (typeof input === "string" && input.startsWith(`${BACKEND_URL}/api/`)) {
-    const token = await rgAccessToken();
-    if (token) {
-      const headers = new Headers(init.headers || {});
-      headers.set("Authorization", `Bearer ${token}`);
-      init = { ...init, headers };
-    }
-  }
-  return rgRawFetch(input, init);
-};
-
-async function rgRefreshMediaToken() {
-  try {
-    const res = await fetch(`${BACKEND_URL}/api/auth/media-token`);
-    rgMediaToken = res.ok ? (await res.json()).token : "";
-  } catch (_) {}
-}
-setInterval(rgRefreshMediaToken, 60 * 60 * 1000);
-
 function showToast(msg) {
   const el = document.getElementById("igToast");
   if (!el) return;
@@ -299,8 +269,7 @@ function isPhotoItem(reel) {
 
 function getStreamUrl(reelId, cacheBust = 0) {
   const base = `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}/stream`;
-  const url = `${base}?t=${encodeURIComponent(rgMediaToken)}`;
-  return cacheBust ? `${url}&r=${cacheBust}` : url;
+  return cacheBust ? `${base}?r=${cacheBust}` : base;
 }
 
 function getMediaThumbUrl(reel) {
@@ -3222,7 +3191,6 @@ async function fetchReels(opts = {}) {
     feed.innerHTML = `<div class="py-16 text-center text-xs font-medium text-white/45">Syncing Spatial Vault...</div>`;
   }
   try {
-    await rgRefreshMediaToken();
     if (sbClient) {
       const { data, error } = await sbClient.from("user_reels").select("*").order("created_at", { ascending: false });
       if (error) throw error;
@@ -4419,7 +4387,6 @@ async function startDeviceFileUpload(item) {
     const xhr = new XMLHttpRequest();
     item.xhr = xhr;
     xhr.open("POST", `${BACKEND_URL}/api/reels/upload-async`);
-    xhr.setRequestHeader("Authorization", `Bearer ${await rgAccessToken()}`);
     xhr.timeout = 15 * 60 * 1000;
 
     xhr.upload.onprogress = (e) => {
