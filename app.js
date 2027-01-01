@@ -279,14 +279,17 @@ function getStreamUrl(reelId, cacheBust = 0) {
 
 function getMediaThumbUrl(reel) {
   const thumb = String(reel?.thumbnail_url || "").trim();
-  if (thumb) return thumb;
+  if (thumb) {
+    return thumb.startsWith("/api/") ? `${BACKEND_URL}${thumb}` : thumb;
+  }
   if (isPhotoItem(reel)) {
     const alt = String(reel?.file_url || reel?.video_url || "").trim();
-    if (alt) return alt;
+    if (alt) return alt.startsWith("/api/") ? `${BACKEND_URL}${alt}` : alt;
     if (reel?.id != null) return getStreamUrl(reel.id);
   }
   return "";
 }
+
 
 function getPhotoFallbackUrl(reel) {
   if (!isPhotoItem(reel) || reel?.id == null) return "";
