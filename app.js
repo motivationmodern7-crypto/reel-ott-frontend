@@ -176,6 +176,7 @@ window.addEventListener("popstate", () => {
   const topLayer = navLayerStack.pop();
   if (!topLayer) return;
   if (topLayer === "options") closePostOptions(true);
+  else if (topLayer === "thumbRefresh") closeThumbRefreshModal(true);
   else if (topLayer === "add") closeAddReelModal(true);
   else if (topLayer === "auth") closeAuthModal(true);
   else if (topLayer === "player") closePlayer(true);
@@ -272,28 +273,60 @@ function isPhotoItem(reel) {
   return /\.(jpe?g|png|webp|gif|heic|avif)$/i.test(candidate);
 }
 
+let globalThumbBust = 0;
+let thumbRefreshPollTimer = null;
+let isThumbRefreshRunning = false;
+
 function getStreamUrl(reelId, cacheBust = 0) {
   const base = `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}/stream`;
   return cacheBust ? `${base}?r=${cacheBust}` : base;
 }
 
+function getBackendThumbUrl(reelId, cacheBust = 0) {
+  if (reelId == null) return "";
+  const base = `${BACKEND_URL}/api/reels/${encodeURIComponent(reelId)}/thumbnail`;
+  const bust = cacheBust || globalThumbBust;
+  return bust ? `${base}?v=${encodeURIComponent(bust)}` : base;
+}
+
+function normalizeBackendThumbOrigin(rawUrl) {
+  const u = String(rawUrl || "").trim();
+  if (!u) return "";
+  // Rewrite backend /api/reels/.../thumbnail URLs to active BACKEND_URL (works on Local Wi-Fi Turbo & Vercel!)
+  const match = u.match(/^https?:\/\/[^/]+(\/api\/reels\/[^?#]+\/thumbnail(?:\?.*)?)$/i);
+  if (match) return `${BACKEND_URL}${match[1]}`;
+  if (u.startsWith("/api/reels/")) return `${BACKEND_URL}${u}`;
+  return u;
+}
+
+function appendThumbBust(url) {
+  if (!url || !globalThumbBust) return url;
+  if (!url.includes("/api/reels/")) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}cb=${globalThumbBust}`;
+}
+
 function getMediaThumbUrl(reel) {
-  const thumb = String(reel?.thumbnail_url || "").trim();
-  if (thumb) {
-    return thumb.startsWith("/api/") ? `${BACKEND_URL}${thumb}` : thumb;
+  if (!reel) return "";
+  const rawThumb = String(reel.thumbnail_url || "").trim();
+  if (rawThumb) {
+    return appendThumbBust(normalizeBackendThumbOrigin(rawThumb));
+  }
+  if (reel.id != null) {
+    return getBackendThumbUrl(reel.id);
   }
   if (isPhotoItem(reel)) {
-    const alt = String(reel?.file_url || reel?.video_url || "").trim();
-    if (alt) return alt.startsWith("/api/") ? `${BACKEND_URL}${alt}` : alt;
-    if (reel?.id != null) return getStreamUrl(reel.id);
+    const alt = String(reel.file_url || reel.video_url || "").trim();
+    if (alt) return alt;
   }
   return "";
 }
 
-
 function getPhotoFallbackUrl(reel) {
-  if (!isPhotoItem(reel) || reel?.id == null) return "";
-  return getStreamUrl(reel.id);
+  if (!reel || reel.id == null) return "";
+  if (isPhotoItem(reel)) return getStreamUrl(reel.id);
+  // Auto-heal broken legacy Supabase video thumbnails by falling back to Telegram backend thumbnail!
+  return getBackendThumbUrl(reel.id, Date.now());
 }
 
 function handleImgFallback(imgEl, fallbackUrl) {
@@ -5126,6 +5159,244 @@ async function deleteReel(reelId) {
   }
 }
 
+
+// ==================== SITE-WIDE & SINGLE THUMBNAIL REFRESH CONTROLLER ====================
+function openThumbRefreshModal() {
+  const modal = document.getElementById("thumbRefreshModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  pushNavLayer("thumbRefresh");
+  syncThumbRefreshPillVisibility(false);
+  pollThumbRefreshStatus(true);
+}
+
+function closeThumbRefreshModal(fromPopState = false) {
+  if (!fromPopState) popNavLayerProgrammatically("thumbRefresh");
+  const modal = document.getElementById("thumbRefreshModal");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+  syncThumbRefreshPillVisibility();
+}
+
+function isThumbRefreshModalOpen() {
+  const modal = document.getElementById("thumbRefreshModal");
+  return Boolean(modal && !modal.classList.contains("hidden"));
+}
+
+function syncThumbRefreshButtons(running, pct = 0) {
+  const deskLabel = document.getElementById("deskThumbRefreshLabel");
+  const deskBtn = document.getElementById("deskThumbRefreshBtn");
+  const mobBtn = document.getElementById("mobileThumbRefreshBtn");
+  if (deskLabel) {
+    deskLabel.textContent = running ? `Refreshing ${pct}%` : "Refresh Thumbs";
+  }
+  if (deskBtn) {
+    deskBtn.classList.toggle("border-rose-500/60", running);
+    deskBtn.classList.toggle("text-rose-200", running);
+  }
+  if (mobBtn) {
+    mobBtn.classList.toggle("border-rose-400/60", running);
+    mobBtn.classList.toggle("text-rose-300", running);
+  }
+}
+
+function syncThumbRefreshPillVisibility(forceShow = null) {
+  const pill = document.getElementById("rgThumbRefreshPill");
+  if (!pill) return;
+  if (forceShow === false) {
+    pill.classList.add("hidden");
+    pill.classList.remove("flex");
+    return;
+  }
+  const shouldShow = isThumbRefreshRunning && !isThumbRefreshModalOpen();
+  pill.classList.toggle("hidden", !shouldShow);
+  pill.classList.toggle("flex", shouldShow);
+}
+
+function renderThumbRefreshJobState(job) {
+  if (!job) return;
+  const running = Boolean(job.running || job.status === "running");
+  const pct = Math.max(0, Math.min(100, Math.round(Number(job.progress) || 0)));
+  const status = String(job.status || "idle").toLowerCase();
+
+  isThumbRefreshRunning = running;
+  syncThumbRefreshButtons(running, pct);
+
+  const actionsEl = document.getElementById("thumbRefreshActions");
+  const progBox = document.getElementById("thumbRefreshProgressBox");
+  const runBtns = document.getElementById("thumbRefreshRunningBtns");
+  const badge = document.getElementById("thumbRefreshStatusBadge");
+  const pctEl = document.getElementById("thumbRefreshPctText");
+  const fillEl = document.getElementById("thumbRefreshBarFill");
+  const msgEl = document.getElementById("thumbRefreshMsgText");
+  const updEl = document.getElementById("thumbStatUpdated");
+  const skipEl = document.getElementById("thumbStatSkipped");
+  const failEl = document.getElementById("thumbStatFailed");
+
+  if (actionsEl) actionsEl.classList.toggle("hidden", running);
+  if (progBox) progBox.classList.toggle("hidden", status === "idle");
+  if (runBtns) runBtns.classList.toggle("hidden", !running);
+
+  if (badge) {
+    badge.textContent = running
+      ? (job.force ? "Refreshing ALL" : "Refreshing Missing")
+      : (status === "done" ? "Completed" : status === "cancelled" ? "Stopped" : status === "error" ? "Error" : "Ready");
+  }
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (fillEl) {
+    fillEl.style.width = `${Math.max(2, pct)}%`;
+    fillEl.classList.toggle("is-done", status === "done");
+    fillEl.classList.toggle("is-error", status === "error");
+  }
+  if (msgEl) msgEl.textContent = job.message || "Ready";
+  if (updEl) updEl.textContent = String(job.updated || 0);
+  if (skipEl) skipEl.textContent = String(job.skipped || 0);
+  if (failEl) failEl.textContent = String(job.failed || 0);
+
+  // Update floating pill
+  const pText = document.getElementById("rgThumbPillText");
+  const pPct = document.getElementById("rgThumbPillPct");
+  const pFill = document.getElementById("rgThumbPillFill");
+  const pMeta = document.getElementById("rgThumbPillMeta");
+  if (pText) pText.textContent = job.message || "🖼 Refreshing thumbnails...";
+  if (pPct) pPct.textContent = `${pct}%`;
+  if (pFill) pFill.style.width = `${Math.max(2, pct)}%`;
+  if (pMeta) pMeta.textContent = `${job.updated || 0} refreshed • ${job.skipped || 0} skipped • Tap to view`;
+
+  syncThumbRefreshPillVisibility();
+}
+
+function forceReloadAllVisibleThumbnails() {
+  globalThumbBust = Date.now();
+  renderHomeFeed();
+  renderExploreGrid();
+  renderProfileTab();
+  syncProfileDpUi();
+  if (isSwipeTabActive()) renderReelsTab();
+}
+
+async function startSiteThumbnailsRefresh(forceAll = true) {
+  clearTimeout(thumbRefreshPollTimer);
+  const btnAll = document.getElementById("btnRefreshAllThumbs");
+  const btnMiss = document.getElementById("btnRefreshMissingThumbs");
+  if (btnAll) btnAll.disabled = true;
+  if (btnMiss) btnMiss.disabled = true;
+
+  try {
+    const resp = await fetch(`${BACKEND_URL}/api/reels/refresh-thumbnails-async`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force: Boolean(forceAll), limit: 0 }),
+    });
+    if (resp.status === 404 || resp.status === 405) {
+      throw new Error("Backend update baaki hai — nayi main.py (3.6.0) Termux mein start karein.");
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data.detail || `Refresh start failed (${resp.status})`);
+    }
+    renderThumbRefreshJobState(data.job);
+    showToast(forceAll ? "🔄 Poori site ke thumbnails refresh shuru!" : "⚡ Missing thumbnails refresh shuru!");
+    scheduleNextThumbPoll();
+  } catch (err) {
+    showToast(err.message || "Thumbnail refresh error");
+  } finally {
+    if (btnAll) btnAll.disabled = false;
+    if (btnMiss) btnMiss.disabled = false;
+  }
+}
+
+async function cancelSiteThumbnailsRefresh() {
+  try {
+    const resp = await fetch(`${BACKEND_URL}/api/reels/refresh-thumbnails/cancel`, { method: "POST" });
+    const data = await resp.json().catch(() => ({}));
+    if (data.job) renderThumbRefreshJobState(data.job);
+    showToast("Thumbnail refresh rok diya...");
+  } catch (_) {}
+}
+
+function scheduleNextThumbPoll() {
+  clearTimeout(thumbRefreshPollTimer);
+  thumbRefreshPollTimer = setTimeout(() => pollThumbRefreshStatus(false), document.hidden ? 2500 : 1200);
+}
+
+async function pollThumbRefreshStatus(isManualCheck = false) {
+  try {
+    const resp = await fetch(`${BACKEND_URL}/api/reels/refresh-thumbnails/status`, { cache: "no-store" });
+    if (!resp.ok) return;
+    const data = await resp.json().catch(() => ({}));
+    const job = data.job;
+    if (!job) return;
+
+    const wasRunning = isThumbRefreshRunning;
+    renderThumbRefreshJobState(job);
+
+    if (job.running || job.status === "running") {
+      scheduleNextThumbPoll();
+      return;
+    }
+
+    if (wasRunning && (job.status === "done" || job.status === "cancelled")) {
+      globalThumbBust = Date.now();
+      showToast(`🖼 ${job.updated || 0} thumbnails refreshed!`);
+      await fetchReels({ silent: true });
+      forceReloadAllVisibleThumbnails();
+    } else if (!isManualCheck && job.status === "error") {
+      showToast(job.message || "Thumbnail refresh error");
+    }
+  } catch (_) {
+    if (isThumbRefreshRunning) scheduleNextThumbPoll();
+  }
+}
+
+async function refreshSinglePostThumbnailFromOptions() {
+  if (!activeOptionsReelId) return;
+  const targetId = activeOptionsReelId;
+  const btn = document.getElementById("optionsRefreshThumbBtn");
+  const statusEl = document.getElementById("optionsStatusMsg");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span>⏳</span><span>Refreshing Thumbnail...</span>`;
+  }
+  if (statusEl) {
+    statusEl.className = "text-xs font-medium text-amber-300";
+    statusEl.textContent = "Telegram se fresh thumbnail ban raha hai...";
+    statusEl.classList.remove("hidden");
+  }
+  try {
+    const resp = await fetch(`${BACKEND_URL}/api/reels/${encodeURIComponent(targetId)}/refresh-thumbnail`, {
+      method: "POST",
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail || `Refresh failed (${resp.status})`);
+
+    const freshUrl = data.thumbnail_url || getBackendThumbUrl(targetId, Date.now());
+    allReels = allReels.map((r) => (String(r.id) === String(targetId) ? { ...r, thumbnail_url: freshUrl } : r));
+    globalThumbBust = Date.now();
+    renderHomeFeed();
+    renderExploreGrid();
+    renderProfileTab();
+    syncProfileDpUi();
+    if (isSwipeTabActive()) renderReelsTab();
+    closePostOptions(false);
+    showToast("🖼 Thumbnail refreshed!");
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = "text-xs font-medium text-red-400";
+      statusEl.textContent = err.message || "Thumbnail refresh nahi hua";
+      statusEl.classList.remove("hidden");
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `<span>🖼</span><span>Refresh Thumbnail (Telegram)</span>`;
+    }
+  }
+}
+
 // ==================== BACKUP ====================
 function exportJsonBackup() {
   const payload = { app: "Reelgram", exported_at: new Date().toISOString(), custom_categories: loadSavedCustomCategories(), reels: allReels };
@@ -5203,6 +5474,7 @@ async function initApp() {
   }
   await fetchReels();
   resumeActiveJobIfAny();
+  pollThumbRefreshStatus(true);
 
   if (!window.__rgReelsKeyBound) {
     window.__rgReelsKeyBound = true;
