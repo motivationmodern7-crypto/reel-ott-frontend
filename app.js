@@ -267,10 +267,15 @@ function isPhotoItem(reel) {
   if (!reel) return false;
   const mediaType = String(reel.media_type || reel.mime_type || reel.type || "").toLowerCase();
   if (mediaType.includes("image") || mediaType === "photo") return true;
-  const candidate = String(reel.file_url || reel.media_url || reel.video_url || "")
-    .toLowerCase()
-    .split("?")[0];
-  return /\.(jpe?g|png|webp|gif|heic|avif)$/i.test(candidate);
+  const rawUrl = String(reel.file_url || reel.media_url || reel.video_url || "").toLowerCase();
+  const cleanUrl = rawUrl.split("?")[0];
+  if (/\.(jpe?g|png|webp|gif|heic|avif)$/i.test(cleanUrl)) return true;
+  if (/[?&]type=(?:photo|image)(?:&|$)/i.test(rawUrl)) return true;
+  const thumbUrl = String(reel.thumbnail_url || "").toLowerCase();
+  if (/[?&]type=(?:photo|image)(?:&|$)/i.test(thumbUrl)) return true;
+  const srcUrl = String(reel.source_url || "").toLowerCase();
+  if (/tiktok\.com\/(?:@[^/]+\/)?photo\/\d+/i.test(srcUrl)) return true;
+  return false;
 }
 
 let globalThumbBust = 0;
@@ -292,8 +297,8 @@ function getBackendThumbUrl(reelId, cacheBust = 0) {
 function normalizeBackendThumbOrigin(rawUrl) {
   const u = String(rawUrl || "").trim();
   if (!u) return "";
-  // Rewrite backend /api/reels/.../thumbnail URLs to active BACKEND_URL (works on Local Wi-Fi Turbo & Vercel!)
-  const match = u.match(/^https?:\/\/[^/]+(\/api\/reels\/[^?#]+\/thumbnail(?:\?.*)?)$/i);
+  // Rewrite backend /api/reels/... URLs to active BACKEND_URL (works on Local Wi-Fi Turbo & Vercel!)
+  const match = u.match(/^https?:\/\/[^/]+(\/api\/reels\/[^?#]+\/(?:thumbnail|photo\.[a-z0-9]+|stream)(?:\?.*)?)$/i);
   if (match) return `${BACKEND_URL}${match[1]}`;
   if (u.startsWith("/api/reels/")) return `${BACKEND_URL}${u}`;
   return u;
@@ -3808,7 +3813,7 @@ function renderProfileTab() {
 
 // ==================== DUPLICATE CHECK & ADD / UPLOAD ====================
 function extractShortcode(rawUrl) {
-  const m = String(rawUrl || "").match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+  const m = String(rawUrl || "").match(/instagram\.com\/(?:[^/]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
   return m ? m[1].toLowerCase() : "";
 }
 function extractYoutubeVideoId(rawUrl) {
