@@ -81,6 +81,11 @@ let selectedCategory = "All";
 let selectedMediaType = "all"; // "all" | "video" | "photo"
 let selectedCreator = "";
 let selectedCreatorScope = "normal"; // "normal" | "adult"
+let gallerySearchQuery = "";
+let gallerySortMode = "latest"; // "latest" | "oldest" | "random"
+let galleryPageSize = 30;
+let galleryVisibleCount = 30;
+let galleryShuffleSeed = 1;
 let allReels = [];
 let activePlayerReelId = null;
 let activePlayerIsPhoto = false;
@@ -554,6 +559,7 @@ function syncMediaFilterUi() {
 
 function setMediaTypeFilter(rawType) {
   selectedMediaType = normalizeMediaType(rawType);
+  galleryVisibleCount = galleryPageSize;
   syncMediaFilterUi();
   updateHomeCategorySwipeBanner();
   renderHomeFeed();
@@ -2690,7 +2696,15 @@ function goHomeAndReset() {
   selectedMediaType = "all";
   selectedCreator = "";
   selectedCreatorScope = "normal";
+  gallerySearchQuery = "";
+  galleryVisibleCount = galleryPageSize;
+  const topIn = document.getElementById("galleryTopSearchInput");
+  const dirIn = document.getElementById("searchInput");
+  if (topIn) topIn.value = "";
+  if (dirIn) dirIn.value = "";
+  document.getElementById("galleryTopSearchClearBtn")?.classList.add("hidden");
   syncMediaFilterUi();
+  syncGallerySortUi();
   renderStoryCategories();
   updateHomeCategorySwipeBanner();
   updateCreatorBanner();
@@ -3065,6 +3079,7 @@ function selectCategory(cat) {
     return;
   }
   selectedCategory = cat;
+  galleryVisibleCount = galleryPageSize;
   renderStoryCategories();
   updateHomeCategorySwipeBanner();
   renderExploreCategoryPills();
@@ -3075,19 +3090,23 @@ function selectCategory(cat) {
 function renderStoryCategories() {
   const strip = document.getElementById("storyCategoryStrip");
   if (!strip) return;
+  const normalPool = getNormalReels();
   const catPills = getNormalCategories().map((cat) => {
     const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-    return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 rounded-full px-3 py-1 text-[11.5px] transition cursor-pointer ${active ? "border border-white/35 bg-gradient-to-r from-rose-500/35 to-indigo-500/35 font-bold text-white shadow-[0_2px_10px_rgba(244,63,94,0.28)]" : "font-medium text-white/65 hover:text-white"}">${escapeHtml(cat)}</button>`;
+    const count = cat === "All"
+      ? normalPool.length
+      : normalPool.filter((r) => (r.category || "General").trim().toLowerCase() === cat.toLowerCase()).length;
+    return `<button type="button" onclick="selectCategory('${escapeAttr(cat)}')" class="shrink-0 flex items-center gap-1.5 rounded-xl px-3 py-1 text-[11.5px] transition cursor-pointer ${active ? "bg-rose-600 font-bold text-white shadow-sm shadow-rose-500/30" : "bg-white/[0.04] font-medium text-white/70 hover:bg-white/10 hover:text-white"}"><span>${escapeHtml(cat)}</span><span class="text-[10px] ${active ? "text-white/85" : "text-white/40"}">${count}</span></button>`;
   }).join("");
 
-  const miniFaceAvatars = buildUniqueKnownFacesList(getNormalReels()).slice(0, 4).map((f, idx) => `
+  const miniFaceAvatars = buildUniqueKnownFacesList(normalPool).slice(0, 5).map((f, idx) => `
     <button type="button" onclick="openKnownFaceSwipeByIndex(${idx})" title="Swipe ${escapeAttr(f.label)}" class="spatial-ring h-6 w-6 shrink-0 rounded-full p-[1.5px] active:scale-90 transition cursor-pointer">
       <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-[9px] font-bold text-white">
         ${f.avatar ? `<img src="${escapeAttr(f.avatar)}" alt="${escapeAttr(f.label)}" class="h-full w-full object-cover" />` : "F"}
       </div>
     </button>`).join("");
 
-  strip.innerHTML = `${catPills}${miniFaceAvatars ? `<div class="ml-1 flex shrink-0 items-center gap-1 pl-1.5 border-l border-white/15">${miniFaceAvatars}</div>` : ""}`;
+  strip.innerHTML = `${catPills}${miniFaceAvatars ? `<div class="ml-1.5 flex shrink-0 items-center gap-1.5 pl-2 border-l border-white/12">${miniFaceAvatars}</div>` : ""}`;
 }
 
 function renderExploreCategoryPills() {
@@ -3219,124 +3238,251 @@ async function fetchReels(opts = {}) {
   }
 }
 
-function buildBentoMemoryCard(reel, isTallHero = false) {
-  const id = reel.id;
-  const title = getCleanTitle(reel);
-  const cleanUser = (reel.ig_username || "@reelgram_creator").replace(/^@/, "");
-  const category = reel.category || "General";
-  const thumb = getMediaThumbUrl(reel);
-  const fallback = getPhotoFallbackUrl(reel);
-  const isPhoto = isPhotoItem(reel);
+function formatRelativeDateShort(isoStr) {
+  if (!isoStr) return "";
+  const ts = Date.parse(isoStr);
+  if (!Number.isFinite(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  if (diffSec < 86400 * 30) return `${Math.floor(diffSec / 86400)}d ago`;
+  try {
+    return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  } catch (_) {
+    return "";
+  }
+}
 
-  return `
-    <div onclick="openPlayer('${escapeAttr(id)}')" class="group relative ${isTallHero ? "row-span-2 min-h-[268px] lg:col-span-2 lg:min-h-[380px] lg:max-h-[450px]" : "aspect-[4/3.5] lg:aspect-[16/10]"} w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/18 bg-gradient-to-br from-indigo-900/60 via-rose-900/40 to-neutral-900 shadow-[0_12px_30px_rgba(0,0,0,0.5)]">
-      ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />` : ""}
-      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/25"></div>
-      ${isPhoto ? `<span class="spatial-photo-badge absolute top-2 left-2 z-10">Photo</span>` : ""}
-      <button type="button" onclick="openPostOptions('${escapeAttr(id)}', event)" title="Options" class="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 backdrop-blur-md hover:bg-black/70 cursor-pointer">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
-      </button>
-      ${isPhoto ? "" : `
-        <span class="spatial-play-orb pointer-events-none absolute top-1/2 left-1/2 flex ${isTallHero ? "h-11 w-11" : "h-9 w-9"} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-white transition duration-300 group-hover:scale-110">
-          <svg class="${isTallHero ? "h-4 w-4" : "h-3.5 w-3.5"} translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-        </span>`}
-      <div class="absolute inset-x-2.5 bottom-2.5 z-10 space-y-1">
-        ${isTallHero ? `<button type="button" onclick="selectCreatorFilter('${escapeAttr(reel.ig_username || "@reelgram_creator")}', event, 'normal')" class="block max-w-full truncate text-left text-xs font-bold text-white drop-shadow hover:underline cursor-pointer">@${escapeHtml(cleanUser)}</button>` : ""}
-        <button type="button" onclick="event.stopPropagation(); openCategorySwipeMode('${escapeAttr(category)}', '${escapeAttr(id)}')" class="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-white/20 bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white/95 backdrop-blur-md hover:bg-white/20 cursor-pointer">
-          <span class="truncate">${escapeHtml(category)} • @${escapeHtml(cleanUser)}</span>
-        </button>
-      </div>
-    </div>`;
+function syncGallerySortUi() {
+  ["latest", "oldest", "random"].forEach((mode) => {
+    const btn = document.getElementById(`sortBtn${mode.charAt(0).toUpperCase() + mode.slice(1)}`);
+    if (btn) btn.classList.toggle("is-active", gallerySortMode === mode);
+  });
+}
+
+function setGallerySortMode(mode) {
+  const valid = ["latest", "oldest", "random"].includes(mode) ? mode : "latest";
+  gallerySortMode = valid;
+  if (valid === "random") galleryShuffleSeed = Math.floor(Math.random() * 999999) + 1;
+  galleryVisibleCount = galleryPageSize;
+  syncGallerySortUi();
+  renderHomeFeed();
+}
+
+function applyGallerySort(list) {
+  const arr = [...list];
+  if (gallerySortMode === "oldest") {
+    arr.reverse();
+    return arr;
+  }
+  if (gallerySortMode === "random") {
+    let seed = galleryShuffleSeed || 1;
+    for (let i = arr.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  return arr;
+}
+
+function handleGlobalGallerySearch(val, forceHome = false) {
+  gallerySearchQuery = String(val || "").trim();
+  galleryVisibleCount = galleryPageSize;
+
+  const clearBtn = document.getElementById("galleryTopSearchClearBtn");
+  if (clearBtn) clearBtn.classList.toggle("hidden", !gallerySearchQuery);
+
+  const dirInput = document.getElementById("searchInput");
+  if (dirInput && dirInput.value !== val) dirInput.value = val;
+
+  if (forceHome && activeTab !== "home" && activeTab !== "search") {
+    switchTab("home");
+    return;
+  }
+
+  if (activeTab === "search") {
+    renderExploreGrid();
+  } else {
+    if (activeTab !== "home") switchTab("home");
+    else renderHomeFeed();
+  }
+}
+
+function handleDirectorySearchInput(val) {
+  gallerySearchQuery = String(val || "").trim();
+  const topIn = document.getElementById("galleryTopSearchInput");
+  if (topIn && topIn.value !== val) topIn.value = val;
+  document.getElementById("galleryTopSearchClearBtn")?.classList.toggle("hidden", !gallerySearchQuery);
+  renderExploreGrid();
+}
+
+function clearGlobalGallerySearch() {
+  gallerySearchQuery = "";
+  galleryVisibleCount = galleryPageSize;
+  const topIn = document.getElementById("galleryTopSearchInput");
+  const dirIn = document.getElementById("searchInput");
+  if (topIn) topIn.value = "";
+  if (dirIn) dirIn.value = "";
+  document.getElementById("galleryTopSearchClearBtn")?.classList.add("hidden");
+  renderHomeFeed();
+  renderExploreGrid();
+}
+
+function loadMoreGalleryItems() {
+  galleryVisibleCount += galleryPageSize;
+  renderHomeFeed();
+}
+
+function matchesSearchQuery(reel, q) {
+  if (!q) return true;
+  const needle = q.toLowerCase().replace(/^@+/, "");
+  const title = String(reel?.ai_title || "").toLowerCase();
+  const creator = normalizeCreatorHandle(reel?.ig_username);
+  const cat = String(reel?.category || "").toLowerCase();
+  return title.includes(needle) || creator.includes(needle) || cat.includes(needle);
 }
 
 function buildPeopleAndFacesSection() {
   const knownFaces = buildUniqueKnownFacesList(getNormalReels());
   if (!knownFaces.length) return "";
-  const bubblesHtml = knownFaces.slice(0, 14).map((faceItem, idx) => `
-    <button type="button" onclick="openKnownFaceSwipeByIndex(${idx})" class="flex shrink-0 flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer">
-      <div class="relative">
-        <div class="spatial-ring h-[62px] w-[62px] rounded-full p-[2px] shadow-[0_8px_20px_rgba(0,0,0,0.5)]">
-          <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#0e1018] bg-white/10">
-            ${faceItem.avatar ? `<img src="${escapeAttr(faceItem.avatar)}" alt="${escapeAttr(faceItem.label)}" class="h-full w-full object-cover" />` : `<span class="text-xs font-bold text-white">F${idx + 1}</span>`}
-          </div>
+  const bubblesHtml = knownFaces.slice(0, 16).map((faceItem, idx) => `
+    <button type="button" onclick="openKnownFaceSwipeByIndex(${idx})" class="flex shrink-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-[#131620] py-1.5 pl-1.5 pr-3 hover:border-rose-500/45 active:scale-95 transition cursor-pointer">
+      <div class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px]">
+        <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-900">
+          ${faceItem.avatar ? `<img src="${escapeAttr(faceItem.avatar)}" alt="${escapeAttr(faceItem.label)}" class="h-full w-full object-cover" />` : `<span class="text-[10px] font-bold text-white">F${idx + 1}</span>`}
         </div>
-        <span class="absolute -bottom-0.5 -right-0.5 rounded-full border border-white/20 bg-[#1c1e2c]/95 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">+${faceItem.reels?.length || 1}</span>
       </div>
-      <span class="max-w-[66px] truncate text-[11px] font-semibold text-white/85">${escapeHtml(faceItem.label)}</span>
+      <div class="text-left min-w-0">
+        <div class="max-w-[84px] truncate text-[11.5px] font-bold text-white">${escapeHtml(faceItem.label)}</div>
+        <div class="text-[10px] text-white/45">${faceItem.reels?.length || 1} posts</div>
+      </div>
     </button>`).join("");
 
   return `
-    <section class="space-y-2.5">
+    <section class="space-y-2">
       <div class="flex items-center justify-between px-0.5">
-        <h3 class="text-[14px] font-bold tracking-tight text-white">People & Faces</h3>
-        <span class="text-[11px] font-medium text-white/45">Tap to Swipe</span>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-white/55">People & Faces</h3>
+        <span class="text-[11px] text-white/40">Tap to swipe</span>
       </div>
-      <div class="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">${bubblesHtml}</div>
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">${bubblesHtml}</div>
     </section>`;
 }
 
-function buildSpatialFeedCard(reel) {
+function buildLeakGalleryCard(reel, isAdultCard = false) {
   const id = reel.id;
-  const creator = reel.ig_username || "@reelgram_creator";
-  const cleanUser = creator.replace(/^@/, "").trim();
+  const creator = reel.ig_username || (isAdultCard ? "@pornhub" : "@reelgram_creator");
+  const cleanUser = creator.replace(/^@+/, "").trim();
   const title = getCleanTitle(reel);
-  const initial = (cleanUser[0] || "R").toUpperCase();
-  const category = reel.category || "General";
+  const category = isAdultFullItem(reel)
+    ? "Full"
+    : (isAdultCard ? "18+" : (reel.category || "General"));
   const thumb = getMediaThumbUrl(reel);
   const fallback = getPhotoFallbackUrl(reel);
-  const badgeClass = getCategoryBadgeClass(category);
   const isPhoto = isPhotoItem(reel);
+  const isFull = isAdultFullItem(reel);
+  const dateStr = formatRelativeDateShort(reel.created_at);
+  const clickCreatorScope = isAdultCard ? "adult" : "normal";
 
   return `
-    <article class="spatial-glass overflow-hidden rounded-[24px]">
-      <div class="flex items-center justify-between px-3.5 py-2.5">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="selectCreatorFilter('${escapeAttr(creator)}', event)" class="spatial-ring h-8 w-8 shrink-0 rounded-full p-[1.5px] cursor-pointer">
-            <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#12131c] bg-white/10 text-xs font-bold text-white">
-              ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(cleanUser)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover" />` : escapeHtml(initial)}
-            </div>
-          </button>
-          <button type="button" onclick="selectCreatorFilter('${escapeAttr(creator)}', event)" class="truncate text-left text-[13px] font-bold text-white hover:underline cursor-pointer">${escapeHtml(cleanUser)}</button>
+    <article class="lg-card group flex flex-col">
+      <div onclick="openPlayer('${escapeAttr(id)}')" class="relative ${isFull ? "aspect-[16/10]" : "aspect-[3/4]"} w-full cursor-pointer overflow-hidden bg-[#0a0c12]">
+        ${thumb
+          ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />`
+          : `<div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-950/40 via-neutral-900 to-black text-xs font-bold text-white/30">${isPhoto ? "PHOTO" : "VIDEO"}</div>`}
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 opacity-90"></div>
+
+        <!-- Top-Left Badge -->
+        <div class="absolute top-2 left-2 z-10 flex items-center gap-1">
+          ${isAdultCard
+            ? `<span class="rounded-md bg-red-600/95 px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-white shadow">${isFull ? "18+ FULL" : "18+"}</span>`
+            : `<span class="rounded-md border border-white/15 bg-black/65 px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-white/95 backdrop-blur-md">${isPhoto ? "PHOTO" : "VIDEO"}</span>`}
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="openCategorySwipeMode('${escapeAttr(category)}', '${escapeAttr(id)}')" class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${badgeClass}">${escapeHtml(category)} ▶</button>
-          <button type="button" onclick="openPostOptions('${escapeAttr(id)}', event)" title="Options" class="flex h-8 w-8 items-center justify-center rounded-full text-white/60 hover:bg-white/15 hover:text-white transition cursor-pointer">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg>
-          </button>
-        </div>
+
+        <!-- Top-Right Quick Options -->
+        <button
+          type="button"
+          onclick="openPostOptions('${escapeAttr(id)}', event)"
+          title="Options"
+          class="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/60 text-white/90 opacity-90 lg:opacity-0 lg:group-hover:opacity-100 backdrop-blur-md hover:bg-black/85 transition cursor-pointer"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="19" cy="12" r="1.8"></circle>
+          </svg>
+        </button>
+
+        <!-- Center Play Hover Pill (Video Only) -->
+        ${isPhoto ? "" : `
+          <span class="pointer-events-none absolute top-1/2 left-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md transition duration-200 group-hover:scale-110 group-hover:bg-rose-600/90">
+            <svg class="h-4 w-4 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </span>`}
+
+        <!-- Bottom-Left Category Tag Overlay -->
+        <button
+          type="button"
+          onclick="event.stopPropagation(); ${isAdultCard ? `openAdultTabFromDock('${escapeAttr(id)}')` : `selectCategory('${escapeAttr(reel.category || "General")}')`}"
+          class="absolute bottom-2 left-2 z-10 max-w-[75%] truncate rounded-md border border-white/15 bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur-md hover:bg-rose-600/85 transition cursor-pointer"
+        >
+          #${escapeHtml(category)}
+        </button>
       </div>
-      <div class="px-2.5">
-        <div onclick="openPlayer('${escapeAttr(id)}')" class="group relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[18px] border border-white/15 bg-gradient-to-tr from-indigo-900 via-rose-900/50 to-neutral-900 shadow-inner">
-          ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />` : ""}
-          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"></div>
-          ${isPhoto
-            ? `<span class="spatial-photo-badge absolute bottom-3 right-3">Photo</span>`
-            : `<span class="spatial-play-orb absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-xs text-white transition group-hover:scale-110">▶</span>`}
+
+      <!-- Clean LeakGallery Card Footer -->
+      <div class="flex flex-col gap-1 p-2.5">
+        <button
+          type="button"
+          onclick="openPlayer('${escapeAttr(id)}')"
+          class="line-clamp-1 text-left text-[12.5px] font-bold leading-snug text-white/95 hover:text-rose-300 transition cursor-pointer"
+          title="${escapeAttr(title)}"
+        >
+          ${escapeHtml(title)}
+        </button>
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <button
+            type="button"
+            onclick="selectCreatorFilter('${escapeAttr(creator)}', event, '${clickCreatorScope}')"
+            class="min-w-0 truncate font-semibold text-rose-300/90 hover:text-rose-200 hover:underline cursor-pointer"
+          >
+            @${escapeHtml(cleanUser)}
+          </button>
+          ${dateStr ? `<span class="shrink-0 text-[10px] font-medium text-white/40">${escapeHtml(dateStr)}</span>` : ""}
         </div>
-      </div>
-      <div class="px-3.5 py-3">
-        <p class="line-clamp-2 text-[12.5px] leading-snug text-white/80"><span class="font-bold text-white mr-1.5">${escapeHtml(cleanUser)}</span>${escapeHtml(title)}</p>
       </div>
     </article>`;
+}
+
+function buildBentoMemoryCard(reel) {
+  return buildLeakGalleryCard(reel, isAdultItem(reel));
+}
+
+function buildSpatialFeedCard(reel) {
+  return buildLeakGalleryCard(reel, isAdultItem(reel));
 }
 
 function renderHomeFeed() {
   const feed = document.getElementById("homeReelsFeed");
   const empty = document.getElementById("homeEmptyState");
   if (!feed) return;
+  syncGallerySortUi();
 
+  // 1) Creator Profile View (when user clicks any @creator anywhere in the app)
   if (selectedCreator) {
     const isAdultCreator = selectedCreatorScope === "adult";
-    const creatorPosts = getCreatorPosts(selectedCreator, selectedCreatorScope).filter((reel) => {
+    const rawCreatorPosts = getCreatorPosts(selectedCreator, selectedCreatorScope).filter((reel) => {
       const cat = (reel.category || "General").trim();
       return (
         (isAdultCreator || selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
-        matchesMediaType(reel)
+        matchesMediaType(reel) &&
+        matchesSearchQuery(reel, gallerySearchQuery)
       );
     });
+    const creatorPosts = applyGallerySort(rawCreatorPosts);
 
     if (!creatorPosts.length) {
-      feed.className = "space-y-4 px-3.5 pt-3 lg:px-0 lg:pt-5";
       feed.innerHTML = "";
       empty?.classList.remove("hidden");
       return;
@@ -3348,9 +3494,9 @@ function renderHomeFeed() {
     const videosCount = creatorPosts.filter((r) => !isPhotoItem(r)).length;
     const photosCount = creatorPosts.length - videosCount;
 
-    feed.className = "space-y-4 px-3.5 pt-3 lg:space-y-5 lg:px-0 lg:pt-4";
+    feed.className = "space-y-4";
     feed.innerHTML = `
-      <div class="spatial-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#131620] p-4">
         <div class="flex items-center gap-3.5 min-w-0">
           <div class="spatial-ring h-14 w-14 shrink-0 rounded-full p-[2px] shadow-lg">
             <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-[#0e1018] bg-white/10 text-base font-bold text-white">
@@ -3362,27 +3508,31 @@ function renderHomeFeed() {
               <h2 class="truncate text-base font-extrabold text-white">@${escapeHtml(cleanHandle)}</h2>
               ${isAdultCreator ? `<span class="spatial-adult-badge">18+</span>` : ""}
             </div>
-            <p class="text-xs text-white/60">${creatorPosts.length} Posts${videosCount ? ` • ${videosCount} Reels` : ""}${photosCount ? ` • ${photosCount} Photos` : ""}</p>
+            <p class="text-xs text-white/55">${creatorPosts.length} Posts${videosCount ? ` • ${videosCount} Videos` : ""}${photosCount ? ` • ${photosCount} Photos` : ""}</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="openCreatorSwipeMode('${escapeAttr(selectedCreator)}', null, '${isAdultCreator ? "adult" : "normal"}')" class="rounded-full bg-gradient-to-r from-rose-500 to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:brightness-110 active:scale-95 transition cursor-pointer">▶ Swipe All</button>
-          <button type="button" onclick="clearCreatorFilter()" class="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer">← Back</button>
+          <button type="button" onclick="openCreatorSwipeMode('${escapeAttr(selectedCreator)}', null, '${isAdultCreator ? "adult" : "normal"}')" class="rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:brightness-110 active:scale-95 transition cursor-pointer">▶ Swipe All</button>
+          <button type="button" onclick="clearCreatorFilter()" class="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer">← Back to Gallery</button>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3">
-        ${creatorPosts.map((r) => isAdultFullItem(r) ? buildAdultFullTile(r) : buildGridTile(r, isAdultCreator)).join("")}
+      <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 lg:gap-3.5">
+        ${creatorPosts.map((r) => buildLeakGalleryCard(r, isAdultCreator)).join("")}
       </div>`;
     return;
   }
 
-  const filtered = getNormalReels().filter((reel) => {
+  // 2) Standard LeakGallery Search / Tag / Latest Gallery View
+  const rawFiltered = getNormalReels().filter((reel) => {
     const cat = (reel.category || "General").trim();
     return (
       (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
-      matchesMediaType(reel)
+      matchesMediaType(reel) &&
+      matchesSearchQuery(reel, gallerySearchQuery)
     );
   });
+
+  const filtered = applyGallerySort(rawFiltered);
 
   if (!filtered.length) {
     feed.innerHTML = "";
@@ -3391,48 +3541,54 @@ function renderHomeFeed() {
   }
   empty?.classList.add("hidden");
 
-  feed.className = "space-y-4 px-3.5 pt-3 lg:space-y-7 lg:px-0 lg:pt-5";
-  const countLabel = selectedMediaType === "photo" ? `${filtered.length} Photos` : selectedMediaType === "video" ? `${filtered.length} Reels` : `${filtered.length} Posts`;
-  const bentoReels = filtered.slice(0, 3);
-  const bentoHtml = bentoReels.length >= 3
-    ? `
-      <section class="space-y-2.5 lg:space-y-3">
-        <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[15px] lg:text-[17px] font-bold tracking-tight text-white">Featured Memories</h2>
-          <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">${countLabel}</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4">
-          ${buildBentoMemoryCard(bentoReels[0], true)}
-          <div class="flex flex-col gap-2.5 lg:gap-4">
-            ${buildBentoMemoryCard(bentoReels[1], false)}
-            ${buildBentoMemoryCard(bentoReels[2], false)}
-          </div>
-        </div>
-      </section>`
-    : `
-      <section class="space-y-2.5 lg:space-y-3">
-        <div class="flex items-center justify-between px-0.5">
-          <h2 class="text-[15px] lg:text-[17px] font-bold tracking-tight text-white">Featured Memories</h2>
-          <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">${countLabel}</span>
-        </div>
-        <div class="grid grid-cols-${bentoReels.length === 1 ? "1" : "2"} gap-2.5 lg:grid-cols-3 lg:gap-4">
-          ${bentoReels.map((r) => buildBentoMemoryCard(r, false)).join("")}
-        </div>
-      </section>`;
+  const visibleItems = filtered.slice(0, galleryVisibleCount);
+  const remainingCount = Math.max(0, filtered.length - visibleItems.length);
 
-  const remaining = filtered.slice(3);
-  const recentHtml = remaining.length
-    ? `
-      <section class="space-y-3">
-        <div class="flex items-center justify-between px-0.5">
-          <h3 class="text-[14px] lg:text-[16px] font-bold tracking-tight text-white">Recently Saved</h3>
-          <span class="text-[11px] text-white/45">${remaining.length} more</span>
-        </div>
-        <div class="space-y-3.5 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-4 lg:space-y-0">${remaining.map(buildSpatialFeedCard).join("")}</div>
-      </section>`
-    : "";
+  let headingTitle = "Latest Gallery";
+  if (gallerySearchQuery) headingTitle = `Search: "${gallerySearchQuery}"`;
+  else if (selectedCategory !== "All") headingTitle = `#${selectedCategory}`;
+  else if (gallerySortMode === "random") headingTitle = "Shuffled Gallery";
+  else if (gallerySortMode === "oldest") headingTitle = "Oldest First";
 
-  feed.innerHTML = `${bentoHtml}${buildPeopleAndFacesSection()}${recentHtml}`;
+  const mediaBadge = selectedMediaType === "photo" ? "Photos" : selectedMediaType === "video" ? "Videos" : "Posts";
+  const hasAnyFilter = Boolean(gallerySearchQuery || selectedCategory !== "All" || selectedMediaType !== "all");
+
+  const headerBarHtml = `
+    <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <h2 class="truncate text-[16px] lg:text-[19px] font-extrabold tracking-tight text-white">${escapeHtml(headingTitle)}</h2>
+        <span class="shrink-0 rounded-lg border border-white/10 bg-[#161923] px-2 py-0.5 text-[11px] font-bold text-rose-300">${filtered.length} ${mediaBadge}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        ${hasAnyFilter ? `<button type="button" onclick="goHomeAndReset()" class="rounded-lg border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-white/75 hover:bg-white/15 hover:text-white cursor-pointer">✕ Reset</button>` : ""}
+        <button type="button" onclick="openCategorySwipeMode('${escapeAttr(selectedCategory)}', null, '${escapeAttr(selectedMediaType)}')" class="rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25 cursor-pointer">▶ Swipe Feed</button>
+      </div>
+    </div>`;
+
+  const facesBarHtml = (!gallerySearchQuery && selectedCategory === "All") ? buildPeopleAndFacesSection() : "";
+
+  const loadMoreHtml = remainingCount > 0
+    ? `
+      <div class="flex flex-col items-center gap-2 pt-3">
+        <button
+          type="button"
+          onclick="loadMoreGalleryItems()"
+          class="rounded-xl border border-white/15 bg-[#161923] px-6 py-2.5 text-xs font-bold text-white hover:border-rose-500/50 hover:bg-[#1c2030] active:scale-95 transition cursor-pointer"
+        >
+          Load More (${remainingCount} remaining)
+        </button>
+        <span class="text-[11px] text-white/40">Showing ${visibleItems.length} of ${filtered.length}</span>
+      </div>`
+    : `<div class="pt-2 text-center text-[11px] text-white/35">Showing all ${filtered.length} ${mediaBadge.toLowerCase()}</div>`;
+
+  feed.className = "space-y-4";
+  feed.innerHTML = `
+    ${headerBarHtml}
+    ${facesBarHtml}
+    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 lg:gap-3.5">
+      ${visibleItems.map((r) => buildLeakGalleryCard(r, false)).join("")}
+    </div>
+    ${loadMoreHtml}`;
 }
 
 function buildGridTile(reel, isAdultGrid = false) {
@@ -3444,49 +3600,89 @@ function buildGridTile(reel, isAdultGrid = false) {
     ? `openAdultTabFromDock('${escapeAttr(reel.id)}')`
     : `openPlayer('${escapeAttr(reel.id)}')`;
   return `
-    <button type="button" onclick="${clickFn}" class="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border ${isAdultGrid ? "border-red-400/25" : "border-white/15"} bg-white/5 cursor-pointer shadow-md">
+    <button type="button" onclick="${clickFn}" class="group relative aspect-[3/4] w-full overflow-hidden rounded-xl border ${isAdultGrid ? "border-red-400/25" : "border-white/12"} bg-[#131620] cursor-pointer shadow-md">
       ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : ""}
       ${isAdultGrid ? `<span class="spatial-adult-badge absolute left-1.5 top-1.5">18+</span>` : ""}
-      <span class="absolute right-1.5 top-1.5 rounded-full border border-white/20 bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
+      <span class="absolute right-1.5 top-1.5 rounded-md border border-white/20 bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
     </button>`;
 }
 
 function buildAdultFullTile(reel) {
-  const thumb = getMediaThumbUrl(reel);
-  const fallback = getPhotoFallbackUrl(reel);
-  const title = getCleanTitle(reel);
-  const creator = (reel.ig_username || "").replace(/^@/, "");
-  const isPhoto = isPhotoItem(reel);
-  return `
-    <button type="button" onclick="openPlayer('${escapeAttr(reel.id)}')" class="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-rose-400/30 bg-white/5 text-left cursor-pointer shadow-md">
-      ${thumb ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(title)}" loading="lazy" onerror="handleImgFallback(this, '${escapeAttr(fallback)}')" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />` : `<div class="h-full w-full bg-gradient-to-br from-rose-950/60 via-neutral-900 to-black"></div>`}
-      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/25"></div>
-      <span class="spatial-adult-badge absolute left-1.5 top-1.5">FULL</span>
-      <span class="absolute right-1.5 top-1.5 rounded-full border border-white/25 bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-md">${isPhoto ? "▣" : "▶"}</span>
-      <div class="absolute inset-x-2 bottom-1.5 space-y-0.5">
-        <div class="line-clamp-1 text-[11px] font-bold text-white drop-shadow">${escapeHtml(title)}</div>
-        ${creator ? `<span role="button" onclick="selectCreatorFilter('${escapeAttr(reel.ig_username || "")}', event, 'adult')" class="block truncate text-[9.5px] font-medium text-white/75 hover:text-white hover:underline cursor-pointer">@${escapeHtml(creator)}</span>` : ""}
+  return buildLeakGalleryCard(reel, true);
+}
+
+function renderCreatorsDirectory(query = "") {
+  const grid = document.getElementById("creatorsDirectoryGrid");
+  const countEl = document.getElementById("creatorsDirectoryCount");
+  const section = document.getElementById("creatorsDirectorySection");
+  if (!grid) return;
+
+  const map = new Map();
+  for (const r of getNormalReels()) {
+    const key = getReelCreatorKey(r, "reelgram_creator");
+    if (!key) continue;
+    if (!map.has(key)) {
+      map.set(key, {
+        handle: `@${key}`,
+        clean: key,
+        count: 0,
+        thumb: getMediaThumbUrl(r),
+      });
+    }
+    const entry = map.get(key);
+    entry.count += 1;
+    if (!entry.thumb) entry.thumb = getMediaThumbUrl(r);
+  }
+
+  let list = Array.from(map.values()).sort((a, b) => b.count - a.count);
+  const needle = String(query || "").trim().toLowerCase().replace(/^@+/, "");
+  if (needle) list = list.filter((c) => c.clean.includes(needle));
+
+  if (countEl) countEl.textContent = `${list.length} creators`;
+  if (!list.length) {
+    if (section) section.classList.add("hidden");
+    grid.innerHTML = "";
+    return;
+  }
+  if (section) section.classList.remove("hidden");
+
+  grid.innerHTML = list.slice(0, 24).map((c) => `
+    <button
+      type="button"
+      onclick="selectCreatorFilter('${escapeAttr(c.handle)}', event, 'normal')"
+      class="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#131620] p-2.5 text-left hover:border-rose-500/45 hover:bg-[#181c29] active:scale-[0.98] transition cursor-pointer"
+    >
+      <div class="spatial-ring h-10 w-10 shrink-0 rounded-full p-[1.5px]">
+        <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-xs font-bold text-white">
+          ${c.thumb ? `<img src="${escapeAttr(c.thumb)}" alt="${escapeAttr(c.clean)}" loading="lazy" class="h-full w-full object-cover" />` : escapeHtml((c.clean[0] || "C").toUpperCase())}
+        </div>
       </div>
-    </button>`;
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-xs font-bold text-white">@${escapeHtml(c.clean)}</div>
+        <div class="text-[10.5px] font-medium text-white/50">${c.count} ${c.count === 1 ? "post" : "posts"}</div>
+      </div>
+    </button>`).join("");
 }
 
 function renderExploreGrid() {
   const grid = document.getElementById("exploreGrid");
   const empty = document.getElementById("exploreEmptyState");
-  const query = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+  const query = (document.getElementById("searchInput")?.value || gallerySearchQuery || "").trim();
+
+  renderCreatorsDirectory(query);
+
   const filtered = getNormalReels().filter((reel) => {
     const cat = (reel.category || "General").trim();
-    const creator = (reel.ig_username || "").toLowerCase();
-    const title = (reel.ai_title || "").toLowerCase();
     return (
       (selectedCategory === "All" || cat.toLowerCase() === selectedCategory.toLowerCase()) &&
       matchesMediaType(reel) &&
-      (!query || title.includes(query) || creator.includes(query))
+      matchesSearchQuery(reel, query)
     );
   });
-  if (!filtered.length) { grid.innerHTML = ""; empty.classList.remove("hidden"); return; }
-  empty.classList.add("hidden");
-  grid.innerHTML = filtered.map((r) => buildGridTile(r, false)).join("");
+  if (!grid) return;
+  if (!filtered.length) { grid.innerHTML = ""; empty?.classList.remove("hidden"); return; }
+  empty?.classList.add("hidden");
+  grid.innerHTML = filtered.slice(0, 60).map((r) => buildLeakGalleryCard(r, false)).join("");
 }
 
 function renderProfileTab() {
@@ -3552,8 +3748,8 @@ function renderProfileTab() {
   const empty = document.getElementById("profileEmptyState");
 
   grid.className = isFullMode
-    ? "grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-3.5 lg:px-0 lg:py-4"
-    : "grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:px-0 lg:py-4";
+    ? "grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-3.5 lg:px-0 lg:py-4"
+    : "grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3.5 lg:px-0 lg:py-4";
 
   if (!targetList.length) {
     grid.innerHTML = "";
@@ -3570,8 +3766,8 @@ function renderProfileTab() {
 
   empty?.classList.add("hidden");
   grid.innerHTML = isFullMode
-    ? targetList.map((r) => buildAdultFullTile(r)).join("")
-    : targetList.map((r) => buildGridTile(r, isAdultTab)).join("");
+    ? targetList.map((r) => buildLeakGalleryCard(r, true)).join("")
+    : targetList.map((r) => buildLeakGalleryCard(r, isAdultTab)).join("");
 }
 
 // ==================== DUPLICATE CHECK & ADD / UPLOAD ====================
