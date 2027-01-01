@@ -25,22 +25,93 @@
   <!-- Custom Spatial Glass Styles -->
   <link rel="stylesheet" href="./style.css?v=3.2" />
   <style>
+    :root {
+      --lg-bg: #0b0d13;
+      --lg-surface: #131620;
+      --lg-surface-2: #191d2a;
+      --lg-border: rgba(255, 255, 255, 0.09);
+      --lg-accent: #f43f5e;
+    }
+    body {
+      background: var(--lg-bg) !important;
+    }
     #tabHome.hidden,
     #tabSearch.hidden,
     #tabReels.hidden,
     #tabProfile.hidden {
       display: none !important;
     }
+    #appShell {
+      max-width: none !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+      box-shadow: none !important;
+      background: var(--lg-bg) !important;
+    }
+    .lg-card {
+      background: var(--lg-surface);
+      border: 1px solid var(--lg-border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .lg-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 63, 94, 0.48);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+    .lg-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.72);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lg-nav-link:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .lg-nav-link.is-active {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .lg-nav-link.is-adult-active {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      font-weight: 700;
+    }
+    .lg-sort-btn {
+      padding: 5px 11px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.62);
+      transition: all 0.14s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lg-sort-btn:hover {
+      color: #ffffff;
+    }
+    .lg-sort-btn.is-active {
+      background: rgba(244, 63, 94, 0.22);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45);
+    }
     @media (min-width: 1024px) {
       #tabReels:not(.hidden) {
         display: flex !important;
-      }
-      #appShell {
-        max-width: none !important;
-        padding-left: 236px;
-        border-left: 0 !important;
-        border-right: 0 !important;
-        box-shadow: none !important;
       }
       #floatingClipboardPill,
       #rgFloatingJobPill {
@@ -52,40 +123,8 @@
         max-width: 360px !important;
       }
       #igToast {
-        left: calc(50% + 118px) !important;
-        top: 20px !important;
-      }
-      .desk-nav-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        padding: 10px 14px;
-        border-radius: 16px;
-        font-size: 13.5px;
-        font-weight: 600;
-        color: rgba(255, 255, 255, 0.68);
-        border: 1px solid transparent;
-        transition: all 0.16s ease;
-        cursor: pointer;
-        text-align: left;
-      }
-      .desk-nav-item:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: #ffffff;
-      }
-      .desk-nav-item.is-active {
-        background: linear-gradient(135deg, rgba(244, 63, 94, 0.22), rgba(99, 102, 241, 0.2));
-        border-color: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        font-weight: 700;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-      }
-      .desk-nav-item.is-adult-active {
-        background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(190, 18, 60, 0.22));
-        border-color: rgba(248, 113, 113, 0.45);
-        color: #fecaca;
-        font-weight: 700;
+        left: 50% !important;
+        top: 74px !important;
       }
     }
   </style>
@@ -96,137 +135,127 @@
   <input id="importJsonInput" type="file" accept="application/json,.json" onchange="handleJsonImportFile(event)" class="hidden" />
   <input id="profileDpInput" type="file" accept="image/*" onchange="handleProfileDpUpload(event)" class="hidden" />
 
-  <!-- ==================== DESKTOP LEFT GLASS SIDEBAR (>= 1024px ONLY) ==================== -->
-  <aside
-    id="desktopSidebar"
-    class="hidden lg:flex fixed left-0 top-0 bottom-0 z-40 w-[236px] flex-col justify-between border-r border-white/10 bg-[#090a10]/90 px-3.5 py-5 backdrop-blur-2xl"
-  >
-    <div class="space-y-5">
-      <button
-        type="button"
-        onclick="goHomeAndReset()"
-        class="flex w-full items-center gap-3 rounded-2xl px-2.5 py-1.5 text-left hover:bg-white/5 transition cursor-pointer"
-      >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 text-sm font-black text-white shadow-lg shadow-rose-500/30">
-          ▶
-        </span>
-        <div class="min-w-0">
-          <div class="text-[18px] font-extrabold leading-tight tracking-tight text-white">Reelgram</div>
-          <div class="text-[10.5px] font-medium text-white/45">Spatial Media Vault</div>
+  <!-- ==================== LEAKGALLERY-STYLE FULL-WIDTH GALLERY SHELL ==================== -->
+  <div id="appShell" class="spatial-shell mx-auto flex min-h-dvh w-full flex-col overflow-x-clip">
+
+    <!-- Unified LeakGallery-Style Sticky Top Navbar (Hidden in Full-Screen Reels / 18+ Swipe Tab) -->
+    <header id="mainTopHeader" class="safe-top-header sticky top-0 z-30 border-b border-white/[0.08] bg-[#0d0f15]/92 backdrop-blur-2xl">
+      <div class="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-3.5 pb-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-6 lg:py-3">
+
+        <!-- Left: Brand + Desktop Portal Nav Links -->
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              onclick="goHomeAndReset()"
+              class="flex items-center gap-2 select-none cursor-pointer group"
+            >
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-rose-600 via-pink-500 to-indigo-600 text-xs font-black text-white shadow-md shadow-rose-500/30">
+                ▶
+              </span>
+              <span class="text-[18px] font-extrabold tracking-tight text-white">REELGRAM</span>
+              <span class="rounded-md border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-rose-300">
+                GALLERY
+              </span>
+            </button>
+
+            <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="Primary Navigation">
+              <button id="deskNavHome" type="button" onclick="switchTab('home')" class="lg-nav-link is-active">
+                <span>Gallery</span>
+              </button>
+              <button id="deskNavReels" type="button" onclick="openReelsTabFromDock()" class="lg-nav-link">
+                <span>Reels</span>
+              </button>
+              <button id="deskNavAdult" type="button" onclick="openAdultTabFromDock()" class="lg-nav-link">
+                <span class="rounded border border-red-400/50 bg-red-500/20 px-1 py-0.5 text-[9.5px] font-extrabold leading-none text-red-300">18+</span>
+                <span>Vault</span>
+              </button>
+              <button id="deskNavSearch" type="button" onclick="switchTab('search')" class="lg-nav-link">
+                <span>Creators</span>
+              </button>
+              <button id="deskNavProfile" type="button" onclick="switchTab('profile')" class="lg-nav-link">
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white/15">
+                  <img id="deskProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
+                  <span id="deskProfileFallback" class="text-[9.5px] font-bold text-white">G</span>
+                </span>
+                <span>Profile</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Mobile Compact Action Buttons -->
+          <div class="flex items-center gap-1.5 lg:hidden">
+            <button
+              type="button"
+              onclick="openAddReelModal()"
+              title="Add Reel / Photo"
+              class="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-400/35 bg-rose-500/20 text-rose-200 active:scale-95 transition cursor-pointer"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              onclick="fetchReels()"
+              title="Sync"
+              class="flex h-8 w-8 items-center justify-center rounded-xl border border-white/12 bg-white/[0.07] text-white/85 active:scale-95 transition cursor-pointer"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+          </div>
         </div>
-      </button>
 
-      <nav class="space-y-1.5" aria-label="Desktop Navigation">
-        <button id="deskNavHome" type="button" onclick="switchTab('home')" class="desk-nav-item is-active">
-          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
-          </svg>
-          <span>Home</span>
-        </button>
-
-        <button id="deskNavReels" type="button" onclick="openReelsTabFromDock()" class="desk-nav-item">
-          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="3" x2="7" y2="9"></line>
-            <line x1="16" y1="3" x2="14" y2="9"></line>
-            <polygon points="10 12 16 15.5 10 19 10 12" fill="currentColor" stroke="none"></polygon>
-          </svg>
-          <span>Reels</span>
-        </button>
-
-        <button id="deskNavAdult" type="button" onclick="openAdultTabFromDock()" class="desk-nav-item">
-          <span class="flex h-6 min-w-[28px] shrink-0 items-center justify-center rounded-full border border-red-400/50 bg-red-500/20 px-1.5 text-[10px] font-extrabold text-red-300">
-            18+
-          </span>
-          <span>Adult Vault</span>
-        </button>
-
-        <button id="deskNavSearch" type="button" onclick="switchTab('search')" class="desk-nav-item">
-          <svg class="h-[19px] w-[19px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Center: Prominent LeakGallery-Style Live Search Bar -->
+        <div class="relative flex-1 lg:max-w-[480px]">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <span>Search</span>
-        </button>
+          <input
+            id="galleryTopSearchInput"
+            type="text"
+            oninput="handleGlobalGallerySearch(this.value)"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleGlobalGallerySearch(this.value, true); }"
+            placeholder="Search creators, titles, tags..."
+            class="w-full rounded-xl border border-white/12 bg-[#161923] py-2 pl-10 pr-9 text-[13px] text-white placeholder-white/40 focus:border-rose-500/60 focus:bg-[#1a1e2b] focus:outline-none transition"
+          />
+          <button
+            id="galleryTopSearchClearBtn"
+            type="button"
+            onclick="clearGlobalGallerySearch()"
+            title="Clear Search"
+            class="hidden absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-white/75 hover:bg-white/20 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
 
-        <button id="deskNavProfile" type="button" onclick="switchTab('profile')" class="desk-nav-item">
-          <span class="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-white/15">
-            <img id="deskProfileImg" src="" alt="DP" class="hidden h-full w-full object-cover" />
-            <span id="deskProfileFallback" class="text-[10px] font-bold text-white">G</span>
-          </span>
-          <span>Profile</span>
-        </button>
-      </nav>
+        <!-- Right: Desktop Quick Upload, Sync & Backup -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="openAddReelModal()"
+            class="relative flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-pink-500 to-indigo-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-rose-500/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Upload</span>
+            <span id="deskAddJobBadge" class="hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-neutral-950 shadow">0</span>
+          </button>
 
-      <button
-        type="button"
-        onclick="openAddReelModal()"
-        class="relative flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-indigo-500 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-rose-500/25 hover:brightness-110 active:scale-[0.98] transition cursor-pointer"
-      >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-        <span>Add / Upload</span>
-        <span id="deskAddJobBadge" class="hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-neutral-950 shadow">0</span>
-      </button>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 border-t border-white/10 pt-3.5">
-      <button
-        type="button"
-        onclick="fetchReels()"
-        title="Sync Reels & Photos"
-        class="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] py-2 text-[11px] font-semibold text-white/80 hover:bg-white/15 hover:text-white transition cursor-pointer"
-      >
-        <span>↻</span>
-        <span>Sync</span>
-      </button>
-      <button
-        type="button"
-        onclick="exportJsonBackup()"
-        title="Export JSON Backup"
-        class="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] py-2 text-[11px] font-semibold text-white/80 hover:bg-white/15 hover:text-white transition cursor-pointer"
-      >
-        <span>↓</span>
-        <span>Backup</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- ==================== APPLE SPATIAL GLASS APP SHELL (MOBILE + DESKTOP) ==================== -->
-  <div id="appShell" class="spatial-shell mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-clip sm:border-x sm:border-white/15 sm:shadow-[0_24px_90px_rgba(0,0,0,0.85)]">
-
-    <!-- Compact Native App Top Bar (Hidden in Full-Screen Reels / 18+ Tab) -->
-    <header id="mainTopHeader" class="safe-top-header lg:hidden sticky top-0 z-30 border-b border-white/[0.07] bg-[#0b0c12]/75 px-4 pb-2.5 backdrop-blur-2xl">
-      <div class="flex h-9 items-center justify-between">
-        <button
-          type="button"
-          onclick="openAddReelModal()"
-          title="Add Reel / Photo"
-          class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
-        >
-          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onclick="goHomeAndReset()"
-          class="text-[20px] font-extrabold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.16)] select-none cursor-pointer"
-        >
-          Reelgram
-        </button>
-
-        <div class="flex items-center gap-2">
           <button
             type="button"
             onclick="fetchReels()"
-            title="Sync Reels & Photos"
-            class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
+            title="Sync Library"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-white/12 bg-[#161923] text-white/80 hover:bg-white/15 hover:text-white active:scale-95 transition cursor-pointer"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10"></polyline>
@@ -239,14 +268,16 @@
             type="button"
             onclick="exportJsonBackup()"
             title="Export JSON Backup"
-            class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 active:scale-95 transition cursor-pointer"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-white/12 bg-[#161923] text-white/80 hover:bg-white/15 hover:text-white active:scale-95 transition cursor-pointer"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
           </button>
         </div>
+
       </div>
     </header>
 
@@ -302,149 +333,155 @@
       <div id="rgFloatJobMeta" class="truncate text-[10px] text-white/60">Tap to view details</div>
     </div>
 
-    <!-- ==================== TAB 1: HOME (NON-ADULT ONLY) ==================== -->
-    <main id="tabHome" class="flex-1 pb-24 lg:pb-12">
-      <div class="lg:mx-auto lg:max-w-[1280px] lg:px-7 lg:pt-5">
-      <div class="lg:flex lg:items-center lg:justify-between lg:gap-4">
-      <div class="px-3.5 pt-2.5 pb-1 lg:min-w-0 lg:flex-1 lg:px-0 lg:py-0">
-        <div class="spatial-island flex items-center gap-1.5 rounded-full p-1">
-          <div id="storyCategoryStrip" class="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar"></div>
+    <!-- ==================== TAB 1: GALLERY PORTAL (LEAKGALLERY STYLE) ==================== -->
+    <main id="tabHome" class="flex-1 pb-24 lg:pb-14">
+      <div class="mx-auto w-full max-w-[1440px] px-3.5 pt-3 lg:px-6 lg:pt-5 space-y-3.5 lg:space-y-4">
+
+        <!-- Row 1: Category / Tag Strip + Sort + Media Filter Controls -->
+        <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <div class="flex min-w-0 flex-1 items-center gap-1.5 rounded-2xl border border-white/[0.08] bg-[#131620] p-1.5">
+            <div id="storyCategoryStrip" class="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar"></div>
+            <button
+              type="button"
+              onclick="openAddReelModal()"
+              title="Quick Add"
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-xs font-bold text-white hover:bg-white/20 active:scale-90 transition cursor-pointer"
+            >
+              +
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 lg:shrink-0">
+            <!-- Sort Mode: Latest / Oldest / Random -->
+            <div class="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#131620] p-1">
+              <button id="sortBtnLatest" type="button" onclick="setGallerySortMode('latest')" class="lg-sort-btn is-active">Latest</button>
+              <button id="sortBtnOldest" type="button" onclick="setGallerySortMode('oldest')" class="lg-sort-btn">Oldest</button>
+              <button id="sortBtnRandom" type="button" onclick="setGallerySortMode('random')" class="lg-sort-btn">Shuffle</button>
+            </div>
+
+            <!-- Media Type Filter Bar (All / Reels / Photos) -->
+            <div id="mediaFilterBar" class="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#131620] p-1">
+              <button
+                id="mediaFilterBtnAll"
+                type="button"
+                data-media-filter="all"
+                onclick="setMediaTypeFilter('all')"
+                aria-pressed="true"
+                class="media-filter-btn media-filter-active flex items-center justify-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold text-white/65 transition active:scale-[0.98] cursor-pointer"
+              >
+                <span>All</span>
+              </button>
+              <button
+                id="mediaFilterBtnReels"
+                type="button"
+                data-media-filter="video"
+                onclick="setMediaTypeFilter('video')"
+                aria-pressed="false"
+                class="media-filter-btn flex items-center justify-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
+              >
+                <span>Videos</span>
+              </button>
+              <button
+                id="mediaFilterBtnPhotos"
+                type="button"
+                data-media-filter="photo"
+                onclick="setMediaTypeFilter('photo')"
+                aria-pressed="false"
+                class="media-filter-btn flex items-center justify-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
+              >
+                <span>Photos</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Quick Full-Screen Swipe Bar -->
+        <div id="homeCategorySwipeBanner" class="hidden items-center justify-between rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-500/15 via-purple-500/10 to-indigo-500/15 px-4 py-2.5">
+          <div class="min-w-0">
+            <div id="homeCategorySwipeTitle" class="truncate text-xs font-bold text-white">Bikini</div>
+            <div id="homeCategorySwipeCount" class="text-[11px] text-white/60">0 Posts</div>
+          </div>
           <button
             type="button"
-            onclick="openAddReelModal()"
-            title="Quick Add"
-            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/12 text-xs font-bold text-white hover:bg-white/25 active:scale-90 transition cursor-pointer"
+            onclick="openCategorySwipeMode(selectedCategory)"
+            class="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-white/20 active:scale-95 transition cursor-pointer"
           >
-            +
+            <span>▶</span>
+            <span>Full-Screen Swipe</span>
           </button>
         </div>
-      </div>
 
-      <!-- Media Type Filter Bar (All / Reels / Photos) -->
-      <div class="px-3.5 pt-2 lg:w-[270px] lg:shrink-0 lg:px-0 lg:pt-0">
-        <div id="mediaFilterBar" class="spatial-glass grid grid-cols-3 gap-1 rounded-2xl p-1">
-          <button
-            id="mediaFilterBtnAll"
-            type="button"
-            data-media-filter="all"
-            onclick="setMediaTypeFilter('all')"
-            aria-pressed="true"
-            class="media-filter-btn media-filter-active flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 transition active:scale-[0.98] cursor-pointer"
-          >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-            </svg>
-            <span>All</span>
-          </button>
-
-          <button
-            id="mediaFilterBtnReels"
-            type="button"
-            data-media-filter="video"
-            onclick="setMediaTypeFilter('video')"
-            aria-pressed="false"
-            class="media-filter-btn flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
-          >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
-              <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon>
-            </svg>
-            <span>Reels</span>
-          </button>
-
-          <button
-            id="mediaFilterBtnPhotos"
-            type="button"
-            data-media-filter="photo"
-            onclick="setMediaTypeFilter('photo')"
-            aria-pressed="false"
-            class="media-filter-btn flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11.5px] font-semibold text-white/65 hover:text-white transition active:scale-[0.98] cursor-pointer"
-          >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
-              <circle cx="8.5" cy="8.5" r="1.5"></circle>
-              <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-            <span>Photos</span>
-          </button>
+        <!-- Active Creator Banner -->
+        <div id="activeCreatorBanner" class="hidden items-center justify-between gap-2 rounded-2xl border border-white/12 bg-[#141720] px-4 py-2 text-xs">
+          <span id="activeCreatorText" class="truncate font-semibold text-white"></span>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onclick="openCreatorSwipeMode(selectedCreator, null, selectedCreatorScope)"
+              class="rounded-xl bg-rose-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-rose-500 cursor-pointer"
+            >
+              ▶ Swipe
+            </button>
+            <button
+              type="button"
+              onclick="clearCreatorFilter()"
+              class="rounded-xl border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
         </div>
-      </div>
 
-      </div>
-
-      <!-- Category Quick Full-Screen Swipe Bar -->
-      <div id="homeCategorySwipeBanner" class="mx-3.5 mt-2.5 lg:mx-0 lg:mt-4 hidden items-center justify-between rounded-2xl border border-rose-400/30 bg-gradient-to-r from-rose-500/20 via-purple-500/15 to-indigo-500/20 px-3.5 py-2 backdrop-blur-xl">
-        <div class="min-w-0">
-          <div id="homeCategorySwipeTitle" class="truncate text-xs font-bold text-white">Bikini</div>
-          <div id="homeCategorySwipeCount" class="text-[11px] text-white/65">0 Posts</div>
+        <!-- Main LeakGallery Dense Card Grid + Search Header + Load More -->
+        <div id="homeReelsFeed" class="space-y-4"></div>
+        <div id="homeEmptyState" class="hidden rounded-2xl border border-white/[0.08] bg-[#131620] px-6 py-20 text-center text-sm text-white/50">
+          Is search / filter mein koi post nahi mili. <span class="font-bold text-white">+ Upload</span> se nayi video ya photo add karein.
         </div>
-        <button
-          type="button"
-          onclick="openCategorySwipeMode(selectedCategory)"
-          class="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-[11px] font-bold text-white shadow hover:bg-white/25 active:scale-95 transition cursor-pointer"
-        >
-          <span>▶</span>
-          <span>Full-Screen Swipe</span>
-        </button>
-      </div>
-
-      <!-- Creator Profile Banner -->
-      <div id="activeCreatorBanner" class="mx-3.5 mt-2.5 lg:mx-0 lg:mt-4 hidden items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs backdrop-blur-xl">
-        <span id="activeCreatorText" class="truncate font-semibold text-white"></span>
-        <div class="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onclick="openCreatorSwipeMode(selectedCreator, null, selectedCreatorScope)"
-            class="rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-rose-600 cursor-pointer"
-          >
-            ▶ Swipe
-          </button>
-          <button
-            type="button"
-            onclick="clearCreatorFilter()"
-            class="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/25 cursor-pointer"
-          >
-            Clear
-          </button>
-        </div>
-      </div>
-
-      <div id="homeReelsFeed" class="space-y-4 px-3.5 pt-3 lg:space-y-7 lg:px-0 lg:pt-5"></div>
-      <div id="homeEmptyState" class="hidden px-6 py-24 text-center text-sm text-white/45">
-        Is filter mein koi post nahi mili. <span class="font-bold text-white">+</span> button dabakar nayi reel ya photo add karein.
-      </div>
       </div>
     </main>
 
-    <!-- ==================== TAB 2: SEARCH / EXPLORE (NON-ADULT ONLY) ==================== -->
-    <main id="tabSearch" class="hidden flex-1 pb-24 lg:pb-12">
-      <div class="sticky top-[56px] lg:top-0 z-20 border-b border-white/10 bg-[#0b0c12]/85 backdrop-blur-2xl">
-        <div class="space-y-2.5 px-3.5 py-3 lg:mx-auto lg:max-w-[1280px] lg:px-7 lg:py-4">
-          <div class="relative lg:max-w-[540px]">
-            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              id="searchInput"
-              type="text"
-              oninput="renderExploreGrid()"
-              placeholder="Search title or @creator..."
-              class="w-full rounded-2xl border border-white/15 bg-white/10 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-white/45 focus:border-white/35 focus:bg-white/15 focus:outline-none transition"
-            />
+    <!-- ==================== TAB 2: CREATORS DIRECTORY & EXPLORE SEARCH ==================== -->
+    <main id="tabSearch" class="hidden flex-1 pb-24 lg:pb-14">
+      <div class="border-b border-white/[0.08] bg-[#0e1118]/90 backdrop-blur-2xl">
+        <div class="mx-auto w-full max-w-[1440px] space-y-2.5 px-3.5 py-3 lg:px-6 lg:py-4">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="text-sm lg:text-base font-extrabold tracking-tight text-white">Creators & Tags Directory</h2>
+            <div class="relative w-full sm:max-w-[360px]">
+              <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                id="searchInput"
+                type="text"
+                oninput="handleDirectorySearchInput(this.value)"
+                placeholder="Filter creators, titles, tags..."
+                class="w-full rounded-xl border border-white/12 bg-[#161923] py-2 pl-10 pr-3.5 text-sm text-white placeholder-white/40 focus:border-rose-500/60 focus:outline-none transition"
+              />
+            </div>
           </div>
           <div id="exploreCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
         </div>
       </div>
 
-      <div class="lg:mx-auto lg:max-w-[1280px] lg:px-4">
-        <div id="exploreGrid" class="grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:p-6"></div>
-        <div id="exploreEmptyState" class="hidden px-6 py-20 text-center text-sm text-white/45">
-          Is search mein koi post nahi mili.
-        </div>
+      <div class="mx-auto w-full max-w-[1440px] px-3.5 py-4 lg:px-6 lg:py-5 space-y-6">
+        <section id="creatorsDirectorySection" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white/60">Top Creators</h3>
+            <span id="creatorsDirectoryCount" class="text-[11px] font-semibold text-white/45">0 creators</span>
+          </div>
+          <div id="creatorsDirectoryGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"></div>
+        </section>
+
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white/60">Matching Gallery Posts</h3>
+          </div>
+          <div id="exploreGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 lg:gap-3.5"></div>
+          <div id="exploreEmptyState" class="hidden rounded-2xl border border-white/[0.08] bg-[#131620] px-6 py-16 text-center text-sm text-white/45">
+            Is search mein koi post nahi mili.
+          </div>
+        </section>
       </div>
     </main>
 
@@ -561,7 +598,7 @@
 
     <!-- ==================== TAB 4: REELGRAM PROFILE (POSTS | 18+ ADULT SUB-TABS) ==================== -->
     <main id="tabProfile" class="hidden flex-1 pb-24 lg:pb-12">
-      <div class="lg:mx-auto lg:max-w-[1200px] lg:px-7 lg:pt-6">
+      <div class="mx-auto w-full max-w-[1440px] lg:px-6 lg:pt-6">
       <div class="px-3.5 py-3.5 space-y-3.5 lg:px-0 lg:py-0 lg:mb-5 lg:max-w-[740px]">
         <div class="spatial-glass flex items-center justify-between gap-4 rounded-3xl p-4">
           <button
@@ -1367,6 +1404,6 @@
   </div>
 
   <!-- App Logic -->
-  <script src="./app.js?v=3.7"></script>
+  <script src="./app.js?v=4.0"></script>
 </body>
 </html>
